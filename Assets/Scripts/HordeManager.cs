@@ -150,6 +150,14 @@ public sealed class HordeManager : MonoBehaviour
     [SerializeField, Min(1)] private int maxSpawnsPerFrame = 12;
     [SerializeField, Min(0.1f)] private float maxEnemiesPerSecond = 60f;
 
+    [Header("Tarot Encounters (optional swarm replacement)")]
+    [Tooltip("Reuse the existing swarm start times for Tarot encounters. Leave off until the deck and HUD are ready.")]
+    [SerializeField] private bool replaceSwarmsWithTarot;
+    [SerializeField] private TarotEncounterDirector tarotDirector;
+    private float[] tarotEventTimes = new float[0];
+    private int nextTarotEvent;
+    private bool UseTarotSchedule => replaceSwarmsWithTarot && tarotDirector != null && tarotDirector.IsReadyForSchedule;
+
     [Header("Swarm Schedule (elapsed seconds)")]
     [SerializeField, Min(0f)] private float swarmWarningSeconds = 8f;
     [SerializeField]
@@ -919,6 +927,16 @@ public sealed class HordeManager : MonoBehaviour
         ElapsedSeconds = 0f;
         IsRunning = true;
         swarmWarned = new bool[swarms != null ? swarms.Length : 0];
+        // Reuse authored swarm start times without modifying the original schedule.
+        var tarotTimes = new List<float>();
+        if (swarms != null)
+            foreach (SwarmEvent swarm in swarms)
+                if (swarm != null && swarm.startSeconds >= 0f &&
+                    !float.IsNaN(swarm.startSeconds) && !float.IsInfinity(swarm.startSeconds))
+                    tarotTimes.Add(swarm.startSeconds);
+        tarotTimes.Sort();
+        tarotEventTimes = tarotTimes.ToArray();
+        nextTarotEvent = 0;
         sortedFountainTimes = fountainSpawnTimes != null ? (float[])fountainSpawnTimes.Clone() : new float[0];
         Array.Sort(sortedFountainTimes);
         nextFountainIndex = 0;
@@ -938,7 +956,13 @@ public sealed class HordeManager : MonoBehaviour
         ElapsedSeconds += dt;
 
         CalculateThreat();
-        UpdateSwarms(out float swarmRemaining, out float warningRemaining);
+        float swarmRemaining = 0f, warningRemaining = 0f;
+        if (UseTarotSchedule)
+        {
+            IsSwarmActive = false;
+            CurrentSwarmMultiplier = 1f;
+        }
+        else UpdateSwarms(out swarmRemaining, out warningRemaining);
         UpdateFountains();
         if (!IsRunning) return; // a fountain event listener may have disabled this manager
         float rate = SpawnRateMultiplier * CurrentSwarmMultiplier;
@@ -949,6 +973,22 @@ public sealed class HordeManager : MonoBehaviour
             maxSpawnsPerFrame);
 
         RefreshHUD(swarmRemaining, warningRemaining);
+    }
+
+    // After ordinary Updates, so a crate/fountain/pause menu opened this frame wins.
+    // TarotEncounterDirector also checks Time.timeScale and optional explicit modal blockers.
+    private void LateUpdate()
+    {
+        if (!IsRunning || !UseTarotSchedule || Time.timeScale <= 0f ||
+            nextTarotEvent >= tarotEventTimes.Length ||
+            ElapsedSeconds < tarotEventTimes[nextTarotEvent]) return;
+
+        var result = tarotDirector.TryPresent(this);
+        if (result == TarotEncounterDirector.PresentResult.Busy) return; // retry after the current modal
+        if (result == TarotEncounterDirector.PresentResult.Unavailable)
+            Debug.LogWarning("HordeManager: Tarot encounter skipped; fewer than three eligible cards or a preview setup error.", this);
+        // Consume once. A skipped encounter cannot trap the player in a broken modal.
+        nextTarotEvent++;
     }
 
     private void CalculateThreat()

@@ -1,0 +1,24 @@
+# Original Tarot starter artwork; external texture references
+newmtl Tarot_blank_Front
+Ka 0.0 0.0 0.0
+Kd 1.0 1.0 1.0
+Ks 0.0 0.0 0.0
+d 1.0
+illum 1
+map_Kd ../textures/blank.png
+
+newmtl Tarot_Back
+Ka 0.0 0.0 0.0
+Kd 1.0 1.0 1.0
+Ks 0.0 0.0 0.0
+d 1.0
+illum 1
+map_Kd ../textures/back.png
+
+newmtl Tarot_Edge
+Ka 0.0 0.0 0.0
+Kd 0.28 0.27 0.22
+Ks 0.12 0.12 0.12
+Ns 20.0
+d 1.0
+illum 2
