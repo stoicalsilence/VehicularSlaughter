@@ -16,7 +16,7 @@ public sealed class HUDTarotCard : MonoBehaviour
     private bool captured, highlighted;
     private Color rimBase, fillBase, accentBase;
     private float thicknessBase;
-    public bool IsValid => button!=null && group!=null && details!=null && preview!=null && captionFrame!=null && title!=null && numeral!=null && consequence!=null && description!=null && keyHint!=null;
+    public bool IsValid => button!=null && group!=null && details!=null && preview!=null && captionFrame!=null && title!=null && consequence!=null && description!=null;
     public void Capture()
     {
         if(captured)return;captured=true;RestPosition=Rect.anchoredPosition;RestScale=Rect.localScale;
@@ -27,8 +27,12 @@ public sealed class HUDTarotCard : MonoBehaviour
     public void Bind(TarotCardDefinition card,int index)
     {
         Capture();title.text=string.IsNullOrWhiteSpace(card.displayName)?card.name:card.displayName;
-        numeral.text=card.numeral;consequence.text=card.consequenceType;description.text=card.description;
-        keyHint.text=(index+1).ToString();
+        // The numeral is already part of the finished card model.
+        if(numeral!=null) { numeral.text=string.Empty; numeral.gameObject.SetActive(false); }
+        consequence.text=card.consequenceType;
+        consequence.gameObject.SetActive(!string.IsNullOrWhiteSpace(card.consequenceType));
+        description.text=card.description;
+        if(keyHint!=null) { keyHint.text=string.Empty; keyHint.gameObject.SetActive(false); }
         Rect.anchoredPosition=RestPosition;Rect.localScale=RestScale;Rect.localRotation=Quaternion.identity;
         group.alpha=0;details.alpha=0;SetInput(false);SetHighlight(false,true);
     }
@@ -36,9 +40,9 @@ public sealed class HUDTarotCard : MonoBehaviour
     public void SetHighlight(bool value,bool force=false)
     {
         if(!force && highlighted==value)return;highlighted=value;
-        captionFrame.borderColor=value? (Color)new Color32(234,216,171,255):rimBase;
+        captionFrame.borderColor=value?(Color)new Color32(234,216,171,255):rimBase;
         captionFrame.fillColor=value?Color.Lerp(fillBase,new Color32(92,75,42,255),.3f):fillBase;
-        captionFrame.accentColor=value? (Color)new Color32(234,216,171,255):accentBase;
+        captionFrame.accentColor=value?(Color)new Color32(234,216,171,255):accentBase;
         captionFrame.borderThickness=value?thicknessBase+1f:thicknessBase;captionFrame.Refresh();
     }
     public void SetSealed()

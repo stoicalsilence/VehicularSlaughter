@@ -18,10 +18,12 @@ MonoBehaviour:
   consequenceType: CURSE / DURATION TBD
   description: Headshots only. Exact damage rules and duration undecided.
   drawWeight: 1
-  enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  enabledForDraw: 0
+  previewPrefab: {fileID: 9186725121528715313, guid: 998cbbe3a74cb0b448589cb4f2fc7fec, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: 690c20328ca6ada48af0f9e2dea6b316, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 21300000, guid: d0b4f9d57f101284caff95441025bc86, type: 3}
+  category: 0

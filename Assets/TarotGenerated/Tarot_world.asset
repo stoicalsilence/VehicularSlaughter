@@ -19,9 +19,11 @@ MonoBehaviour:
   description: Delay XP Fountain and crate spawns for 2 minutes.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 3826343099920149544, guid: 0c45f7ec87a95014fa93ed770c357dc1, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
   frontMaterial: {fileID: 0}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 21300000, guid: 6452a435bab8a26429e3d5f0a94ddb76, type: 3}
+  category: 0

@@ -18,15 +18,22 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     public bool IsElite => Variant == HordeEnemyVariant.Elite;
     public bool IsEMP => Variant == HordeEnemyVariant.EMP;
     public bool CanBeElite => allowEliteVariant;
-    public bool CanBeEMP => allowEmpVariant && empBlueMaterial != null && !IsFlying;
+    public bool CanBeEMP => allowEmpVariant && empBlueMaterial != null && !IsFlying && !IsSupportBanner;
     // Combat behavior is a prefab component, NOT a mutually exclusive variant.
-    public bool IsRanged => rangedAttack != null && rangedAttack.enabled;
-    public bool IsFlying => flyingAttack != null && flyingAttack.enabled;
+    public bool IsRanged => !IsSupportBanner && rangedAttack != null && rangedAttack.enabled;
+    public bool IsFlying => !IsSupportBanner && flyingAttack != null && flyingAttack.enabled;
     // Chunky is also a prefab component. Only collision/contact hooks call it.
     public HordeChunkyImpact ChunkyImpact { get; private set; }
     // Prevent recycled enemies from inheriting ownership of a projectile in flight.
     public uint SpawnGeneration { get; private set; }
+    public bool IsTarotEventEnemy { get; private set; }
+    [Tooltip("Optional normally-inactive child marker for event hunters/bosses.")]
+    [SerializeField] private GameObject tarotEventIndicator;
 
+    // A support archetype is always non-attacking, even if its behavior is disabled.
+    public bool IsSupportBanner => supportBanner != null;
+    internal HordeSupportBanner SupportBanner => supportBanner;
+    private HordeSupportBanner supportBanner;
     private HordeRangedAttack rangedAttack;
     private HordeFlyingAttack flyingAttack;
 
@@ -43,7 +50,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private readonly List<VariantRendererState> variantRenderers = new List<VariantRendererState>();
 
     private float EffectiveStopDistance => IsEMP ? 0f : IsRanged ? rangedAttack.HoldDistance : stopDistance;
-    private float VariantMotionMultiplier => IsEMP || IsElite ? Mathf.Max(1f, variantSpeedMultiplier) : 1f;
+    private float VariantMotionMultiplier => Mathf.Max(1f, variantSpeedMultiplier);
     private float variantSpeedMultiplier = 1f;
 
     [Header("Movement")]
@@ -198,10 +205,34 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     [Header("Baked Animation")]
     [SerializeField] private HordeBakedAnimator bakedAnimator;
 
-    // Per-spawn difficulty snapshot. Only outgoing damage is scaled.
+    // Per-spawn difficulty snapshot plus independent temporary support modifiers.
     public float HealthMultiplier { get; private set; } = 1f;
-    public float SpeedMultiplier { get; private set; } = 1f;
-    public float DamageMultiplier { get; private set; } = 1f;
+    private float spawnSpeedMultiplier = 1f;
+    private float spawnDamageMultiplier = 1f;
+    private float supportSpeedMultiplier = 1f;
+    private float supportDamageMultiplier = 1f;
+    private float supportDamageTakenMultiplier = 1f;
+    public float SpeedMultiplier => spawnSpeedMultiplier * supportSpeedMultiplier;
+    public float DamageMultiplier => IsSupportBanner ? 0f : spawnDamageMultiplier * supportDamageMultiplier;
+    public bool IsSupportBuffed => supportSpeedMultiplier > 1f ||
+        supportDamageMultiplier > 1f || supportDamageTakenMultiplier < 1f;
+
+    internal void SetSupportBuff(float speed, float damage, float damageTaken)
+    {
+        if (IsSupportBanner || isDead) { speed = 1f; damage = 1f; damageTaken = 1f; }
+        if (supportSpeedMultiplier == speed && supportDamageMultiplier == damage &&
+            supportDamageTakenMultiplier == damageTaken) return;
+        supportSpeedMultiplier = speed;
+        supportDamageMultiplier = damage;
+        supportDamageTakenMultiplier = damageTaken;
+        RefreshContactDamage();
+    }
+
+    private void RefreshContactDamage()
+    {
+        contactDamage = IsSupportBanner || ((IsRanged || IsFlying) && !IsEMP)
+            ? 0f : Mathf.Max(0f, baseContactDamage) * DamageMultiplier;
+    }
     public float MoveSpeed => moveSpeed * SpeedMultiplier;
     public float ClimbSpeed => climbSpeed * SpeedMultiplier;
 
@@ -226,7 +257,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     public float BaseContactDamage => baseContactDamage;
 
     public float VehicleImpactCarDamageMultiplier =>
-        IsEMP ? 0f : vehicleImpactCarDamageMultiplier * DamageMultiplier;
+        IsEMP || IsSupportBanner ? 0f : vehicleImpactCarDamageMultiplier * DamageMultiplier;
 
     private void Awake()
     {
@@ -236,12 +267,14 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         defaultGravity = rb.useGravity;
         baseLocalScale = transform.localScale;
         baseCollisionMode = rb.collisionDetectionMode;
+        supportBanner = GetComponent<HordeSupportBanner>();
         rangedAttack = GetComponent<HordeRangedAttack>();
         flyingAttack = GetComponent<HordeFlyingAttack>();
-        ChunkyImpact = GetComponent<HordeChunkyImpact>();
+        ChunkyImpact = IsSupportBanner ? null : GetComponent<HordeChunkyImpact>();
         CacheVariantRenderers();
 
         baseContactDamage = contactDamage;
+        RefreshContactDamage();
         currentHealth = MaxHealth;
 
         if (bakedAnimator == null)
@@ -325,6 +358,12 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         Vector3 horizontalDirection =
             Vector3.ProjectOnPlane(toTarget, Vector3.up);
 
+        if (IsSupportBanner)
+        {
+            SimulateSupportMovement(dt, horizontalDirection);
+            return;
+        }
+
         // Flying archetypes bypass ground/chase/climb and keep their own attack pattern.
         // The common HordeEnemy still owns health, pooling, and knockback.
         if (IsFlying && !IsEMP)
@@ -405,6 +444,11 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
                 directionToPlayer.normalized * MoveSpeed;
         }
 
+        ApplyGroundVelocity(dt, desiredVelocity);
+    }
+
+    private void ApplyGroundVelocity(float dt, Vector3 desiredVelocity)
+    {
         // Prevent all enemies from occupying one position.
         desiredVelocity += CalculateSeparation() * (IsEMP ? 0.25f : 1f);
 
@@ -434,6 +478,35 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         Velocity = currentVelocity;
 
         FaceDirection(nextHorizontal, dt);
+    }
+
+    // Keep the existing Rigidbody acceleration, separation and climbing for banners.
+    private void SimulateSupportMovement(float dt, Vector3 horizontalToTarget)
+    {
+        if (!supportBanner.isActiveAndEnabled)
+        {
+            if (isClimbing) ExitClimbing();
+            ApplyGroundVelocity(dt, Vector3.zero);
+            return;
+        }
+
+        Vector3 steering = supportBanner.GetSteering(horizontalToTarget);
+        if (isClimbing)
+        {
+            if (steering.sqrMagnitude > 0.001f && TryGetWallAhead(steering, out RaycastHit hit))
+            {
+                wallNormal = hit.normal;
+                SimulateClimbing(dt, steering);
+                return;
+            }
+            ExitClimbing();
+        }
+        if (steering.sqrMagnitude > 0.001f && TryStartClimbing(steering))
+        {
+            SimulateClimbing(dt, steering);
+            return;
+        }
+        ApplyGroundVelocity(dt, steering * MoveSpeed);
     }
 
     // Called only while a ranged prefab is holding position. Avoids a separation
@@ -677,6 +750,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         nextVehicleHitTime = 0f;
         knockbackTimer = 0f;
         simulationTimer = 0f;
+        SetSupportBuff(1f, 1f, 1f);
+        if (supportBanner != null)
+            supportBanner.ResetForPool();
         if (rangedAttack != null)
             rangedAttack.ResetForPool();
         if (flyingAttack != null)
@@ -695,6 +771,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
     public void PrepareForPool()
     {
+        IsTarotEventEnemy = false;
+        if (tarotEventIndicator != null && tarotEventIndicator.transform != transform && tarotEventIndicator.transform.IsChildOf(transform))
+            tarotEventIndicator.SetActive(false);
         TurretTargetInvalidated?.Invoke(this);
         StopHitFlash(true);
         ResetMovementState();
@@ -714,12 +793,15 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
     // Variant multipliers have already been combined with run difficulty by the manager.
     internal void ResetForSpawn(float healthMultiplier, float speedMultiplier, float damageMultiplier,
-        HordeEnemyVariant variant, float scaleMultiplier, float motionMultiplier)
+        HordeEnemyVariant variant, float scaleMultiplier, float motionMultiplier, bool tarotEvent = false)
     {
         TurretTargetInvalidated?.Invoke(this);
         StopHitFlash(true);
 
-        Variant = variant;
+        Variant = IsSupportBanner && variant == HordeEnemyVariant.EMP ? HordeEnemyVariant.Normal : variant;
+        IsTarotEventEnemy = tarotEvent;
+        if (tarotEventIndicator != null && tarotEventIndicator.transform != transform && tarotEventIndicator.transform.IsChildOf(transform))
+            tarotEventIndicator.SetActive(tarotEvent);
         variantSpeedMultiplier = Mathf.Max(1f, motionMultiplier);
         transform.localScale = baseLocalScale * Mathf.Max(0.1f, scaleMultiplier);
         SetEmpVisuals(IsEMP);
@@ -727,16 +809,19 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             rb.collisionDetectionMode = IsEMP ? CollisionDetectionMode.ContinuousDynamic : baseCollisionMode;
 
         HealthMultiplier = SanitizeMultiplier(healthMultiplier);
-        SpeedMultiplier = SanitizeMultiplier(speedMultiplier);
-        DamageMultiplier = SanitizeMultiplier(damageMultiplier);
-        // A drone only hurts targets on a committed dive, never by passive contact.
-        contactDamage = (IsRanged || IsFlying) && !IsEMP
-            ? 0f : Mathf.Max(0f, baseContactDamage) * DamageMultiplier;
+        spawnSpeedMultiplier = SanitizeMultiplier(speedMultiplier);
+        spawnDamageMultiplier = SanitizeMultiplier(damageMultiplier);
+        supportSpeedMultiplier = 1f;
+        supportDamageMultiplier = 1f;
+        supportDamageTakenMultiplier = 1f;
+        RefreshContactDamage();
         currentHealth = MaxHealth;
         isDead = false;
 
         ResetMovementState();
         unchecked { SpawnGeneration++; }
+        if (supportBanner != null)
+            supportBanner.ResetForSpawn();
         if (rangedAttack != null)
             rangedAttack.ResetForSpawn(this);
         if (flyingAttack != null)
@@ -807,6 +892,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     {
         if (isDead || damage <= 0f)
             return false;
+
+        // Aura armor reduces actual incoming damage, including turret, car and thorns.
+        damage *= supportDamageTakenMultiplier;
 
         // Preserve the full damage value for the damage number,
         // even if it exceeds the enemy's remaining health.
@@ -966,6 +1054,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
         {
+            if (tarotEventIndicator != null && renderer.transform.IsChildOf(tarotEventIndicator.transform)) continue;
+            // Runtime aura geometry must retain its own emissive shader.
+            if (renderer.GetComponent<HordeSupportAuraVisual>() != null) continue;
             // Do not flash a ranged telegraph material with the enemy's body.
             if (rangedAttack != null && rangedAttack.IsChargeVisual(renderer.transform))
                 continue;
@@ -1031,6 +1122,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         isDead = true;
         Vector3 deathPosition = transform.position;
+        if (HordeManager.Instance != null) HordeManager.Instance.RecordTarotLethalKill();
         KilledAtPosition?.Invoke(this, deathPosition);
         TurretTargetInvalidated?.Invoke(this);
 

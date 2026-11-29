@@ -19,9 +19,11 @@ MonoBehaviour:
   description: Enemies have double health for 60 seconds.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 2966094124970913722, guid: d1e3859b7f6993a449083e7a820134be, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: 08c2785fe54c27f488ce06fb002f1063, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 21300000, guid: 711dceed3a8f51a45b0f113daa7be7ed, type: 3}
+  category: 0

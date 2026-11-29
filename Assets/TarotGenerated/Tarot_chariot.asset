@@ -15,13 +15,15 @@ MonoBehaviour:
   cardId: chariot
   displayName: THE CHARIOT
   numeral: VII
-  consequenceType: 20 SECOND CURSE
-  description: Enemies move faster and ranged enemies fire faster for 20 seconds.
+  consequenceType: 
+  description: Fast Hunter squads arrive periodically.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 7113717868204419710, guid: a6bd38116f75fab47a1c9a6f62c237d4, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: b513ac5d79b64b3428a61a8569709dc8, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
-  effect: {fileID: 0}
+  effect: {fileID: 11400000, guid: 484a37cce943f364384f76a9a32ff0ed, type: 2}
+  hudSprite: {fileID: 21300000, guid: c16fa9bfe3ff20e4e8b8640bd4d161a6, type: 3}
+  category: 3

@@ -35,9 +35,9 @@ internal sealed class TarotPreviewRig : IDisposable
             if(c==null || (!(c is Transform) && !(c is MeshFilter) && !(c is MeshRenderer))) return false;
         return prefab.GetComponentInChildren<MeshRenderer>(true)!=null;
     }
-    public void Prepare(int index, TarotCardDefinition card, GameObject fallback, RawImage image)
+    public void Prepare(int index, TarotCardDefinition card, RawImage image)
     {
-        GameObject prefab=card.previewPrefab!=null?card.previewPrefab:fallback;
+        GameObject prefab=card.previewPrefab;
         if(!IsRenderOnly(prefab)) throw new InvalidOperationException("Assign a render-only prefab/FBX asset for "+card.displayName+" (Transform/MeshFilter/MeshRenderer only).");
         Slot s=slots[index];
         if(s==null) slots[index]=s=CreateSlot(index);
@@ -46,19 +46,15 @@ internal sealed class TarotPreviewRig : IDisposable
         var mount=new GameObject("Centered card"); s.model=mount; mount.layer=layer;
         mount.transform.SetParent(s.pivot,false); s.pivot.localRotation=Quaternion.identity;
         GameObject clone=UnityEngine.Object.Instantiate(prefab,mount.transform,false);
-        clone.transform.localRotation=Quaternion.Euler(card.previewEuler)*clone.transform.localRotation;
+        // These card assets face +Z at rest; the preview camera looks from -Z.
+        // Normalize the revealed pose, then keep the existing 180 -> 0 flip.
+        // previewEuler remains a per-asset correction for differently authored models.
+        clone.transform.localRotation=Quaternion.Euler(0f,180f,0f)*
+            Quaternion.Euler(card.previewEuler)*clone.transform.localRotation;
         foreach(Transform t in clone.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=layer;
         clone.SetActive(true);
         var renderers=clone.GetComponentsInChildren<MeshRenderer>(true);
-        if(card.frontMaterial!=null)
-        {
-            MeshRenderer target=string.IsNullOrEmpty(card.frontRendererPath)?renderers[0]:
-                clone.transform.Find(card.frontRendererPath)?.GetComponent<MeshRenderer>();
-            if(target==null) throw new InvalidOperationException("Front renderer not found: "+card.displayName);
-            Material[] materials=target.sharedMaterials;
-            if(card.frontMaterialSlot<0 || card.frontMaterialSlot>=materials.Length) throw new InvalidOperationException("Invalid front material slot: "+card.displayName);
-            materials[card.frontMaterialSlot]=card.frontMaterial; target.sharedMaterials=materials;
-        }
+        // All materials are authored on the prefab and remain unchanged.
         foreach(var renderer in renderers)
         {
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;

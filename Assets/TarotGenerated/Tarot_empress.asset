@@ -15,13 +15,15 @@ MonoBehaviour:
   cardId: empress
   displayName: THE EMPRESS
   numeral: III
-  consequenceType: 25 SECOND CURSE
-  description: Newly spawned enemies are elite and cannot drop crates for 25 seconds.
+  consequenceType: 
+  description: Increase Elite enemy spawn chance for the remainder of the run.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 2916867882005524623, guid: 29e9a1715ad4e3a409d594fef85d6d36, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: ffa01a3afad4c954dab575448ac11dfb, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
-  effect: {fileID: 0}
+  effect: {fileID: 11400000, guid: 06ed2db294f5ae0438e9c505616a41de, type: 2}
+  hudSprite: {fileID: 21300000, guid: b4b03963e0288bf4bb3033a6935d1d76, type: 3}
+  category: 1

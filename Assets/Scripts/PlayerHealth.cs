@@ -28,6 +28,20 @@ public sealed class PlayerHealth : MonoBehaviour
     // Enemy attacks use independent cooldowns. Damage without an identified
     // enemy (for example, environmental damage) uses the fallback cooldown.
     private float nextDamageTime;
+    private float tarotProtectionUntil;
+    public bool HasTarotProtection => Time.time < tarotProtectionUntil;
+
+    // Direct fate consequence: no damage redirection, thorns or contact cooldown.
+    public void ApplyDeathTarot(float graceSeconds)
+    {
+        if (currentHealth <= 0f) return;
+        tarotProtectionUntil = Mathf.Max(tarotProtectionUntil, Time.time + Mathf.Max(0f, graceSeconds));
+        if (currentHealth <= 1f) return;
+        currentHealth = 1f;
+        HealthChanged?.Invoke(currentHealth, MaxHealth);
+        PlayDamageFeedback();
+    }
+    public void ClearTarotProtection() { tarotProtectionUntil = 0f; }
     private bool wasInVehicle;
 
     private sealed class EnemyDamageState
@@ -140,7 +154,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     private void DetectEnemiesTouchingPlayer()
     {
-        if (characterController == null || currentHealth <= 0f)
+        if (Time.timeScale <= 0f || characterController == null || currentHealth <= 0f)
             return;
 
         // When inside a vehicle, the car handles enemy contact damage.
@@ -282,7 +296,7 @@ public sealed class PlayerHealth : MonoBehaviour
     /// </summary>
     public bool TakeDamage(float damage, HordeEnemy attacker = null)
     {
-        if (damage <= 0f)
+        if (damage <= 0f || HasTarotProtection)
             return false;
 
         if (IsDamageOnCooldown(attacker))
@@ -396,7 +410,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     private void PlayDamageFeedback()
     {
-        AudioManager.Play2D(damageSound, 1);
+        if (damageSound != null) AudioManager.Play2D(damageSound, 1);
 
         if (damageFlashImage != null)
         {
@@ -436,7 +450,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     public bool TryApplyChunkyLaunch(Vector3 worldVelocity)
     {
-        if (Time.time < nextChunkyLaunchTime || !isActiveAndEnabled ||
+        if (HasTarotProtection || Time.time < nextChunkyLaunchTime || !isActiveAndEnabled ||
             currentHealth <= 0f || characterController == null ||
             !characterController.enabled ||
             (vehicleInteractor != null && vehicleInteractor.IsInVehicle))

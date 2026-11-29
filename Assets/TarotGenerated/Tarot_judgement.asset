@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd80e7f2f34ffda429e95eabadf73ccc, type: 3}
+  m_Name: Tarot_judgement
+  m_EditorClassIdentifier: 
+  cardId: judgement
+  displayName: JUDGEMENT
+  numeral: XX
+  consequenceType: TIMED TRIAL
+  description: Meet a kill quota before the deadline or face empowered hunters.
+  drawWeight: 1
+  enabledForDraw: 1
+  previewPrefab: {fileID: 7264128568294953930, guid: 547fd9b513e7b1149bb5d137d8802204, type: 3}
+  previewEuler: {x: 0, y: 0, z: 0}
+  frontMaterial: {fileID: 2100000, guid: 690c20328ca6ada48af0f9e2dea6b316, type: 2}
+  frontRendererPath: 
+  frontMaterialSlot: 0
+  effect: {fileID: 11400000, guid: 16baec89bb6b3ee4cb046bd53976d6a4, type: 2}
+  hudSprite: {fileID: 0}
+  category: 4

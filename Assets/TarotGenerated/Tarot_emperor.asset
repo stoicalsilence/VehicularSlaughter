@@ -15,13 +15,15 @@ MonoBehaviour:
   cardId: emperor
   displayName: THE EMPEROR
   numeral: IV
-  consequenceType: BOSS ENCOUNTER
-  description: Summon a boss ahead of its normal arrival.
+  consequenceType: 
+  description: Summon a boss.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 7240657569105711296, guid: 2f40f735873b7f3448cb613aebdf0c79, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: 47f922f696fbef5438481ef64541927b, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
-  effect: {fileID: 0}
+  effect: {fileID: 11400000, guid: b96cf1fec81e90647aa00b38a751c56e, type: 2}
+  hudSprite: {fileID: 21300000, guid: 2b62591f3fd5562409508b17d80dafac, type: 3}
+  category: 1

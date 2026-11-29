@@ -19,9 +19,11 @@ MonoBehaviour:
   description: Drones become invulnerable for 15 seconds.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 7837764397250618715, guid: 148811062486a8e4c8d53c45c2a94984, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: 690c20328ca6ada48af0f9e2dea6b316, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 21300000, guid: 95d88de8d8fb1bd4e9be8e9771e04182, type: 3}
+  category: 0

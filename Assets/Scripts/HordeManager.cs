@@ -156,6 +156,55 @@ public sealed class HordeManager : MonoBehaviour
     [SerializeField] private TarotEncounterDirector tarotDirector;
     private float[] tarotEventTimes = new float[0];
     private int nextTarotEvent;
+    [Tooltip("Bounded extra global slots for Tarot encounter enemies only. Normal spawning retains its original cap.")]
+    [SerializeField, Range(0, 20)] private int tarotEventReserve = 8;
+    public TarotRuntimeModifiers TarotModifiers { get; } = new TarotRuntimeModifiers();
+    public long TarotLethalKills { get; private set; }
+    internal void RecordTarotLethalKill() { if (IsRunning) TarotLethalKills++; }
+    public CarController TarotVehicle => empTargetCar;
+    public HordeEnemy TarotDefaultEnemy => enemyPrefab;
+    public float TarotEstimatedSpawnRate => Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * SpawnRateMultiplier);
+    public float TarotEliteChance => Mathf.Clamp01(eliteSpawnChance + TarotModifiers.EliteChanceBonus);
+    public bool HasTarotEliteArchetype
+    {
+        get
+        {
+            foreach (var pool in enemyPools)
+                if (pool.prefab != null && pool.prefab.CanBeElite && pool.weight > 0f && pool.maxActive > 0) return true;
+            return false;
+        }
+    }
+    public bool HasActiveTarotArchetype(HordeEnemy prefab)
+    {
+        foreach (var pool in enemyPools) if (pool.prefab == prefab) return pool.activeCount > 0;
+        return false;
+    }
+    public bool CanConfigureTarotEnemy(HordeEnemy prefab)
+    {
+        if (prefab == null || player == null || groundLayer.value == 0) return false;
+        foreach (var pool in enemyPools)
+            if (pool.prefab == prefab && pool.maxActive > 0 && (!pool.isRanged ||
+                (rangedProjectilePool != null && rangedProjectilePool.isActiveAndEnabled && rangedProjectilePool.IsReady))) return true;
+        return false;
+    }
+    // Explicit event spawns ignore random weights/unlock times, not archetype caps.
+    // They never roll EMP or Elite; their strength comes from their configured event modifiers.
+    public HordeEnemy TrySpawnTarotEnemy(HordeEnemy prefab, float health, float speed, float damage, float motion, float scale = 1f)
+    {
+        if (!IsRunning || !isActiveAndEnabled || !CanConfigureTarotEnemy(prefab)) return null;
+        int cap = Mathf.Max(1, normalActiveEnemyLimit) + Mathf.Clamp(tarotEventReserve, 0, 20);
+        if (activeEnemies.Count >= cap) return null;
+        foreach (var pool in enemyPools)
+        {
+            if (pool.prefab != prefab || pool.activeCount >= pool.maxActive) continue;
+            for (int attempt = 0; attempt < 12; attempt++)
+                if (TryGetSpawnPosition(out Vector3 position))
+                    return SpawnFromPool(pool, position, Quaternion.identity, HordeEnemyVariant.Normal,
+                        Mathf.Max(.01f, health), Mathf.Max(.01f, speed), Mathf.Max(0f, damage), Mathf.Max(1f, motion), Mathf.Max(.1f, scale), true);
+            break;
+        }
+        return null;
+    }
     private bool UseTarotSchedule => replaceSwarmsWithTarot && tarotDirector != null && tarotDirector.IsReadyForSchedule;
 
     [Header("Swarm Schedule (elapsed seconds)")]
@@ -276,7 +325,7 @@ public sealed class HordeManager : MonoBehaviour
             this.prefab = prefab;
             // Prefab Awake has not necessarily run: inspect its component once here.
             HordeRangedAttack ranged = prefab.GetComponent<HordeRangedAttack>();
-            this.isRanged = ranged != null && ranged.enabled;
+            this.isRanged = prefab.GetComponent<HordeSupportBanner>() == null && ranged != null && ranged.enabled;
             this.weight = Mathf.Max(0f, weight);
             this.unlockSeconds = Mathf.Max(0f, unlockSeconds);
             this.maxActive = Mathf.Max(0, maxActive);
@@ -294,6 +343,78 @@ public sealed class HordeManager : MonoBehaviour
     private Transform poolRoot;
 
     private float tickTimer;
+
+    [Header("Support Banner Auras")]
+    [SerializeField, Min(0.05f)] private float supportAuraInterval = 0.15f;
+    private float supportAuraTimer;
+    private bool hadSupportSources;
+    private readonly List<HordeSupportBanner> supportSources = new List<HordeSupportBanner>(8);
+    private PlayerVehicleInteractor supportVehicleInteractor;
+
+    // Centralized aura pass: no overlap queries, no per-target source dictionaries,
+    // no per-enemy coroutines. The active list already contains every pooled archetype.
+    private void RefreshSupportAuras(bool refreshVisuals)
+    {
+        supportSources.Clear();
+        for (int i = 0; i < activeEnemies.Count; i++)
+        {
+            HordeEnemy enemy = activeEnemies[i];
+            if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
+            HordeSupportBanner banner = enemy.SupportBanner;
+            if (banner == null || !banner.isActiveAndEnabled) continue;
+            banner.CacheAuraCenter();
+            supportSources.Add(banner);
+            if (refreshVisuals) banner.RefreshAuraVisual(groundLayer);
+        }
+        if (supportSources.Count == 0 && !hadSupportSources) return;
+        hadSupportSources = supportSources.Count != 0;
+        for (int i = 0; i < activeEnemies.Count; i++)
+        {
+            HordeEnemy enemy = activeEnemies[i];
+            if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled || enemy.IsSupportBanner) continue;
+            float speed = 1f, damage = 1f, damageTaken = 1f;
+            Vector3 position = enemy.transform.position;
+            for (int j = 0; j < supportSources.Count; j++)
+            {
+                HordeSupportBanner banner = supportSources[j];
+                if (!banner.Contains(position)) continue;
+                speed = Mathf.Max(speed, banner.BuffSpeed);
+                damage = Mathf.Max(damage, banner.BuffDamage);
+                damageTaken = Mathf.Min(damageTaken, banner.BuffDamageTaken);
+            }
+            enemy.SetSupportBuff(speed, damage, damageTaken);
+        }
+    }
+
+    private void ClearSupportAuras()
+    {
+        for (int i = 0; i < activeEnemies.Count; i++)
+        {
+            HordeEnemy enemy = activeEnemies[i];
+            if (enemy == null) continue;
+            enemy.SetSupportBuff(1f, 1f, 1f);
+            if (enemy.SupportBanner != null) enemy.SupportBanner.ResetForPool();
+        }
+        supportSources.Clear();
+        hadSupportSources = false;
+        supportAuraTimer = 0f;
+    }
+
+    private Vector3 GetSupportTarget(Vector3 fallback)
+    {
+        if (supportVehicleInteractor == null && player != null)
+        {
+            PlayerHealth health = player.GetComponentInParent<PlayerHealth>();
+            if (health == null) health = player.GetComponentInChildren<PlayerHealth>(true);
+            if (health != null) supportVehicleInteractor = health.GetComponent<PlayerVehicleInteractor>();
+        }
+        if (supportVehicleInteractor != null && supportVehicleInteractor.IsInVehicle)
+        {
+            CarController car = supportVehicleInteractor.currentCarController;
+            if (car != null && !car.IsVehicleWrecked) return car.transform.position;
+        }
+        return fallback;
+    }
 
     private float spawnCredit;
     private int runActiveLimit = int.MaxValue;
@@ -386,8 +507,11 @@ public sealed class HordeManager : MonoBehaviour
     private void OnDisable()
     {
         if (Instance != this) return;
+        ClearSupportAuras();
         // This is a one-shot scene run. Ordinary menu pauses use Time.timeScale instead.
         IsRunning = false;
+        if (tarotDirector != null) tarotDirector.ResetRunState();
+        TarotModifiers.Clear();
         spawnCredit = 0f;
         fountainPending = false;
         IsSwarmActive = false;
@@ -425,6 +549,13 @@ public sealed class HordeManager : MonoBehaviour
         float elapsed = tickTimer;
         tickTimer = 0f;
 
+        supportAuraTimer += elapsed;
+        if (supportAuraTimer >= Mathf.Max(0.05f, supportAuraInterval))
+        {
+            supportAuraTimer = 0f;
+            RefreshSupportAuras(true);
+        }
+
         bool hasPlayer = player != null;
 
         Vector3 playerPosition = hasPlayer
@@ -433,6 +564,7 @@ public sealed class HordeManager : MonoBehaviour
 
         bool hasCar = empTargetCar != null && empTargetCar.gameObject.activeInHierarchy;
         Vector3 carPosition = hasCar ? empTargetCar.transform.position : Vector3.zero;
+        Vector3 supportTarget = hadSupportSources && hasPlayer ? GetSupportTarget(playerPosition) : playerPosition;
         float nearSqr = nearDistance * nearDistance;
         float mediumSqr = mediumDistance * mediumDistance;
 
@@ -455,7 +587,8 @@ public sealed class HordeManager : MonoBehaviour
                 continue;
             }
             if (!enemy.IsEMP && !hasPlayer) continue;
-            Vector3 targetPosition = enemy.IsEMP ? carPosition : playerPosition;
+            Vector3 targetPosition = enemy.IsEMP ? carPosition :
+                enemy.IsSupportBanner ? supportTarget : playerPosition;
             float distanceSqr = (enemy.transform.position - targetPosition).sqrMagnitude;
 
             float updateInterval;
@@ -531,6 +664,11 @@ public sealed class HordeManager : MonoBehaviour
 
         if (!object.ReferenceEquals(removed, null))
             enemyIndices.Remove(removed);
+
+        // Killing or despawning a banner revokes its buffs immediately, even
+        // between periodic aura passes. Other overlapping sources remain valid.
+        if (hadSupportSources && (removed == null || removed.IsSupportBanner))
+            RefreshSupportAuras(false);
     }
 
     // ------------------------------------------------
@@ -668,7 +806,9 @@ public sealed class HordeManager : MonoBehaviour
         return null;
     }
 
-    private HordeEnemy SpawnFromPool(EnemyPool pool, Vector3 position, Quaternion rotation)
+    private HordeEnemy SpawnFromPool(EnemyPool pool, Vector3 position, Quaternion rotation,
+        HordeEnemyVariant? forcedVariant = null, float extraHealth = 1f, float extraSpeed = 1f,
+        float extraDamage = 1f, float extraMotion = 1f, float extraScale = 1f, bool tarotEvent = false)
     {
         HordeEnemy enemy = null;
         while (pool.inactive.Count > 0 && enemy == null)
@@ -687,7 +827,7 @@ public sealed class HordeManager : MonoBehaviour
         enemy.playerInventory = playerInventory;
 
         // Type is fixed by prefab. Elite/EMP are optional spawn-time modifiers.
-        HordeEnemyVariant modifier = RollVariant(enemy, position);
+        HordeEnemyVariant modifier = forcedVariant ?? RollVariant(enemy, position);
         float health = EnemyHealthMultiplier;
         float speed = EnemySpeedMultiplier;
         float damage = EnemyDamageMultiplier;
@@ -709,7 +849,7 @@ public sealed class HordeManager : MonoBehaviour
             damage = 0f;
             nextEMPSpawnSeconds = ElapsedSeconds + Mathf.Max(0f, empSpawnCooldown);
         }
-        enemy.ResetForSpawn(health, speed, damage, modifier, scale, motion);
+        enemy.ResetForSpawn(health * extraHealth, speed * extraSpeed, damage * extraDamage, modifier, scale * extraScale, motion * extraMotion, tarotEvent);
         enemy.gameObject.SetActive(true);
         return enemy;
     }
@@ -725,7 +865,7 @@ public sealed class HordeManager : MonoBehaviour
         // Both rolls are independent of the prefab/archetype selection.
         if (enemy.CanBeEMP && CanSpawnEMP(spawnPosition) && RollChance(empSpawnChance))
             return HordeEnemyVariant.EMP;
-        if (enemy.CanBeElite && RollChance(eliteSpawnChance))
+        if (enemy.CanBeElite && RollChance(TarotEliteChance))
             return HordeEnemyVariant.Elite;
         return HordeEnemyVariant.Normal;
     }
@@ -924,6 +1064,9 @@ public sealed class HordeManager : MonoBehaviour
             Debug.LogWarning("HordeManager: TerrainGenerator or fountain prefab missing. Fountain events disabled.", this);
 
         hasStarted = true;
+        TarotLethalKills = 0;
+        if (tarotDirector != null) tarotDirector.ResetRunState();
+        TarotModifiers.Clear();
         ElapsedSeconds = 0f;
         IsRunning = true;
         swarmWarned = new bool[swarms != null ? swarms.Length : 0];
@@ -1165,6 +1308,12 @@ public sealed class HordeManager : MonoBehaviour
             announcementText.rectTransform.localScale = announcementBaseScale;
             announcementText.gameObject.SetActive(false);
         }
+    }
+
+    private float EffectiveSpawnWeight(EnemyPool pool)
+    {
+        return pool.weight +
+            TarotModifiers.GetSpawnWeightBonus(pool.prefab);
     }
 
     private void RefreshHUD(float swarmRemaining, float warningRemaining)

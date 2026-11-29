@@ -15,13 +15,15 @@ MonoBehaviour:
   cardId: fool
   displayName: THE FOOL
   numeral: 0
-  consequenceType: IMMEDIATE
-  description: Extend the mission by 5 minutes; enemy threat continues to increase.
+  consequenceType: 
+  description: Extend mission timer by five minutes.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 7178575135559730090, guid: 052fdb54a6fbb1646ad0f49e16ed5356, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: e8550603cc0ed3247abc0a58fb72f521, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 21300000, guid: d80b609b241247f46b892567a3907e15, type: 3}
+  category: 0

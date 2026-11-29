@@ -5,6 +5,10 @@ public abstract class TarotEffect : ScriptableObject
 {
     // Pure eligibility check. Do not mutate game state or consume random numbers here.
     public virtual bool CanOffer(TarotEffectContext context) => true;
+    public virtual TarotLifetime Lifetime => TarotLifetime.Instant;
+    // Optional dynamic descriptions keep displayed values and configured effects in sync.
+    public virtual string Describe(TarotEffectContext context) => context.Card.description;
+    public virtual string Label(TarotEffectContext context) => context.Card.consequenceType;
 
     // Called exactly once after the chosen card's animation and pause release.
     // Return null for an instant effect; return a fresh runtime instance for a timed/trial effect.

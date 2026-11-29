@@ -19,9 +19,11 @@ MonoBehaviour:
   description: Greatly increase ranged enemy spawn rate and strength.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 7173538971099979133, guid: 9c9a599f4e4505b459dad1d108416b2c, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
-  frontMaterial: {fileID: 0}
+  frontMaterial: {fileID: 2100000, guid: 5992b56060ab9034e8a7133165b94177, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 21300000, guid: 6b78b5ab596aea54e99759e9eff28847, type: 3}
+  category: 0

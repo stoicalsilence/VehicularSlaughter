@@ -22,10 +22,13 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     [Tooltip("TEST ONLY. No gameplay effects are executed, even if an effect is assigned.")]
     [SerializeField] private bool previewMode;
     [SerializeField] private bool allowRepeatWhenExhausted;
+    [SerializeField, Range(.05f,1f)] private float repeatedCategoryWeight = .25f;
+
     [Tooltip("Optional Play Mode test hotkey. None disables it. Only works in Preview Mode.")]
     [SerializeField] private KeyCode previewHotkey = KeyCode.None;
     [Header("3D preview")]
-    [SerializeField] private GameObject fallbackCardPrefab;
+    // Legacy installer serialization only; live cards must have their own preview prefab.
+    [SerializeField, HideInInspector] private GameObject fallbackCardPrefab;
     [SerializeField, Range(8,31)] private int previewLayer = 30;
     [SerializeField] private Vector3 previewOrigin = new Vector3(0,-5000,0);
     [SerializeField, Range(128,1024)] private int textureWidth = 512;
@@ -68,6 +71,9 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     private readonly List<TarotCardDefinition> candidates = new List<TarotCardDefinition>(24);
     private readonly HashSet<string> candidateIds = new HashSet<string>(StringComparer.Ordinal);
     private readonly HashSet<string> chosenIds = new HashSet<string>(StringComparer.Ordinal);
+    // Ordered history, separate from active effects and the unique-ID retirement set.
+    // Repeated selections (when fallback is enabled) are distinct entries.
+    private readonly List<TarotCardDefinition> selectedHistory = new List<TarotCardDefinition>(8);
     private readonly System.Random random = new System.Random();
     private readonly bool[] dealt = new bool[3], flipped = new bool[3], revealed = new bool[3];
     private readonly float[] poseYaw = new float[3], posePitch = new float[3], poseLight = new float[3], hoverAmount = new float[3];
@@ -90,6 +96,39 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     public event Action<TarotCardDefinition,bool> CardSelected; // bool = preview, never applies curse in preview mode
     public event Action<TarotCardDefinition> EffectActivated;
     public event Action<TarotCardDefinition> EffectEnded;
+    public event Action<TarotCardDefinition, string, TarotOutcome> EffectNotice;
+    public event Action RunReset;
+    public int ActiveEffectCount => activeEffects.Count;
+    public int SelectedCardCount => selectedHistory.Count;
+    public TarotCardDefinition GetSelectedCard(int index)
+    {
+        return index >= 0 && index < selectedHistory.Count ? selectedHistory[index] : null;
+    }
+    public bool TryGetActiveStatus(int index, out TarotCardDefinition card, out TarotStatus status)
+    {
+        card = null; status = default;
+        if (index < 0 || index >= activeEffects.Count) return false;
+        var e = activeEffects[index]; card = e.card;
+        if (card == null) return false;
+        if (e.runtime is ITarotStatusProvider provider) status = provider.Status;
+        else status = new TarotStatus(TarotLifetime.Encounter, card.description);
+        return true;
+    }
+    public void PublishNotice(TarotCardDefinition card, string message, TarotOutcome outcome)
+    { try { EffectNotice?.Invoke(card, message, outcome); } catch (Exception ex) { Debug.LogException(ex, this); } }
+    public void ResetRunState()
+    {
+        if (IsOpen || ownsPause) Close(false);
+        EndAllEffects(); chosenIds.Clear(); selectedHistory.Clear();
+        try { RunReset?.Invoke(); } catch (Exception ex) { Debug.LogException(ex, this); }
+    }
+    [ContextMenu("Draw LIVE Tarot (Play Mode)")]
+    public void DrawLive()
+    {
+        if (!Application.isPlaying || previewMode) { Debug.LogWarning("Disable Preview Mode for a LIVE draw.", this); return; }
+        var result = TryPresent(horde != null ? horde : HordeManager.Instance);
+        if (result != PresentResult.Opened) Debug.LogWarning("Live Tarot: " + result, this);
+    }
     public bool HasActiveEffect(string cardId)
     { foreach(var e in activeEffects) if(e.card!=null && e.card.cardId==cardId)return true;return false; }
 
@@ -113,11 +152,22 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         for(int i=0;i<3;i++)if(cards[i]==null || !cards[i].IsValid || !cards[i].transform.IsChildOf(content) || (i>0&&cards[i]==cards[0]) || (i==2&&cards[i]==cards[1]))return false;
         return menuRoot.GetComponentInParent<Canvas>(true)!=null;
     }
-    private bool Configured(TarotCardDefinition card)
+    private bool Configured(TarotCardDefinition card) => ConfigurationRejection(card) == null;
+
+    // Same predicates as v1.1, with a specific reason for each rejected asset.
+    private string ConfigurationRejection(TarotCardDefinition card)
     {
-        return card!=null && card.enabledForDraw && !string.IsNullOrWhiteSpace(card.cardId) && card.drawWeight>0f &&
-            !float.IsNaN(card.drawWeight) && !float.IsInfinity(card.drawWeight) && !string.IsNullOrWhiteSpace(card.description) && (previewMode || card.effect!=null) &&
-            TarotPreviewRig.IsRenderOnly(card.previewPrefab!=null?card.previewPrefab:fallbackCardPrefab);
+        if (card == null) return "Missing card definition";
+        if (!card.enabledForDraw) return "Enabled For Draw is off";
+        if (string.IsNullOrWhiteSpace(card.cardId)) return "Missing card ID";
+        if (!(card.drawWeight > 0f) || float.IsNaN(card.drawWeight) || float.IsInfinity(card.drawWeight))
+            return "Draw Weight must be positive and finite";
+        if (string.IsNullOrWhiteSpace(card.description)) return "Missing base description";
+        if (!previewMode && card.effect == null) return "No gameplay effect assigned";
+        if (!previewMode && card.effect is TarotDebugEffect) return "Debug effect is not eligible for live draws";
+        if (!TarotPreviewRig.IsRenderOnly(card.previewPrefab))
+            return "Missing/invalid render-only preview prefab";
+        return null;
     }
     private int CountConfiguredCards()
     {
@@ -132,7 +182,17 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     }
     public PresentResult TryPresent(HordeManager manager)
     {
-        if(!initialized || !isActiveAndEnabled || manager==null || !manager.IsRunning || uiCanvas==null || !uiCanvas.isActiveAndEnabled)return PresentResult.Unavailable;
+        string unavailable = !initialized ? "Director did not initialize. Check earlier Tarot UI validation errors." :
+            !isActiveAndEnabled ? "Director is disabled or inactive" :
+            manager == null ? "No HordeManager reference" :
+            !manager.IsRunning ? "HordeManager.IsRunning is false" :
+            uiCanvas == null ? "Selection Canvas missing" :
+            !uiCanvas.isActiveAndEnabled ? "Selection Canvas is disabled or inactive" : null;
+        if (unavailable != null)
+        {
+            Debug.LogWarning("Tarot unavailable: " + unavailable, this);
+            return PresentResult.Unavailable;
+        }
         if(IsOpen || OtherModalActive())return PresentResult.Busy;
         horde=manager;
         previewSession=previewMode;
@@ -141,7 +201,11 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             if(!DrawOffers())return PresentResult.Unavailable;
             rig=new TarotPreviewRig(previewLayer,previewOrigin,textureWidth,textureHeight,previewFill,hoverTilt);
             for(int i=0;i<3;i++)
-            { cards[i].Bind(offers[i],i);rig.Prepare(i,offers[i],fallbackCardPrefab,cards[i].preview); }
+            {
+                // The card definition owns all selection text and artwork.
+                cards[i].Bind(offers[i],i);
+                rig.Prepare(i,offers[i],cards[i].preview);
+            }
             // Prepare all render resources before pausing. A bad prefab cannot strand the game.
             owner=this;phase=Phase.Reveal;age=0;nextRender=0;hovered=selected=-1;nextHoverSound=0;
             Array.Clear(dealt,0,3);Array.Clear(flipped,0,3);Array.Clear(revealed,0,3);Array.Clear(hoverAmount,0,3);
@@ -166,21 +230,51 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             ClearSelection();Play(arrivalSound,arrivalVolume);
             return PresentResult.Opened;
         }
-        catch(Exception ex){Debug.LogException(ex,this);Close(false);return PresentResult.Unavailable;}
+        catch(Exception ex){Debug.LogWarning("Tarot unavailable: selection setup failed: " + ex.Message,this);Debug.LogException(ex,this);Close(false);return PresentResult.Unavailable;}
     }
     private bool DrawOffers()
     {
-        candidates.Clear();candidateIds.Clear();if(deck==null)return false;
-        foreach(var c in deck)
+        candidates.Clear();candidateIds.Clear();
+        if (deck == null)
         {
-            if(!Configured(c) || candidateIds.Contains(c.cardId))continue;
-            if(!previewMode)
+            Debug.LogWarning("Tarot unavailable: Deck is null.", this);
+            return false;
+        }
+        // A draw is infrequent. Keep this report local; no per-frame diagnostics.
+        var report = new System.Text.StringBuilder();
+        report.AppendLine("Tarot draw eligibility (" + (previewMode ? "preview" : "live") + "):");
+        report.AppendLine("Allow Repeat When Exhausted: " + allowRepeatWhenExhausted);
+        for (int i = 0; i < deck.Length; i++)
+        {
+            var c = deck[i];
+            string name = c == null ? "<empty>" : c.displayName + " [" + c.cardId + "]";
+            string reason = ConfigurationRejection(c);
+            if (reason == null && candidateIds.Contains(c.cardId)) reason = "Duplicate eligible card ID";
+            if (reason == null && !previewMode)
             {
-                try{if(HasActiveEffect(c.cardId) || !c.effect.CanOffer(new TarotEffectContext(horde,this,c)))continue;}
-                catch(Exception ex){Debug.LogException(ex,this);continue;}
+                try
+                {
+                    if (HasActiveEffect(c.cardId)) reason = "Effect already active";
+                    else if (!c.effect.CanOffer(new TarotEffectContext(horde,this,c)))
+                        reason = c.effect.GetType().Name + ".CanOffer returned false (gameplay eligibility)";
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex,this);
+                    reason = "Eligibility exception: " + ex.Message;
+                }
+            }
+            report.Append("  [").Append(i).Append("] ").Append(name).Append(": ");
+            if (reason != null)
+            {
+                report.AppendLine(reason);
+                continue;
             }
             candidateIds.Add(c.cardId);candidates.Add(c);
+            report.AppendLine(!previewMode && chosenIds.Contains(c.cardId) ?
+                "Eligible, but previously selected (retired)" : "Eligible");
         }
+        int beforeRetirement = candidates.Count;
         // Selected cards are retired, unselected offers may recur. Preview draws are not retired.
         if(!previewMode)
         {
@@ -188,15 +282,41 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             if(unused>=3 || !allowRepeatWhenExhausted)
                 candidates.RemoveAll(c=>chosenIds.Contains(c.cardId));
         }
-        if(candidates.Count<3){candidates.Clear();return false;}
+        if(candidates.Count<3)
+        {
+            report.AppendLine("Eligible before retirement: " + beforeRetirement);
+            report.AppendLine("Eligible after retirement: " + candidates.Count + " / 3 required");
+            Debug.LogWarning(report.ToString(), this);
+            candidates.Clear();candidateIds.Clear();return false;
+        }
         for(int i=0;i<3;i++)
         {
-            double sum=0;foreach(var c in candidates)sum+=c.drawWeight;
-            double roll=random.NextDouble()*sum;int n=candidates.Count-1;
-            for(int k=0;k<candidates.Count;k++){roll-=candidates[k].drawWeight;if(roll<0){n=k;break;}}
+            bool preferFresh=false;
+            if(!previewMode)foreach(var c in candidates)if(!chosenIds.Contains(c.cardId)){preferFresh=true;break;}
+            double sum=0;int n=-1;
+            for(int k=0;k<candidates.Count;k++)
+            {
+                var c=candidates[k];if(preferFresh && chosenIds.Contains(c.cardId))continue;
+                sum+=DrawWeight(c,i);n=k;
+            }
+            double roll=random.NextDouble()*sum;
+            for(int k=0;k<candidates.Count;k++)
+            {
+                var c=candidates[k];if(preferFresh && chosenIds.Contains(c.cardId))continue;
+                roll-=DrawWeight(c,i);if(roll<0){n=k;break;}
+            }
             offers[i]=candidates[n];candidates.RemoveAt(n);
         }
+        for(int i=offers.Length-1;i>0;i--){int j=random.Next(i+1);var swap=offers[i];offers[i]=offers[j];offers[j]=swap;}
         candidates.Clear();candidateIds.Clear();return true;
+    }
+    private double DrawWeight(TarotCardDefinition card,int chosenCount)
+    {
+        double weight = card.drawWeight;
+        if (card.category != TarotCategory.Unspecified)
+            for(int i=0;i<chosenCount;i++)
+                if(offers[i].category == card.category) { weight *= Mathf.Clamp(repeatedCategoryWeight,.05f,1f); break; }
+        return weight;
     }
     private void SavePause()
     {
@@ -268,7 +388,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         if(age<flipStart+2*flipStagger+flip)return;
         phase=Phase.Ready;age=0;nextRender=0;menuGroup.alpha=1;menuGroup.interactable=true;
         for(int i=0;i<3;i++){cards[i].group.alpha=cards[i].details.alpha=1;cards[i].SetInput(true);poseYaw[i]=posePitch[i]=poseLight[i]=0;}
-        footer.text="ONE FATE MUST BE CHOSEN  /  CLICK OR PRESS 1–3";
+        footer.text="ONE FATE MUST BE CHOSEN";
         ClearSelection();
     }
     private void UpdateReady(float dt)
@@ -293,9 +413,6 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             c.Rect.localScale=c.RestScale*(1f+hoverLiftScale*hoverAmount[i]);
             c.Rect.anchoredPosition=c.RestPosition+Vector2.up*(10f*hoverAmount[i]);
         }
-        if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))Choose(0);
-        else if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))Choose(1);
-        else if(Input.GetKeyDown(KeyCode.Alpha3)||Input.GetKeyDown(KeyCode.Keypad3))Choose(2);
     }
     private void Choose(int index)
     {
@@ -364,6 +481,9 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             }
         }
         catch(Exception ex){Debug.LogError("Tarot effect failed; menu closed safely. Effect implementation must roll back its own partial changes.",this);Debug.LogException(ex,this);return;}
+        // Preview, cancelled and failed activations never reach this point.
+        // Do not repopulate history if activation itself stopped/reset the run.
+        if(horde!=null && horde.IsRunning)selectedHistory.Add(card);
         NotifySelection(card,false);Notify(EffectActivated,card);
     }
     private void NotifySelection(TarotCardDefinition card,bool preview)

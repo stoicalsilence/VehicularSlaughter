@@ -19,9 +19,11 @@ MonoBehaviour:
   description: Destroy 3 generators within 80 seconds. Failure consequence undecided.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 0}
+  previewPrefab: {fileID: 7264128568294953930, guid: 547fd9b513e7b1149bb5d137d8802204, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
   frontMaterial: {fileID: 0}
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 0}
+  hudSprite: {fileID: 0}
+  category: 0

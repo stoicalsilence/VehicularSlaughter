@@ -10,7 +10,6 @@ public sealed class TarotHUDInstaller : EditorWindow
     private HordeManager horde;
     private Canvas canvas;
     private TMP_FontAsset font;
-    private GameObject commonMesh;
     private GameObject radio;
     private int layer=30;
     private static readonly Color Gold=new Color32(213,195,154,255), Ivory=new Color32(235,226,205,255), Muted=new Color32(168,155,128,255), Crimson=new Color32(225,143,130,255);
@@ -23,7 +22,6 @@ public sealed class TarotHUDInstaller : EditorWindow
         horde=(HordeManager)EditorGUILayout.ObjectField("Horde Manager",horde,typeof(HordeManager),true);
         canvas=(Canvas)EditorGUILayout.ObjectField("Gameplay Canvas",canvas,typeof(Canvas),true);
         font=(TMP_FontAsset)EditorGUILayout.ObjectField("HUD Font",font,typeof(TMP_FontAsset),false);
-        commonMesh=(GameObject)EditorGUILayout.ObjectField("Optional shared card mesh",commonMesh,typeof(GameObject),false);
         radio=(GameObject)EditorGUILayout.ObjectField("Optional radio prompt",radio,typeof(GameObject),true);
         layer=EditorGUILayout.LayerField("Dedicated preview layer",layer);
         EditorGUILayout.HelpBox("Create a named user layer (e.g. TarotPreview) in Project Settings > Tags and Layers. Exclude it from every gameplay camera's culling mask. Use render-only FBX/prefab assets; no gameplay scripts or colliders.",MessageType.Warning);
@@ -39,7 +37,6 @@ public sealed class TarotHUDInstaller : EditorWindow
         {EditorUtility.DisplayDialog("Tarot HUD","Install the supplied HordeManager patch first.","OK");return;}
         if(hs.FindProperty("tarotDirector").objectReferenceValue!=null||horde.GetComponent<TarotEncounterDirector>()!=null||canvas.transform.Find("TacticalTarotHUD")!=null)
         {EditorUtility.DisplayDialog("Tarot HUD","A Tarot HUD is already installed. No duplicate created.","OK");return;}
-        if(commonMesh!=null && !IsMeshAsset(commonMesh)){EditorUtility.DisplayDialog("Tarot HUD","The shared model must be a render-only prefab or FBX asset.","OK");return;}
         Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Build Tarot HUD");
         try
         {
@@ -54,7 +51,7 @@ public sealed class TarotHUDInstaller : EditorWindow
             heading.enableAutoSizing=true;heading.fontSizeMin=36;heading.fontSizeMax=59;
             var divider=Node("HeaderDivider",content);Place(divider,990,2,0,350);Graphic<Image>(divider).color=new Color32(168,155,128,140);
             var cards=new HUDTarotCard[3];for(int i=0;i<3;i++)cards[i]=BuildCard(content,i);
-            var footer=Label(content,"Footer","ONE FATE MUST BE CHOSEN  /  CLICK OR PRESS 1–3",1400,45,0,-445,23,Gold,true);footer.characterSpacing=1.5f;
+            var footer=Label(content,"Footer","ONE FATE MUST BE CHOSEN",1400,45,0,-445,23,Gold,true);footer.characterSpacing=1.5f;
             var fx=Node("SealParticles",root);Stretch(fx);var particles=Graphic<HUDParticleBurst>(fx);var ps=new SerializedObject(particles);
             SetInt(ps,"particlesPerBurst",52);SetFloat(ps,"lifetime",.7f);SetFloat(ps,"riseSpeed",150f);SetFloat(ps,"horizontalSpeed",155f);SetFloat(ps,"particleSize",5f);
             SetColor(ps,"primaryColor",Gold);SetColor(ps,"secondaryColor",Crimson);SetColor(ps,"highlightColor",Ivory);ps.ApplyModifiedProperties();
@@ -64,7 +61,7 @@ public sealed class TarotHUDInstaller : EditorWindow
             // Confirmation dust is the frontmost non-interactive graphic.
             fx.SetAsLastSibling();
             var deck=GetOrCreateDraftDeck();
-            var so=new SerializedObject(director);Ref(so,"horde",horde);Ref(so,"fallbackCardPrefab",commonMesh);Ref(so,"radioUI",radio);
+            var so=new SerializedObject(director);Ref(so,"horde",horde);Ref(so,"radioUI",radio);
             Ref(so,"menuRoot",root.gameObject);Ref(so,"menuGroup",menu);Ref(so,"content",content);Ref(so,"eyebrow",eyebrow);Ref(so,"heading",heading);Ref(so,"footer",footer);Ref(so,"atmosphere",atmosphere);Ref(so,"sealParticles",particles);Ref(so,"revealParticles",reveal);
             so.FindProperty("previewLayer").intValue=layer;so.FindProperty("previewMode").boolValue=true;
             var arr=so.FindProperty("cards");arr.arraySize=3;for(int i=0;i<3;i++)arr.GetArrayElementAtIndex(i).objectReferenceValue=cards[i];
@@ -78,7 +75,7 @@ public sealed class TarotHUDInstaller : EditorWindow
             so.ApplyModifiedProperties();PrefabUtility.RecordPrefabInstancePropertyModifications(director);
             hs.Update();Ref(hs,"tarotDirector",director);hs.FindProperty("replaceSwarmsWithTarot").boolValue=false;hs.ApplyModifiedProperties();PrefabUtility.RecordPrefabInstancePropertyModifications(horde);
             root.gameObject.SetActive(false);EditorSceneManager.MarkSceneDirty(horde.gameObject.scene);Undo.CollapseUndoOperations(undo);Selection.activeGameObject=horde.gameObject;
-            EditorUtility.DisplayDialog("Tarot HUD","Installed. Assign card models/materials in Assets/TarotGenerated, exclude the preview layer from gameplay cameras, and save. In Play Mode use the director's context menu: Preview Tarot Draw. Swarms are unchanged until you explicitly enable replacement.","OK");
+            EditorUtility.DisplayDialog("Tarot HUD","Installed. Assign finished card prefabs in Assets/TarotGenerated, exclude the preview layer from gameplay cameras, and save. In Play Mode use the director's context menu: Preview Tarot Draw. Swarms are unchanged until you explicitly enable replacement.","OK");
         }
         catch(Exception ex){Undo.RevertAllDownToGroup(undo);Debug.LogException(ex);EditorUtility.DisplayDialog("Tarot HUD","Scene installation rolled back. Any generated card assets are retained: "+ex.Message,"OK");}
     }
@@ -99,7 +96,6 @@ public sealed class TarotHUDInstaller : EditorWindow
         var frame=Graphic<HUDPanel>(detail);frame.fillColor=new Color32(20,21,19,238);frame.borderColor=new Color32(115,106,84,255);frame.accentColor=new Color32(177,159,115,255);
         frame.topLeft=frame.topRight=frame.bottomLeft=frame.bottomRight=14;frame.borderThickness=1;frame.accentLength=25;frame.accents=HUDPanel.CornerAccents.TopLeft|HUDPanel.CornerAccents.BottomRight;frame.Refresh();c.captionFrame=frame;
         c.numeral=Label(detail,"Numeral","XVI",50,30,-164,80,20,Muted,true);
-        c.keyHint=Label(detail,"Key",(index+1).ToString(),38,28,165,80,19,Muted,true);
         c.title=Label(detail,"CardTitle","THE TOWER",280,45,0,65,30,Ivory,true);c.title.enableAutoSizing=true;c.title.fontSizeMin=20;c.title.fontSizeMax=30;
         c.consequence=Label(detail,"ConsequenceType","TIMED TRIAL",365,30,0,28,19,Crimson,true);c.consequence.characterSpacing=1;
         var line=Node("Divider",detail);Place(line,340,1,0,8);Graphic<Image>(line).color=new Color32(115,106,84,140);

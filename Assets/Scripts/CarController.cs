@@ -194,6 +194,20 @@ public class CarController : MonoBehaviour
 
     public float currentVehicleHealth;
     public bool vehicleWrecked;
+    private float tarotProtectionUntil;
+    public bool HasTarotProtection => Time.time < tarotProtectionUntil;
+    public bool CanReceiveDeathTarot => enableVehicleImpactSystem && vehicleHealthInitialized && !vehicleWrecked && currentVehicleHealth > 0f;
+
+    public void ApplyDeathTarot(float graceSeconds)
+    {
+        if (!CanReceiveDeathTarot) return;
+        tarotProtectionUntil = Mathf.Max(tarotProtectionUntil, Time.time + Mathf.Max(0f, graceSeconds));
+        if (currentVehicleHealth <= 1f) return;
+        currentVehicleHealth = 1f;
+        VehicleHealthChanged?.Invoke(currentVehicleHealth, maxVehicleHealth);
+        PlayDamageFeedback();
+    }
+    public void ClearTarotProtection() { tarotProtectionUntil = 0f; }
 
     [Header("Vehicle Destruction")]
     [SerializeField] private PlayerRadio playerRadio;
@@ -724,6 +738,7 @@ public class CarController : MonoBehaviour
     private bool HandleEMPContact(Collision collision, HordeEnemy enemy)
     {
         if (enemy == null || !enemy.IsEMP) return false;
+        if (HasTarotProtection) return true;
         Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : enemy.transform.position;
         enemy.DetonateEMP(this, point);
         // Also swallow stale callbacks from the same enemy after it has detonated.
@@ -733,7 +748,7 @@ public class CarController : MonoBehaviour
     /// <summary>One battery point per EMP. No hull damage and no stacked shutdowns.</summary>
     public bool TakeEMPBatteryHit()
     {
-        if (!vehicleHealthInitialized || vehicleWrecked || currentVehicleHealth <= 0f || IsEmpDisabled) return false;
+        if (HasTarotProtection || !vehicleHealthInitialized || vehicleWrecked || currentVehicleHealth <= 0f || IsEmpDisabled) return false;
         batteryHP = Mathf.Max(0, batteryHP - 1);
         if (batteryHP == 0)
         {
@@ -914,7 +929,7 @@ public class CarController : MonoBehaviour
 
     private void ApplyVehicleDamage(float damage)
     {
-        if (!enableVehicleImpactSystem || vehicleWrecked || damage <= 0f)
+        if (HasTarotProtection || !enableVehicleImpactSystem || vehicleWrecked || damage <= 0f)
             return;
 
         currentVehicleHealth = Mathf.Max(0f, currentVehicleHealth - damage);
@@ -1110,7 +1125,7 @@ public class CarController : MonoBehaviour
                 carEngineSound.Stop();
             }
 
-            if (severeDamageParticleEffect.isPlaying)
+            if (severeDamageParticleEffect != null && severeDamageParticleEffect.isPlaying)
             {
                 if (currentVehicleHealth / carStats.maxVehicleHealth > 0.3f)
                 {
@@ -1951,7 +1966,7 @@ public class CarController : MonoBehaviour
     /// </summary>
     public bool TryApplyChunkyLaunch(Vector3 velocityChange, Vector3 angularVelocityChange)
     {
-        if (!isActiveAndEnabled || !enableVehicleImpactSystem || vehicleWrecked ||
+        if (HasTarotProtection || !isActiveAndEnabled || !enableVehicleImpactSystem || vehicleWrecked ||
             carRigidbody == null || carRigidbody.isKinematic ||
             Time.time < nextChunkyLaunchTime)
             return false;
@@ -1978,7 +1993,7 @@ public class CarController : MonoBehaviour
     /// </summary>
     public bool TakeVehicleDamage(float damage, HordeEnemy attacker = null)
     {
-        if (!enableVehicleImpactSystem ||
+        if (HasTarotProtection || !enableVehicleImpactSystem ||
             vehicleWrecked ||
             currentVehicleHealth <= 0f ||
             (attacker != null && attacker.IsEMP) ||
@@ -2018,8 +2033,12 @@ public class CarController : MonoBehaviour
             if (currentVehicleHealth / carStats.maxVehicleHealth <= 0.3f)
             {
                 severeDamageActive = true;
-                severeDamageParticleEffect.Play();
-                carEngineSound.PlayOneShot(severeDamageSounds[UnityEngine.Random.Range(0, severeDamageSounds.Length)]);
+                if (severeDamageParticleEffect != null) severeDamageParticleEffect.Play();
+                if (carEngineSound != null && severeDamageSounds != null && severeDamageSounds.Length > 0)
+                {
+                    AudioClip clip = severeDamageSounds[UnityEngine.Random.Range(0, severeDamageSounds.Length)];
+                    if (clip != null) carEngineSound.PlayOneShot(clip);
+                }
             }
         }
     }
