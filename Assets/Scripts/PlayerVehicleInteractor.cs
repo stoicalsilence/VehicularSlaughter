@@ -184,25 +184,25 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
             return;
 
         // Deliberate crosshair selection always wins, regardless of enemy type.
-        HordeEnemy exactEnemy = FindExactMarkTarget(aimCamera, occupiedCarRoot);
+        Transform exactEnemy = FindExactMarkTarget(aimCamera, occupiedCarRoot);
         if (exactEnemy != null)
         {
-            turret.MarkTarget(exactEnemy.transform);
+            turret.MarkTarget(exactEnemy);
             return;
         }
 
         // Only use weighted aim assist when the centre ray misses a living enemy.
-        HordeEnemy assistedEnemy = easyTargetMarking
+        Transform assistedEnemy = easyTargetMarking
             ? FindEasyMarkTarget(aimCamera, occupiedCarRoot)
             : null;
 
         if (assistedEnemy != null)
-            turret.MarkTarget(assistedEnemy.transform);
+            turret.MarkTarget(assistedEnemy);
     }
 
     // The first non-self collider on the centre ray must be a living enemy.
     // World geometry remains solid and blocks enemies behind it.
-    private HordeEnemy FindExactMarkTarget(Camera aimCamera, Transform occupiedCarRoot)
+    private Transform FindExactMarkTarget(Camera aimCamera, Transform occupiedCarRoot)
     {
         Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         float distance = Mathf.Max(1f, markTargetDistance);
@@ -247,13 +247,12 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         if (closest == null)
             return null;
 
-        HordeEnemy enemy = closest.GetComponentInParent<HordeEnemy>();
-        return enemy != null && enemy.isActiveAndEnabled && !enemy.IsDead ? enemy : null;
+        return ResolveMarkTarget(closest);
     }
 
     // Called only on a Q press in either mode, never every frame.
     // Screen centering determines the score, with a modest bonus for special enemies.
-    private HordeEnemy FindEasyMarkTarget(Camera camera, Transform carRoot)
+    private Transform FindEasyMarkTarget(Camera camera, Transform carRoot)
     {
         Vector3 origin = camera.transform.position;
         float maxDistance = Mathf.Max(1f, markTargetDistance);
@@ -269,7 +268,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
             count = candidates.Length;
         }
 
-        HordeEnemy bestEnemy = null;
+        Transform bestEnemy = null;
         float bestScore = float.PositiveInfinity;
         float horizontalRadius = Mathf.Max(0.02f, markHorizontalRadius);
         float verticalRadius = Mathf.Max(0.02f, markVerticalRadius);
@@ -280,8 +279,8 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
             if (col == null || !col.enabled)
                 continue;
 
-            HordeEnemy enemy = col.GetComponentInParent<HordeEnemy>();
-            if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead)
+            Transform enemy = ResolveMarkTarget(col);
+            if (enemy == null)
                 continue;
 
             // Use the collider's centre, so the player need not hit a tiny hitbox.
@@ -302,7 +301,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
                 continue;
 
             // Only raycast if this candidate can beat the current best.
-            float score = screenScore * GetMarkScoreMultiplier(enemy)
+            float score = screenScore * GetMarkScoreMultiplier(enemy.GetComponent<HordeEnemy>())
                 + 0.001f * (range / maxDistance);
             if (score >= bestScore)
                 continue;
@@ -336,7 +335,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
                 firstDistance = hits[h].distance;
             }
 
-            if (first == null || first.GetComponentInParent<HordeEnemy>() != enemy)
+            if (first == null || ResolveMarkTarget(first) != enemy)
                 continue;
 
             bestScore = score;
@@ -346,9 +345,18 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         return bestEnemy;
     }
 
+    private static Transform ResolveMarkTarget(Collider collider)
+    {
+        if (collider == null) return null;
+        var enemy = collider.GetComponentInParent<HordeEnemy>();
+        if (enemy != null) return !enemy.IsDead && enemy.isActiveAndEnabled ? enemy.transform : null;
+        var structure = collider.GetComponentInParent<DestructibleEnemyStructure>();
+        return structure != null && structure.IsTargetable ? structure.transform : null;
+    }
+
     private float GetMarkScoreMultiplier(HordeEnemy enemy)
     {
-        if (!prioritizeSpecialTargets) return 1f;
+        if (!prioritizeSpecialTargets || enemy == null) return 1f;
         if (enemy.IsEMP) return 1f - Mathf.Clamp(empMarkingBias, 0f, 0.5f);
         if (enemy.IsElite) return 1f - Mathf.Clamp(eliteMarkingBias, 0f, 0.5f);
         return 1f;

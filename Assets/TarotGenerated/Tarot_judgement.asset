@@ -18,7 +18,7 @@ MonoBehaviour:
   consequenceType: TIMED TRIAL
   description: Meet a kill quota before the deadline or face empowered hunters.
   drawWeight: 1
-  enabledForDraw: 1
+  enabledForDraw: 0
   previewPrefab: {fileID: 7264128568294953930, guid: 547fd9b513e7b1149bb5d137d8802204, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
   frontMaterial: {fileID: 2100000, guid: 690c20328ca6ada48af0f9e2dea6b316, type: 2}

@@ -205,6 +205,8 @@ public class TurretGun : MonoBehaviour
     private Transform currentTarget;
     private Transform markedTarget;
     private HordeEnemy markedEnemy;
+    private DestructibleEnemyStructure markedStructure;
+    private DestructibleEnemyStructure currentStructure;
 
     // Weapon state
     private int currentAmmo;
@@ -424,6 +426,12 @@ public class TurretGun : MonoBehaviour
             target = enemy.transform;
         }
 
+        var structure = target.GetComponentInParent<DestructibleEnemyStructure>();
+        if (structure != null)
+        {
+            if (!structure.IsTargetable) return;
+            target = structure.transform;
+        }
         if (!target.gameObject.activeInHierarchy || target == transform ||
             target.IsChildOf(transform) || target == markedTarget)
             return;
@@ -431,6 +439,9 @@ public class TurretGun : MonoBehaviour
         DisregardMarkedTarget();
         markedTarget = target;
         markedEnemy = enemy;
+        markedStructure = structure;
+        if (markedStructure != null)
+            markedStructure.TargetInvalidated += OnMarkedStructureInvalidated;
 
         // Subscribe ONLY to the selected enemy. Pooling can reuse the exact
         // same Transform before the next turret Update, so polling alone
@@ -459,6 +470,9 @@ public class TurretGun : MonoBehaviour
             markedEnemy.KilledAtPosition -= OnMarkedEnemyKilled;
         }
 
+        if (markedStructure != null)
+            markedStructure.TargetInvalidated -= OnMarkedStructureInvalidated;
+        markedStructure = null;
         markedEnemy = null;
         markedTarget = null;
         SetMarkedIndicatorActive(false);
@@ -506,6 +520,11 @@ public class TurretGun : MonoBehaviour
     }
 
 
+    private void OnMarkedStructureInvalidated(DestructibleEnemyStructure structure)
+    {
+        if (structure == markedStructure) DisregardMarkedTarget();
+    }
+
     private void SetCurrentTarget(Transform target)
     {
         bool changed = currentTarget != target;
@@ -513,6 +532,7 @@ public class TurretGun : MonoBehaviour
 
         if (!changed)
             return;
+        currentStructure = target != null ? target.GetComponent<DestructibleEnemyStructure>() : null;
 
         nextAimTweenTime = 0f;
         hasAimTweenRotation = false;
@@ -525,6 +545,8 @@ public class TurretGun : MonoBehaviour
         // the turret is using a temporary fallback target.
         if (markedTarget != null && markedTargetIndicator != null)
             UpdateMarkedIndicatorPose();
+        else if (!ReferenceEquals(markedTarget, null) && markedTarget == null)
+            DisregardMarkedTarget();
     }
 
 
@@ -534,7 +556,7 @@ public class TurretGun : MonoBehaviour
             return;
 
         Transform indicator = markedTargetIndicator.transform;
-        Vector3 position = markedTarget.position + markedTargetIndicatorOffset;
+        Vector3 position = markedStructure != null ? markedStructure.MarkPosition : markedTarget.position + markedTargetIndicatorOffset;
         Camera viewCamera = indicatorViewSource != null
             ? indicatorViewSource.ActiveViewCamera
             : null;
@@ -578,7 +600,8 @@ public class TurretGun : MonoBehaviour
         if (!ReferenceEquals(markedTarget, null))
         {
             if (markedTarget == null || !markedTarget.gameObject.activeInHierarchy ||
-                (markedEnemy != null && (markedEnemy.IsDead || !markedEnemy.isActiveAndEnabled)))
+                (markedEnemy != null && (markedEnemy.IsDead || !markedEnemy.isActiveAndEnabled)) ||
+                (markedStructure != null && !markedStructure.IsTargetable))
             {
                 DisregardMarkedTarget();
             }
@@ -606,6 +629,7 @@ public class TurretGun : MonoBehaviour
 
         if (currentTarget != null &&
             (!currentTarget.gameObject.activeInHierarchy ||
+             (currentStructure != null && !currentStructure.IsTargetable) ||
              (currentTarget.position - origin).sqrMagnitude > normalRangeSqr))
         {
             SetCurrentTarget(null);
@@ -688,6 +712,8 @@ public class TurretGun : MonoBehaviour
         if (damageable is HordeEnemy enemy && (enemy.IsDead || !enemy.isActiveAndEnabled))
             return null;
 
+        if (damageable is DestructibleEnemyStructure structure && !structure.IsTargetable) return null;
+
         if (damageable is Component damageableComponent)
             return damageableComponent.transform;
 
@@ -723,7 +749,7 @@ public class TurretGun : MonoBehaviour
 
     private Vector3 GetAimPoint(Transform target)
     {
-        return target.position + targetAimOffset;
+        return currentStructure != null && target == currentTarget ? currentStructure.GetAimPosition(muzzlePoint != null ? muzzlePoint.position : transform.position) : target.position + targetAimOffset;
     }
 
 
@@ -820,7 +846,9 @@ public class TurretGun : MonoBehaviour
             bool hitMarkedEnemy = markedEnemy != null &&
                 hitEnemy == markedEnemy && !markedEnemy.IsDead &&
                 markedEnemy.isActiveAndEnabled;
-            float markCritBonus = hitMarkedEnemy && playerInventory != null &&
+            bool hitMarkedStructure = markedStructure != null && markedStructure.IsTargetable &&
+                hit.collider.GetComponentInParent<DestructibleEnemyStructure>() == markedStructure;
+            float markCritBonus = (hitMarkedEnemy || hitMarkedStructure) && playerInventory != null &&
                 playerInventory.HasItemByName("Zoomy Boi")
                     ? zoomyBoiMarkedCriticalChanceBonus : 0f;
 
@@ -850,7 +878,7 @@ public class TurretGun : MonoBehaviour
                 return;
             }
 
-            if (hit.collider.gameObject.layer == 7)
+            if (hit.collider.gameObject.layer == 7 || hit.collider.GetComponentInParent<DestructibleEnemyStructure>() != null)
             {
                 GameObject sparks = Instantiate(metalSparkParticles, hit.point, Quaternion.identity);
                 Destroy(sparks, 5);

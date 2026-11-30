@@ -922,6 +922,10 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             return false;
         }
 
+        // Register surviving wounded enemies with the shared health-bar renderer.
+        HordeHealthBars.NotifyDamage(this, capsule,
+            Mathf.Clamp01((currentHealth + damage) / MaxHealth));
+
         PlayHitSound();
         PlayHitFlash();
 

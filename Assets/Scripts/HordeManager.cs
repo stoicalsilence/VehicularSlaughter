@@ -170,7 +170,7 @@ public sealed class HordeManager : MonoBehaviour
         get
         {
             foreach (var pool in enemyPools)
-                if (pool.prefab != null && pool.prefab.CanBeElite && pool.weight > 0f && pool.maxActive > 0) return true;
+                if (pool.prefab != null && pool.prefab.CanBeElite && EffectiveSpawnWeight(pool) > 0f && pool.maxActive > 0) return true;
             return false;
         }
     }
@@ -456,6 +456,9 @@ public sealed class HordeManager : MonoBehaviour
     }
 
     public Transform Player => player;
+    // Runtime world threats use the same terrain placement and XP pool as the horde.
+    public TerrainGenerator TarotTerrain => terrainGenerator;
+    public XPBlobPool TarotXP => xpBlobPool;
 
     public int ActiveEnemyCount => activeEnemies.Count;
     public int PooledEnemyCount => inactiveEnemyCount;
@@ -756,10 +759,10 @@ public sealed class HordeManager : MonoBehaviour
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
-            if (pool.weight <= 0f || pool.activeCount >= pool.maxActive ||
+            if (EffectiveSpawnWeight(pool) <= 0f || pool.activeCount >= pool.maxActive ||
                 ElapsedSeconds < pool.unlockSeconds ||
                 (pool.isRanged && !projectileReady)) continue;
-            sum += pool.weight;
+            sum += EffectiveSpawnWeight(pool);
         }
         if (sum <= 0f) return null;
 
@@ -767,10 +770,10 @@ public sealed class HordeManager : MonoBehaviour
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
-            if (pool.weight <= 0f || pool.activeCount >= pool.maxActive ||
+            if (EffectiveSpawnWeight(pool) <= 0f || pool.activeCount >= pool.maxActive ||
                 ElapsedSeconds < pool.unlockSeconds ||
                 (pool.isRanged && !projectileReady)) continue;
-            roll -= pool.weight;
+            roll -= EffectiveSpawnWeight(pool);
             if (roll <= 0f) return pool;
         }
         return null;
@@ -1395,6 +1398,28 @@ public sealed class HordeManager : MonoBehaviour
             //    }
             //}
         }
+    }
+
+    [ContextMenu("Debug Enemy Spawn Weights")]
+    private void DebugEnemySpawnWeights()
+    {
+        foreach (EnemyPool pool in enemyPools)
+        {
+            float bonus = TarotModifiers.GetSpawnWeightBonus(pool.prefab);
+
+            Debug.Log(
+                $"[{pool.prefab.name}] " +
+                $"Base: {pool.weight:F3} | " +
+                $"Tarot Bonus: {bonus:F3} | " +
+                $"Effective: {EffectiveSpawnWeight(pool):F3} | " +
+                $"Active: {pool.activeCount}/{pool.maxActive} | " +
+                $"Unlocked: {ElapsedSeconds >= pool.unlockSeconds}"
+            );
+        }
+
+        Debug.Log(
+            $"[Horde] Active: {activeEnemies.Count}/{runActiveLimit}"
+        );
     }
 
 }

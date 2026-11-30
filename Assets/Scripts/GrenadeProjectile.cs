@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// A thrown grenade's independent, timed life. Uses the same explosion service
-/// as PlayerRadio; the launcher provides an immutable snapshot of the throw stats.
-/// Can be attached to the grenade prefab in advance, or added at spawn time.
-/// </summary>
+/// <summary>A thrown grenade's independent, timed life, sharing the airstrike explosion service.</summary>
 [DisallowMultipleComponent]
 public sealed class GrenadeProjectile : MonoBehaviour
 {
@@ -19,15 +15,9 @@ public sealed class GrenadeProjectile : MonoBehaviour
     private float nextBounceSoundTime;
     private bool live;
 
-    public void Arm(
-        GameObject explosion,
-        float explosionDamage,
-        float explosionRadius,
-        float explosionKnockback,
-        float explosionVisualScale,
-        float visualLifetime,
-        float fuseSeconds,
-        AudioClip bounceAudio)
+    public void Arm(GameObject explosion, float explosionDamage, float explosionRadius,
+        float explosionKnockback, float explosionVisualScale, float visualLifetime,
+        float fuseSeconds, AudioClip bounceAudio)
     {
         explosionPrefab = explosion;
         damage = Mathf.Max(0f, explosionDamage);
@@ -43,70 +33,41 @@ public sealed class GrenadeProjectile : MonoBehaviour
 
     private void Update()
     {
-        if (!live)
-            return;
-
-        // Scaled delta time means pause/time-scale controls affect the fuse.
+        if (!live) return;
         fuseRemaining -= Time.deltaTime;
-        if (fuseRemaining <= 0f)
-            Detonate();
+        if (fuseRemaining <= 0f) Detonate();
     }
-
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (!live)
-            return;
-
-        // Explode instantly when hitting an enemy.
-        // GetComponentInParent also detects child hitbox colliders.
-        HordeEnemy enemy =
-            collision.collider.GetComponentInParent<HordeEnemy>();
-
+        if (!live) return;
+        HordeEnemy enemy = collision.collider.GetComponentInParent<HordeEnemy>();
         if (enemy != null && !enemy.IsDead)
         {
             Detonate();
             return;
         }
-
-        // Otherwise, bounce normally and play the bounce sound.
-        if (bounceSound == null ||
-            Time.time < nextBounceSoundTime ||
-            collision.relativeVelocity.sqrMagnitude < 4f)
+        DestructibleEnemyStructure structure =
+            collision.collider.GetComponentInParent<DestructibleEnemyStructure>();
+        if (structure != null && structure.IsTargetable)
+        {
+            Detonate();
             return;
-
+        }
+        if (bounceSound == null || Time.time < nextBounceSoundTime ||
+            collision.relativeVelocity.sqrMagnitude < 4f) return;
         nextBounceSoundTime = Time.time + 0.15f;
-
-        AudioManager.Play3D(
-            bounceSound,
-            transform.position,
-            0.6f,
-            1,
-            12,
-            30);
+        AudioManager.Play3D(bounceSound, transform.position, 0.6f, 1, 12, 30);
     }
-
 
     public void Detonate()
     {
-        if (!live)
-            return;
-
-        live = false; // Never apply multiple explosions on the same projectile.
+        if (!live) return;
+        live = false;
         Vector3 blastPoint = transform.position;
-
-        // Match PlayerRadio.DoAirStrikeExplosion's ExplosionUtility call.
-        // The second point is raised slightly for grenade-sized explosions.
-        ExplosionUtility.Explode(
-            explosionPrefab,
-            blastPoint,
-            blastPoint + Vector3.up * 0.3f,
-            radius,
-            damage,
-            knockback,
-            visualScale,
-            explosionLifetime);
-
+        ExplosionUtility.Explode(explosionPrefab, blastPoint,
+            blastPoint + Vector3.up * 0.3f, radius, damage, knockback,
+            visualScale, explosionLifetime);
         Destroy(gameObject);
     }
 }

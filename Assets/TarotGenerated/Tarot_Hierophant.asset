@@ -15,7 +15,7 @@ MonoBehaviour:
   cardId: hierophant
   displayName: HIEROPHANT
   numeral: V
-  consequenceType: RECURRING / REST OF RUN
+  consequenceType: 
   description: Support Banner enemies begin appearing, which buff other enemies.
   drawWeight: 1
   enabledForDraw: 1

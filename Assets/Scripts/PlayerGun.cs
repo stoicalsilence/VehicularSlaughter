@@ -573,7 +573,9 @@ public sealed class PlayerGun : MonoBehaviour
 
         foreach (RaycastHit hit in hits)
         {
-            Transform target = hit.collider.transform.root;
+            // Runtime POIs share a terrain parent; deduplicate by damageable, not scene root.
+            var targetComponent = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
+            Transform target = targetComponent != null ? targetComponent.transform : hit.collider.transform.root;
 
             if (!hitTargets.Add(target))
                 continue;
@@ -698,7 +700,8 @@ public sealed class PlayerGun : MonoBehaviour
         {
             HordeEnemy enemy = damageable as HordeEnemy;
 
-            bool wasAlive = enemy != null && !enemy.IsDead;
+            DestructibleEnemyStructure structure = damageable as DestructibleEnemyStructure;
+            bool wasAlive = (enemy != null && !enemy.IsDead) || (structure != null && !structure.IsDead);
 
             damageable.TakeDamage(
                 finalDamage,
@@ -707,7 +710,7 @@ public sealed class PlayerGun : MonoBehaviour
                 criticalHits);
 
             // Only reward a kill caused by this PlayerGun.
-            if (wasAlive && enemy != null && enemy.IsDead)
+            if (wasAlive && ((enemy != null && enemy.IsDead) || (structure != null && structure.IsDead)))
             {
                 ApplyScrapHealing();
             }
@@ -961,7 +964,7 @@ public sealed class PlayerGun : MonoBehaviour
     private void ApplyScrapHealing()
     {
 
-        if (!playerInventory.HasItemByName("Scrap"))
+        if (playerInventory == null || carController == null || carController.IsVehicleWrecked || !playerInventory.HasItemByName("Scrap"))
             return;
 
         int stacks = playerInventory.GetStacksByName("Scrap");

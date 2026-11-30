@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2febde8548069b04bb91e1341ef2e364, type: 3}
+  m_Name: Effect_Sun
+  m_EditorClassIdentifier: 
+  towerPrefab: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+  minimumSpawnDistance: 70
+  maximumSpawnDistance: 400
+  replacementDelay: 15
+  failedPlacementRetry: 3
+  relocateWhenOutrun: 0
+  relocationDistance: 320
+  timeOutsideRange: 35
