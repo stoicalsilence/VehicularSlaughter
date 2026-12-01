@@ -1426,6 +1426,7 @@ GameObject:
   - component: {fileID: 5636533133119865396}
   - component: {fileID: 2524368627088145767}
   - component: {fileID: 5006816678740488644}
+  - component: {fileID: 2013726263803044236}
   m_Layer: 7
   m_Name: BonkDrone
   m_TagString: Untagged
@@ -1610,7 +1611,7 @@ CapsuleCollider:
   m_Radius: 0.7951126
   m_Height: 1.647438
   m_Direction: 1
-  m_Center: {x: -1.4104004, y: 0, z: 0}
+  m_Center: {x: -1.65, y: 0, z: 0}
 --- !u!136 &2285597317483900627
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -1624,7 +1625,7 @@ CapsuleCollider:
   m_Radius: 0.75899506
   m_Height: 1.5179901
   m_Direction: 1
-  m_Center: {x: 1.2660599, y: 0, z: 0}
+  m_Center: {x: 1.56, y: 0, z: 0}
 --- !u!114 &5636533133119865396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1765,6 +1766,36 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &2013726263803044236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7289695069622979104}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35f2c879eac074647a6e5db7223080f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  zones:
+  - label: Flyer
+    enabled: 1
+    anchor: {fileID: 0}
+    localCenter: {x: -1.6, y: -0.16, z: 0}
+    localSize: {x: 1, y: 0.7, z: 1}
+    damageMultiplier: 2
+    detectionMode: 0
+    maximumFrontHitAngle: 80
+  - label: Flyer
+    enabled: 1
+    anchor: {fileID: 0}
+    localCenter: {x: 1.75, y: -0.16, z: 0}
+    localSize: {x: 1, y: 0.7, z: 1}
+    damageMultiplier: 2
+    detectionMode: 0
+    maximumFrontHitAngle: 80
+  gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &8254289743952728707
 GameObject:
   m_ObjectHideFlags: 0

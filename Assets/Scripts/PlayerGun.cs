@@ -83,6 +83,20 @@ public sealed class PlayerGun : MonoBehaviour
 
     [SerializeField] private string damageMessage = "TakeDamage";
 
+    [Header("Weakpoint Hits (on foot only)")]
+    [SerializeField] private bool enableWeakpointDamage = true;
+    [Tooltip("Aim the muzzle at the first damageable surface under the spread-adjusted crosshair, while retaining the original piercing reach and muzzle obstruction checks.")]
+    [SerializeField] private bool convergeOnCrosshairHit = true;
+    [SerializeField] private AudioClip weakpointHitSound;
+    [SerializeField, Range(0f, 1f)] private float weakpointSoundVolume = .85f;
+    [Tooltip("Optional impact prefab replacing normal metal sparks on weakpoint hits.")]
+    [SerializeField] private GameObject weakpointImpactParticles;
+    [Tooltip("Optional screen-space HUD hitmarker. Assign the component near the crosshair.")]
+    [SerializeField] private HUDWeaponHitmarker hitmarker;
+    private bool playedWeakpointSoundThisShot;
+    private bool weakpointHitThisShot;
+    private bool confirmedHitThisShot;
+
 
     [Header("Impact Effects")]
     [SerializeField] private GameObject metalImpactParticles;
@@ -242,7 +256,10 @@ public sealed class PlayerGun : MonoBehaviour
     private void Update()
     {
         if (Time.timeScale <= 0f)
+        {
+            if (hitmarker != null) hitmarker.Clear();
             return;
+        }
 
         UpdateMuzzleFlash();
 
@@ -250,6 +267,7 @@ public sealed class PlayerGun : MonoBehaviour
         // Ammo is not replenished; an empty weapon reloads normally after exiting.
         if (!CanUseWeapon)
         {
+            if (hitmarker != null) hitmarker.Clear();
             if (isReloading)
                 CancelReload();
 
@@ -281,6 +299,7 @@ public sealed class PlayerGun : MonoBehaviour
 
     private void OnDisable()
     {
+        if (hitmarker != null) hitmarker.Clear();
         reloadSequence?.Kill();
         reloadSequence = null;
         isReloading = false;
@@ -465,12 +484,19 @@ public sealed class PlayerGun : MonoBehaviour
             evilEyeHitStacks = 0;
 
         bool hitAnyDamageable = false;
+        playedWeakpointSoundThisShot = false;
+        weakpointHitThisShot = false;
+        confirmedHitThisShot = false;
 
         for (int i = 0; i < Mathf.Max(1, pelletsPerShot); i++)
         {
             if (FirePellet(shotOrigin))
                 hitAnyDamageable = true;
         }
+
+        // Present one marker per trigger pull, with weakpoints taking priority.
+        if (confirmedHitThisShot && hitmarker != null)
+            hitmarker.Pulse(weakpointHitThisShot);
 
         // Reset once per trigger pull, not once per pellet.
         if (!hitAnyDamageable)
@@ -501,9 +527,11 @@ public sealed class PlayerGun : MonoBehaviour
             playerCamera.transform.position,
             cameraDirection);
 
-        // Find the first non-damageable obstruction.
-        // Damageable targets do not stop the camera aiming ray.
+        // Keep the original camera obstruction/range limit for piercing.
+        // Optionally converge the muzzle ray on the first damageable surface
+        // to make the crosshair accurate at close range as well.
         float cameraAimDistance = maxShotDistance;
+        float firstDamageableDistance = -1f;
 
         RaycastHit[] cameraHits = Physics.RaycastAll(
             cameraRay,
@@ -521,7 +549,11 @@ public sealed class PlayerGun : MonoBehaviour
                 cameraHit.collider.GetComponentInParent<ITurretDamageable>();
 
             if (damageable != null)
+            {
+                if (firstDamageableDistance < 0f)
+                    firstDamageableDistance = cameraHit.distance;
                 continue;
+            }
 
             cameraAimDistance = cameraHit.distance;
             break;
@@ -531,6 +563,14 @@ public sealed class PlayerGun : MonoBehaviour
             cameraRay.origin + cameraRay.direction * cameraAimDistance;
 
         Vector3 muzzleToAimPoint = aimPoint - shotOrigin;
+        float originalTravelDistance = muzzleToAimPoint.magnitude;
+        if (convergeOnCrosshairHit && firstDamageableDistance >= 0f)
+        {
+            Vector3 preciseDirection = cameraRay.GetPoint(firstDamageableDistance) - shotOrigin;
+            // Avoid firing backwards if the muzzle has passed the camera hit.
+            if (Vector3.Dot(preciseDirection, cameraRay.direction) > .001f)
+                muzzleToAimPoint = preciseDirection;
+        }
         float muzzleRayDistance = muzzleToAimPoint.magnitude;
 
         if (muzzleRayDistance <= 0.001f)
@@ -540,10 +580,11 @@ public sealed class PlayerGun : MonoBehaviour
             muzzleToAimPoint / muzzleRayDistance;
 
         // Collect all hits along the complete trajectory.
+        float shotTravelDistance = Mathf.Max(originalTravelDistance, muzzleRayDistance) + 0.02f;
         RaycastHit[] hits = Physics.RaycastAll(
             shotOrigin,
             muzzleDirection,
-            muzzleRayDistance + 0.02f,
+            shotTravelDistance,
             shotLayers,
             QueryTriggerInteraction.Ignore);
 
@@ -571,8 +612,10 @@ public sealed class PlayerGun : MonoBehaviour
 
         totalShotsFired++;
 
-        foreach (RaycastHit hit in hits)
+        for (int hitIndex = 0; hitIndex < hits.Length; hitIndex++)
         {
+            RaycastHit hit = hits[hitIndex];
+            if (hit.collider == null) continue;
             // Runtime POIs share a terrain parent; deduplicate by damageable, not scene root.
             var targetComponent = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
             Transform target = targetComponent != null ? targetComponent.transform : hit.collider.transform.root;
@@ -637,17 +680,70 @@ public sealed class PlayerGun : MonoBehaviour
 
             finalDamage += GetBonusSodaDamage();
 
-            if (playerInventory.HasItemByName("Ram Rod"))
+            if (playerInventory.HasItemByName("Ram Rod") && currentAmmo == Mathf.Max(1, magazineSize))
             {
-                finalDamage = finalDamage * 2;
+                int ramRodStacks = playerInventory.GetStacksByName("Ram Rod");
+
+                if (ramRodStacks > 0)
+                    finalDamage *= 1f + ramRodStacks;
             }
+
+            // Resolve the first actual muzzle impact on each target. Virtual
+            // weakpoints can be inside the hit collider, without extra physics.
+            float weakpointMultiplier = 1f;
+            if (enableWeakpointDamage && targetComponent != null)
+            {
+                WeakpointZones zones = targetComponent.GetComponent<WeakpointZones>();
+                if (zones != null && zones.isActiveAndEnabled &&
+                    (!(targetComponent is HordeEnemy enemy) || (!enemy.IsDead && enemy.isActiveAndEnabled)) &&
+                    (!(targetComponent is DestructibleEnemyStructure structure) || structure.IsTargetable))
+                {
+                    Bounds hitBounds = hit.collider.bounds;
+                    float depth = Mathf.Min(hitBounds.size.magnitude,
+                        Mathf.Max(0f, shotTravelDistance - hit.distance));
+                    // The existing sorted hits provide the obstruction limit.
+                    // Same-target colliders do not block its internal zones.
+                    for (int j = hitIndex + 1; j < hits.Length; j++)
+                    {
+                        float gap = hits[j].distance - hit.distance;
+                        if (gap > depth) break;
+                        Collider other = hits[j].collider;
+                        if (other == null) continue;
+                        var otherOwner = other.GetComponentInParent<ITurretDamageable>() as Component;
+                        if (otherOwner == targetComponent) continue;
+                        depth = Mathf.Max(0f, gap - .0001f);
+                        break;
+                    }
+                    weakpointMultiplier = zones.GetDamageMultiplierAlongRay(
+                        hit.point, muzzleDirection, depth, hitBounds);
+                }
+            }
+            bool weakpointHit = weakpointMultiplier > 1f;
+            finalDamage *= weakpointMultiplier;
+
+            // Snapshot validity before damage: lethal hits can immediately return
+            // a pooled enemy to its inactive parent.
+            bool feedbackEligible = targetComponent != null && targetComponent.gameObject.activeInHierarchy &&
+                finalDamage > 0f &&
+                (!(targetComponent is HordeEnemy feedbackEnemy) || (!feedbackEnemy.IsDead && feedbackEnemy.isActiveAndEnabled)) &&
+                (!(targetComponent is DestructibleEnemyStructure feedbackStructure) || feedbackStructure.IsTargetable);
 
             bool hitDamageable = ApplyDamage(
                 hit,
                 finalDamage,
                 criticalHits);
 
-            PlayImpactEffect(hit, hitDamageable);
+            if (hitDamageable && feedbackEligible)
+            {
+                confirmedHitThisShot = true;
+                weakpointHitThisShot |= weakpointHit;
+            }
+            PlayImpactEffect(hit, hitDamageable, weakpointHit);
+            if (hitDamageable && feedbackEligible && weakpointHit && !playedWeakpointSoundThisShot && weakpointHitSound != null)
+            {
+                playedWeakpointSoundThisShot = true;
+                AudioManager.Play2D(weakpointHitSound, weakpointSoundVolume);
+            }
 
             // Non-damageable objects block bullets but do not consume enemy pierces.
             if (!hitDamageable)
@@ -731,14 +827,14 @@ public sealed class PlayerGun : MonoBehaviour
     // IMPACT EFFECTS
     // --------------------------------------------------
 
-    private void PlayImpactEffect(RaycastHit hit, bool hitDamageable)
+    private void PlayImpactEffect(RaycastHit hit, bool hitDamageable, bool weakpointHit)
     {
         int hitLayerMask = 1 << hit.collider.gameObject.layer;
         bool isMetal = hitDamageable || (metalImpactLayers.value & hitLayerMask) != 0;
 
-        GameObject particlePrefab = isMetal
-            ? metalImpactParticles
-            : dirtImpactParticles;
+        GameObject particlePrefab = weakpointHit && hitDamageable && weakpointImpactParticles != null
+            ? weakpointImpactParticles
+            : isMetal ? metalImpactParticles : dirtImpactParticles;
 
         if (particlePrefab != null)
         {

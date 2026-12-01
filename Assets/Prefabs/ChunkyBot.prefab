@@ -92195,6 +92195,7 @@ GameObject:
   - component: {fileID: 8840989504797663051}
   - component: {fileID: 8659873973260957855}
   - component: {fileID: 8676972315389928981}
+  - component: {fileID: 5686220905872811369}
   m_Layer: 7
   m_Name: ChunkyBot
   m_TagString: Untagged
@@ -92391,6 +92392,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   crownRenderer: {fileID: 6229327066396907399}
   faceCamera: 1
+--- !u!114 &5686220905872811369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236483402978118961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35f2c879eac074647a6e5db7223080f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  zones:
+  - label: Head
+    enabled: 1
+    anchor: {fileID: 0}
+    localCenter: {x: 0, y: 3.52, z: 0.24}
+    localSize: {x: 1.6, y: 1, z: 1.86}
+    damageMultiplier: 1.5
+    detectionMode: 0
+    maximumFrontHitAngle: 80
+  - label: Core
+    enabled: 1
+    anchor: {fileID: 0}
+    localCenter: {x: 0.06, y: 2.34, z: 1.23}
+    localSize: {x: 0.36, y: 0.5, z: 0.47}
+    damageMultiplier: 1.5
+    detectionMode: 0
+    maximumFrontHitAngle: 80
+  gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &2924540584352281033
 GameObject:
   m_ObjectHideFlags: 0

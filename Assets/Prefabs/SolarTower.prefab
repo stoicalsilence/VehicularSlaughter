@@ -1223,11 +1223,43 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+--- !u!1 &4917579882477526972 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8724565214175646372, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+  m_PrefabInstance: {fileID: 4408215959295577368}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8017083071534243435 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5940045172868764531, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+  m_PrefabInstance: {fileID: 4408215959295577368}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4547243078648502451 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 159363713298060715, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
   m_PrefabInstance: {fileID: 4408215959295577368}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &3405547002290518726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4917579882477526972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35f2c879eac074647a6e5db7223080f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  zones:
+  - label: LensWeakpoint
+    enabled: 1
+    anchor: {fileID: 8017083071534243435}
+    localCenter: {x: 0, y: -0.33, z: 0}
+    localSize: {x: 0.9, y: 5, z: 0.9}
+    damageMultiplier: 2
+    detectionMode: 1
+    maximumFrontHitAngle: 80
+  gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1001 &4595519907568032141
 PrefabInstance:
   m_ObjectHideFlags: 0

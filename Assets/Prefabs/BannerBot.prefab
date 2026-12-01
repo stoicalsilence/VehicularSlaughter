@@ -71955,6 +71955,7 @@ GameObject:
   - component: {fileID: 4145255411893494733}
   - component: {fileID: 2095690314851317727}
   - component: {fileID: 8114390050349575186}
+  - component: {fileID: 1703103502648436260}
   m_Layer: 7
   m_Name: BannerBot
   m_TagString: Untagged
@@ -72257,6 +72258,26 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1703103502648436260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2095690314851317725}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35f2c879eac074647a6e5db7223080f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  zones:
+  - label: Head
+    enabled: 1
+    anchor: {fileID: 0}
+    localCenter: {x: 0, y: 1.55, z: 0}
+    localSize: {x: 0.8, y: 0.62, z: 0.8}
+    damageMultiplier: 2
+  gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &3647430191853555820
 GameObject:
   m_ObjectHideFlags: 0

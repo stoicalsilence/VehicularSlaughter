@@ -187597,6 +187597,7 @@ GameObject:
   - component: {fileID: 3383678956404611558}
   - component: {fileID: 1951845008164716698}
   - component: {fileID: 5692836852562980377}
+  - component: {fileID: 8206266623611208122}
   m_Layer: 7
   m_Name: RangedBot
   m_TagString: Untagged
@@ -187800,6 +187801,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   crownRenderer: {fileID: 5965355410702199054}
   faceCamera: 1
+--- !u!114 &8206266623611208122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7631365273823376068}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35f2c879eac074647a6e5db7223080f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  zones:
+  - label: Head
+    enabled: 1
+    anchor: {fileID: 0}
+    localCenter: {x: 0, y: 2.86, z: 0}
+    localSize: {x: 0.8, y: 0.62, z: 0.8}
+    damageMultiplier: 2
+  gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &7891032875452689809
 GameObject:
   m_ObjectHideFlags: 0
