@@ -80,12 +80,18 @@ public class CarController : MonoBehaviour
     public TrailRenderer RLWTireSkid;
     public TrailRenderer RRWTireSkid;
 
+    private TrailRenderer rearLeftSkidSegment;
+    private TrailRenderer rearRightSkidSegment;
+
     [Space(10)]
     [Tooltip("Exhaust particles. Emission runs only while forward throttle is being applied. Use a looping particle system for continuous exhaust.")]
     public ParticleSystem exhaustParticles;
 
     [Tooltip("Assign dedicated brake-light meshes/lights here. They are enabled only while the car is actively braking; do not assign tail lamps that should stay visible all the time.")]
     public GameObject[] rearBrakeLights;
+
+    [Header("Optional fire trail item")]
+    [SerializeField] private CarFireTrail fireTrail;
 
     //SPEED TEXT (UI)
 
@@ -486,6 +492,9 @@ public class CarController : MonoBehaviour
             enabled = false;
             return;
         }
+        if (fireTrail == null)
+            fireTrail = GetComponent<CarFireTrail>();
+
         // Cache these before the player is parented to the vehicle.
         if (vehicleTurret == null)
             vehicleTurret = GetComponentInChildren<TurretGun>(true);
@@ -598,15 +607,12 @@ public class CarController : MonoBehaviour
             {
                 RRWParticleSystem.Stop();
             }
-            if (RLWTireSkid != null)
-            {
-                RLWTireSkid.emitting = false;
-            }
-            if (RRWTireSkid != null)
-            {
-                RRWTireSkid.emitting = false;
-            }
         }
+
+        if (RLWTireSkid != null)
+            RLWTireSkid.enabled = false;
+        if (RRWTireSkid != null)
+            RRWTireSkid.enabled = false;
 
         if (useTouchControls)
         {
@@ -955,6 +961,9 @@ public class CarController : MonoBehaviour
     /// <summary>Fully heals the car, including a wreck, without instantiating a new one.</summary>
     public void RespawnVehicle()
     {
+        if (fireTrail != null)
+            fireTrail.BreakPath();
+
         bool wasWrecked = vehicleWrecked;
         UnlockParkingPosition();
         parkingBrakeEngaged = false;
@@ -1076,8 +1085,8 @@ public class CarController : MonoBehaviour
             exhaustParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         if (RLWParticleSystem != null) RLWParticleSystem.Stop();
         if (RRWParticleSystem != null) RRWParticleSystem.Stop();
-        if (RLWTireSkid != null) RLWTireSkid.emitting = false;
-        if (RRWTireSkid != null) RRWTireSkid.emitting = false;
+        EndSkidSegment(ref rearLeftSkidSegment);
+        EndSkidSegment(ref rearRightSkidSegment);
         SetBrakeLights(false);
     }
 
@@ -1113,6 +1122,8 @@ public class CarController : MonoBehaviour
 
         CleanupEnemyContactStates();
         FixedUpdateParkingBrake();
+        if (fireTrail != null)
+            fireTrail.Tick(this);
     }
 
     // Update is called once per frame
@@ -1440,7 +1451,7 @@ public class CarController : MonoBehaviour
     // This method controls the car sounds. For example, the car engine will sound slow when the car speed is low because the
     // pitch of the sound will be at its lowest point. On the other hand, it will sound fast when the car speed is high because
     // the pitch of the sound will be the sum of the initial pitch + the car speed divided by 100f.
-    // Apart from that, the tireScreechSound will play whenever the car starts drifting or losing traction.
+    // Tire screech also requires contact at either rear wheel.
     public void CarSounds()
     {
         if (vehicleWrecked || IsEmpDisabled) return;
@@ -1451,16 +1462,17 @@ public class CarController : MonoBehaviour
                 carEngineSound.Play();
             }
 
+            bool hasRearWheelContact = HasRearWheelContact();
             try
             {
-                if ((isDrifting) || (isTractionLocked && Mathf.Abs(carSpeed) > 12f))
+                if (hasRearWheelContact && (isDrifting || (isTractionLocked && Mathf.Abs(carSpeed) > 12f)))
                 {
                     if (tireScreechSound != null && !tireScreechSound.isPlaying)
                     {
                         tireScreechSound.Play();
                     }
                 }
-                else if ((!isDrifting) && (!isTractionLocked || Mathf.Abs(carSpeed) < 12f))
+                else if (!hasRearWheelContact || (!isDrifting && (!isTractionLocked || Mathf.Abs(carSpeed) < 12f)))
                 {
                     if (tireScreechSound != null && tireScreechSound.isPlaying)
                     {
@@ -1837,8 +1849,7 @@ public class CarController : MonoBehaviour
 
     }
 
-    // This function is used to emit both the particle systems of the tires' smoke and the trail renderers of the tire skids
-    // depending on the value of the bool variables 'isDrifting' and 'isTractionLocked'.
+    // Tire smoke follows the current drift state.
     public void DriftCarPS()
     {
         if (vehicleWrecked || IsEmpDisabled) return;
@@ -1862,26 +1873,8 @@ public class CarController : MonoBehaviour
             {
                 Debug.LogWarning(ex);
             }
-
-            try
-            {
-                if ((isTractionLocked || Mathf.Abs(localVelocityX) > 5f) && Mathf.Abs(carSpeed) > 12f)
-                {
-                    RLWTireSkid.emitting = true;
-                    RRWTireSkid.emitting = true;
-                }
-                else
-                {
-                    RLWTireSkid.emitting = false;
-                    RRWTireSkid.emitting = false;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning(ex);
-            }
         }
-        else if (!useEffects)
+        else
         {
             if (RLWParticleSystem != null)
             {
@@ -1891,16 +1884,64 @@ public class CarController : MonoBehaviour
             {
                 RRWParticleSystem.Stop();
             }
-            if (RLWTireSkid != null)
-            {
-                RLWTireSkid.emitting = false;
-            }
-            if (RRWTireSkid != null)
-            {
-                RRWTireSkid.emitting = false;
-            }
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (Time.timeScale <= 0f)
+            return;
+
+        if (tireScreechSound != null && tireScreechSound.isPlaying && !HasRearWheelContact())
+            tireScreechSound.Stop();
+
+        bool skidding = useEffects && !vehicleWrecked && !IsEmpDisabled && !parkingBrakeEngaged &&
+                        (isTractionLocked || Mathf.Abs(localVelocityX) > 5f) && Mathf.Abs(carSpeed) > 12f;
+        UpdateSkidSegment(rearLeftCollider, RLWTireSkid, skidding, ref rearLeftSkidSegment);
+        UpdateSkidSegment(rearRightCollider, RRWTireSkid, skidding, ref rearRightSkidSegment);
+    }
+
+    private bool HasRearWheelContact()
+    {
+        return (rearLeftCollider != null && rearLeftCollider.isGrounded) ||
+               (rearRightCollider != null && rearRightCollider.isGrounded);
+    }
+
+    private static void UpdateSkidSegment(WheelCollider wheel, TrailRenderer source, bool skidding,
+        ref TrailRenderer segment)
+    {
+        if (!skidding || source == null || !source.gameObject.activeInHierarchy ||
+            wheel == null || !wheel.isGrounded)
+        {
+            EndSkidSegment(ref segment);
+            return;
         }
 
+        Transform anchor = source.transform;
+        if (segment == null)
+        {
+            // Unparented segments stay at their last grounded position when the wheel lifts.
+            segment = Instantiate(source, anchor.position, anchor.rotation);
+            segment.transform.localScale = anchor.lossyScale;
+            segment.autodestruct = false;
+            segment.Clear();
+            segment.emitting = true;
+            segment.enabled = true;
+        }
+        else
+        {
+            segment.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+        }
+    }
+
+    private static void EndSkidSegment(ref TrailRenderer segment)
+    {
+        if (segment == null)
+            return;
+
+        segment.emitting = false;
+        Destroy(segment.gameObject, segment.time);
+        segment = null;
     }
 
     // This function is used to recover the traction of the car when the user has stopped using the car's handbrake.
@@ -2086,6 +2127,12 @@ public class CarController : MonoBehaviour
 
     private void OnDisable()
     {
+        EndSkidSegment(ref rearLeftSkidSegment);
+        EndSkidSegment(ref rearRightSkidSegment);
+
+        if (fireTrail != null)
+            fireTrail.ClearTrail();
+
         if (carStats != null)
             carStats.MaxVehicleHealthChanged -= OnMaxVehicleHealthChanged;
     }
