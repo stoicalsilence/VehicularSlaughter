@@ -12,10 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2febde8548069b04bb91e1341ef2e364, type: 3}
   m_Name: Effect_Sun
   m_EditorClassIdentifier: 
-  towerPrefab: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
-  minimumSpawnDistance: 70
-  maximumSpawnDistance: 400
-  replacementDelay: 15
+  towerPrefab: {fileID: 0}
+  placementPrefab: {fileID: 6812902778171828439, guid: 5a042c2fe4dc08c4899d04d266838e40, type: 3}
+  placementAnimationSeconds: 1
+  minimumSpawnDistance: 40
+  maximumSpawnDistance: 150
+  minimumFirstSpawnDelay: 10
+  maximumFirstSpawnDelay: 25
+  minimumReplacementDelay: 90
+  maximumReplacementDelay: 150
   failedPlacementRetry: 3
   relocateWhenOutrun: 0
   relocationDistance: 320

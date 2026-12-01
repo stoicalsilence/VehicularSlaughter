@@ -3771,6 +3771,8 @@ MonoBehaviour:
   destructionSound: {fileID: 8300000, guid: 2691f7c191050a8448057a668153bee5, type: 3}
   hitSound: {fileID: 8300000, guid: a8e8431d4aa85ae4a972c957e4e3d4f5, type: 3}
   showDamageNumbers: 1
+  damageNumberHeightOffset: 0.5
+  damageNumberCameraOffset: 0.9
   showWorldHealthBar: 1
   compassIcon: {fileID: 21300000, guid: 0e6bf64d373822941896094388f2904e, type: 3}
   compassColor: {r: 1, g: 0.72, b: 0.25, a: 1}
@@ -3794,8 +3796,14 @@ MonoBehaviour:
   laserRange: 250
   laserRadius: 0.8
   acquisitionDegreesPerSecond: 20
-  chargingDegreesPerSecond: 5
-  firingDegreesPerSecond: 5
+  chargingDegreesPerSecond: 8
+  firingDegreesPerSecond: 15
+  pursuitMetersPerSecond: 5
+  adaptivePursuit: 1
+  onFootPursuitFraction: 0.8
+  vehiclePursuitFraction: 0.8
+  maximumAdaptivePursuitSpeed: 35
+  maximumAdaptiveTurnMultiplier: 12
   maximumDownPitch: 85
   maximumUpPitch: 25
   chargeSeconds: 1.8
@@ -3803,9 +3811,9 @@ MonoBehaviour:
   cooldownSeconds: 4
   initialGraceSeconds: 2
   playerDamagePerSecond: 15
-  hordeDamagePerSecond: 45
-  damageInterval: 0.25
-  playerDamageInterval: 0.5
+  hordeDamagePerSecond: 80
+  damageInterval: 0.1
+  playerDamageInterval: 0.25
   damageUnoccupiedVehicle: 1
   hordeEnemiesBlockBeam: 1
   blockerLayers:
@@ -3832,6 +3840,11 @@ MonoBehaviour:
   cooldownSound: {fileID: 8300000, guid: 2159a0f442217e0429177d34d3138868, type: 3}
   soundVolume: 0.65
   soundDistance: 300
+  terrainImpactLoop: {fileID: 8300000, guid: 2b5c8bb97af4e1b4bbaeace16b4b41ec, type: 3}
+  terrainImpactVolume: 0.7
+  terrainImpactMinDistance: 5
+  terrainImpactMaxDistance: 85
+  terrainImpactFadeSeconds: 0.12
 --- !u!114 &6808451262575514687
 MonoBehaviour:
   m_ObjectHideFlags: 0

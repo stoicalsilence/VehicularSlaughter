@@ -154,6 +154,9 @@ public sealed class HordeManager : MonoBehaviour
     [Tooltip("Reuse the existing swarm start times for Tarot encounters. Leave off until the deck and HUD are ready.")]
     [SerializeField] private bool replaceSwarmsWithTarot;
     [SerializeField] private TarotEncounterDirector tarotDirector;
+    [Tooltip("Debug: request one additional live Tarot draw when the run begins, independently of the normal schedule.")]
+    [SerializeField] private bool debugTarotDrawOnStart;
+    private bool startupTarotPending;
     private float[] tarotEventTimes = new float[0];
     private int nextTarotEvent;
     [Tooltip("Bounded extra global slots for Tarot encounter enemies only. Normal spawning retains its original cap.")]
@@ -1083,6 +1086,7 @@ public sealed class HordeManager : MonoBehaviour
         tarotTimes.Sort();
         tarotEventTimes = tarotTimes.ToArray();
         nextTarotEvent = 0;
+        startupTarotPending = debugTarotDrawOnStart;
         sortedFountainTimes = fountainSpawnTimes != null ? (float[])fountainSpawnTimes.Clone() : new float[0];
         Array.Sort(sortedFountainTimes);
         nextFountainIndex = 0;
@@ -1125,8 +1129,30 @@ public sealed class HordeManager : MonoBehaviour
     // TarotEncounterDirector also checks Time.timeScale and optional explicit modal blockers.
     private void LateUpdate()
     {
-        if (!IsRunning || !UseTarotSchedule || Time.timeScale <= 0f ||
-            nextTarotEvent >= tarotEventTimes.Length ||
+        if (!IsRunning || Time.timeScale <= 0f) return;
+
+        // Wait until LateUpdate so scene Start methods (including terrain setup)
+        // have run and existing modal blockers can take priority.
+        if (startupTarotPending)
+        {
+            if (tarotDirector == null)
+            {
+                startupTarotPending = false;
+                Debug.LogWarning("HordeManager: Debug startup Tarot draw requires an assigned Tarot Director.", this);
+                return;
+            }
+
+            var startupResult = tarotDirector.TryPresent(this);
+            if (startupResult == TarotEncounterDirector.PresentResult.Busy) return;
+
+            // Consume only the debug request, never a normal scheduled encounter.
+            startupTarotPending = false;
+            if (startupResult == TarotEncounterDirector.PresentResult.Unavailable)
+                Debug.LogWarning("HordeManager: Debug startup Tarot draw unavailable; check eligible cards and Tarot HUD setup.", this);
+            return;
+        }
+
+        if (!UseTarotSchedule || nextTarotEvent >= tarotEventTimes.Length ||
             ElapsedSeconds < tarotEventTimes[nextTarotEvent]) return;
 
         var result = tarotDirector.TryPresent(this);

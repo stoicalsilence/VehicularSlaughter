@@ -21,6 +21,18 @@ public sealed class SolarTowerAttack : MonoBehaviour
     [SerializeField, Min(0f)] private float chargingDegreesPerSecond = 12f;
     [Tooltip("Rotation speed during the damaging beam (degrees/sec).")]
     [SerializeField, Min(0f)] private float firingDegreesPerSecond = 12f;
+    [Tooltip("World-space pursuit speed in metres/sec. With adaptive pursuit enabled this is the minimum speed; otherwise it is the fixed speed (zero holds the aim point).")]
+    [SerializeField, Min(0f)] private float pursuitMetersPerSecond = 2.5f;
+    [Tooltip("During charge and fire, adapt the pursuit speed and angular allowance to the actual movement of the current target. Off restores v1.9 tracking.")]
+    [SerializeField] private bool adaptivePursuit = true;
+    [Tooltip("Fraction of actual horizontal on-foot speed the aim point can pursue, subject to the minimum and maximum pursuit speeds.")]
+    [SerializeField, Range(0f, .99f)] private float onFootPursuitFraction = .65f;
+    [Tooltip("Fraction of actual horizontal occupied-car speed the aim point can pursue. Higher values make driving less effective at escaping.")]
+    [SerializeField, Range(0f, .99f)] private float vehiclePursuitFraction = .85f;
+    [Tooltip("Upper limit of adaptive pursuit in metres/sec. Never lower than the base pursuit speed.")]
+    [SerializeField, Min(0f)] private float maximumAdaptivePursuitSpeed = 35f;
+    [Tooltip("Maximum multiplier of the original charging/firing angular speeds when adaptive pursuit speeds up. Zero angular speed still locks the pivots.")]
+    [SerializeField, Min(1f)] private float maximumAdaptiveTurnMultiplier = 12f;
     [SerializeField, Range(0f, 89f)] private float maximumDownPitch = 85f;
     [SerializeField, Range(0f, 89f)] private float maximumUpPitch = 25f;
     [SerializeField, Min(.1f)] private float chargeSeconds = 1.8f;
@@ -64,6 +76,14 @@ public sealed class SolarTowerAttack : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float soundVolume = .65f;
     [SerializeField, Min(1f)] private float soundDistance = 150f;
 
+    [Header("Terrain Impact Audio")]
+    [Tooltip("Optional seamless loop played at the actual terrain contact, not at the emitter.")]
+    [SerializeField] private AudioClip terrainImpactLoop;
+    [SerializeField, Range(0f, 1f)] private float terrainImpactVolume = .8f;
+    [SerializeField, Min(.1f)] private float terrainImpactMinDistance = 5f;
+    [SerializeField, Min(1f)] private float terrainImpactMaxDistance = 85f;
+    [SerializeField, Min(.01f)] private float terrainImpactFadeSeconds = .12f;
+
     private DestructibleEnemyStructure owner;
     private SolarLaserVisual visuals;
     private SolarScorchMarks scorchMarks;
@@ -75,10 +95,12 @@ public sealed class SolarTowerAttack : MonoBehaviour
     private CarController persistentCar;
     private CharacterController playerCollider;
     private AudioSource sound;
+    private AudioSource terrainImpactSource;
     private bool ready, audioPaused;
     private Phase phase;
     private float phaseTime, grace, hordeTimer, sampleTimer, nextPlayerPulse, nextParkedPulse, yaw, pitch;
     private Quaternion yawRest, pitchRest;
+    private Vector3 pursuitPoint;
     private readonly RaycastHit[] rayBuffer = new RaycastHit[64];
     private readonly Collider[] overlapBuffer = new Collider[128];
     private readonly Dictionary<HordeEnemy, uint> enemyHits = new Dictionary<HordeEnemy, uint>(128);
@@ -86,6 +108,21 @@ public sealed class SolarTowerAttack : MonoBehaviour
     public bool IsConfigured => yawPivot != null && pitchPivot != null && beamOrigin != null &&
         yawPivot != transform && yawPivot.IsChildOf(transform) && pitchPivot != yawPivot && pitchPivot.IsChildOf(yawPivot) &&
         beamOrigin != pitchPivot && beamOrigin.IsChildOf(pitchPivot);
+
+    public ParticleSystem ps1, ps2;
+    public AudioClip placeSound;
+
+    private void Start()
+    {
+        Invoke(nameof(PlayPlaceParticlesAndSound), 1);
+    }
+
+    public void PlayPlaceParticlesAndSound()
+    {
+        ps1.Play();
+        ps2.Play();
+        AudioManager.Play3D(placeSound, transform.position, 1, 1, 1, 80);
+    }
 
     public void Initialize(HordeManager manager, PlayerHealth target)
     {
@@ -120,10 +157,20 @@ public sealed class SolarTowerAttack : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt <= 0f)
         {
-            if (!audioPaused && sound != null) { sound.Pause(); audioPaused = true; }
+            if (!audioPaused)
+            {
+                if (sound != null) sound.Pause();
+                if (terrainImpactSource != null) terrainImpactSource.Pause();
+                audioPaused = true;
+            }
             return;
         }
-        if (audioPaused) { if (sound != null) sound.UnPause(); audioPaused = false; }
+        if (audioPaused)
+        {
+            if (sound != null) sound.UnPause();
+            if (terrainImpactSource != null) terrainImpactSource.UnPause();
+            audioPaused = false;
+        }
         if (horde == null || !horde.IsRunning || player == null || player.CurrentHealth <= 0f)
         { StopAttack(); return; }
         Vector3 target = TargetPosition();
@@ -132,7 +179,29 @@ public sealed class SolarTowerAttack : MonoBehaviour
         phaseTime += dt;
         float trackingSpeed = phase == Phase.Fire ? firingDegreesPerSecond :
             phase == Phase.Charge ? chargingDegreesPerSecond : acquisitionDegreesPerSecond;
-        if (inRange) Track(target, dt, Mathf.Max(0f, trackingSpeed));
+        // The pursuit point follows the live target at a limited WORLD speed.
+        // Unlike a fixed angular limit, it cannot chase faster just because the
+        // target is far away. Preserve its lag across Charge -> Fire and hits.
+        if (phase == Phase.Acquire || phase == Phase.Recover)
+        {
+            pursuitPoint = target;
+            if (inRange) Track(target, dt, Mathf.Max(0f, trackingSpeed));
+        }
+        else if (inRange)
+        {
+            float basePursuitSpeed = Mathf.Max(0f, pursuitMetersPerSecond);
+            float pursuitSpeed = GetPursuitSpeed(basePursuitSpeed);
+            pursuitPoint = Vector3.MoveTowards(pursuitPoint, target, pursuitSpeed * dt);
+
+            // Avoid the old fixed 5 degrees/sec becoming the bottleneck when
+            // chasing a fast car. Keep the original angular speeds at baseline,
+            // and preserve zero as an explicit pivot lock.
+            float turnMultiplier = adaptivePursuit
+                ? Mathf.Clamp(pursuitSpeed / Mathf.Max(1f, basePursuitSpeed),
+                    1f, Mathf.Max(1f, maximumAdaptiveTurnMultiplier))
+                : 1f;
+            Track(pursuitPoint, dt, Mathf.Max(0f, trackingSpeed) * turnMultiplier);
+        }
 
         if (phase == Phase.Acquire)
         {
@@ -168,8 +237,10 @@ public sealed class SolarTowerAttack : MonoBehaviour
             if (phaseTime >= chargeSeconds) Begin(Phase.Fire);
             return;
         }
-        // Firing is committed. A hill/wall stops the ray, but the emitter does not cheat by snapping to the player.
+        // Firing pursues the limited-speed aim point. Cover and actors still stop the beam.
         visuals.Fire(start, end, laserRadius, blocked, blocked ? obstruction.normal : Vector3.up, dt, contactVisualScale);
+        bool terrainContact = blocked && obstruction.collider is TerrainCollider;
+        UpdateTerrainImpactAudio(terrainContact, end, dt);
         if (blocked && obstruction.collider is TerrainCollider terrainCollider)
             TryScorch(terrainCollider, obstruction.point);
         hordeTimer += dt; sampleTimer += dt;
@@ -191,6 +262,34 @@ public sealed class SolarTowerAttack : MonoBehaviour
         if (!owner.IsTargetable) return;
         if (phaseTime >= fireSeconds) Begin(Phase.Recover);
     }
+    private float GetPursuitSpeed(float baseSpeed)
+    {
+        if (!adaptivePursuit) return baseSpeed;
+
+        // Read actual physical movement, not the configured maximum speed,
+        // drivetrain RPM or displacement between frames (teleports/seat changes).
+        CarController car = OccupiedCar;
+        bool driving = car != null && !car.IsVehicleWrecked;
+        float targetSpeed = 0f;
+        if (driving)
+        {
+            // Existing speedometer API returns horizontal chassis speed in km/h.
+            targetSpeed = car.ActualSpeedKmh / 3.6f;
+        }
+        else if (playerCollider != null && playerCollider.enabled)
+        {
+            Vector3 velocity = playerCollider.velocity;
+            velocity.y = 0f;
+            targetSpeed = velocity.magnitude;
+        }
+        if (float.IsNaN(targetSpeed) || float.IsInfinity(targetSpeed)) targetSpeed = 0f;
+
+        float fraction = Mathf.Clamp(driving ? vehiclePursuitFraction : onFootPursuitFraction,
+            0f, .99f);
+        return Mathf.Clamp(Mathf.Max(0f, targetSpeed) * fraction,
+            baseSpeed, Mathf.Max(baseSpeed, maximumAdaptivePursuitSpeed));
+    }
+
     private void Track(Vector3 target, float dt, float speed)
     {
         Vector3 local = Quaternion.Inverse(yawPivot.parent.rotation * yawRest) * (target - yawPivot.position);
@@ -211,6 +310,7 @@ public sealed class SolarTowerAttack : MonoBehaviour
             sound.clip = next == Phase.Charge ? chargeSound : next == Phase.Fire ? beamLoop : next == Phase.Recover ? cooldownSound : null;
             if (sound.clip != null) sound.Play();
         }
+        if (next != Phase.Fire) StopTerrainImpactAudio();
         if (next == Phase.Recover || next == Phase.Acquire) visuals.Idle();
     }
     private bool IsTransparent(Collider col)
@@ -380,6 +480,51 @@ public sealed class SolarTowerAttack : MonoBehaviour
             persistentCar.TakeVehicleDamage(parkedDamage);
         }
     }
+    private void UpdateTerrainImpactAudio(bool contact, Vector3 point, float dt)
+    {
+        if (terrainImpactLoop == null)
+        {
+            StopTerrainImpactAudio();
+            return;
+        }
+        if (contact && terrainImpactSource == null)
+        {
+            GameObject emitter = new GameObject("Solar terrain impact audio (runtime)");
+            emitter.transform.SetParent(transform, false);
+            terrainImpactSource = emitter.AddComponent<AudioSource>();
+            terrainImpactSource.playOnAwake = false;
+            terrainImpactSource.loop = true;
+            terrainImpactSource.spatialBlend = 1f;
+            terrainImpactSource.dopplerLevel = 0f;
+            terrainImpactSource.rolloffMode = AudioRolloffMode.Linear;
+            terrainImpactSource.volume = 0f;
+        }
+        if (terrainImpactSource == null) return;
+        terrainImpactSource.minDistance = Mathf.Max(.1f, terrainImpactMinDistance);
+        terrainImpactSource.maxDistance = Mathf.Max(terrainImpactSource.minDistance + .1f, terrainImpactMaxDistance);
+        if (contact)
+        {
+            // Position first, before starting audio. No Doppler from a rapidly moving beam.
+            terrainImpactSource.transform.position = point;
+            if (terrainImpactSource.clip != terrainImpactLoop)
+            {
+                terrainImpactSource.Stop();
+                terrainImpactSource.clip = terrainImpactLoop;
+            }
+            if (!terrainImpactSource.isPlaying) terrainImpactSource.Play();
+        }
+        float targetVolume = contact ? Mathf.Clamp01(terrainImpactVolume) : 0f;
+        terrainImpactSource.volume = Mathf.MoveTowards(terrainImpactSource.volume,
+            targetVolume, dt / Mathf.Max(.01f, terrainImpactFadeSeconds));
+        // When the beam leaves terrain, briefly fade at the last contact point.
+        if (!contact && terrainImpactSource.volume <= 0f) terrainImpactSource.Stop();
+    }
+    private void StopTerrainImpactAudio()
+    {
+        if (terrainImpactSource == null) return;
+        terrainImpactSource.Stop();
+        terrainImpactSource.volume = 0f;
+    }
     private void TryScorch(TerrainCollider terrainCollider, Vector3 point)
     {
         if (!leaveScorchMarks || Time.time < nextScorchTime) return;
@@ -411,6 +556,7 @@ public sealed class SolarTowerAttack : MonoBehaviour
     private void StopAttack()
     {
         if (sound != null) sound.Stop();
+        StopTerrainImpactAudio();
         if (visuals != null) visuals.Idle();
         phase = Phase.Acquire; phaseTime = 0f;
     }

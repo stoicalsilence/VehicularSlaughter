@@ -24,6 +24,10 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     [SerializeField] private AudioClip destructionSound;
     [SerializeField] private AudioClip hitSound;
     [SerializeField] private bool showDamageNumbers = true;
+    [Tooltip("Vertical lift of the floating damage number in world metres.")]
+    [SerializeField, Min(0f)] private float damageNumberHeightOffset = .5f;
+    [Tooltip("Push the damage number towards the active camera, in world metres. Zero restores the original position.")]
+    [SerializeField, Min(0f)] private float damageNumberCameraOffset = .9f;
     [SerializeField] private bool showWorldHealthBar = true;
     [SerializeField] private Sprite compassIcon;
     [SerializeField] private Color compassColor = new Color(1f, .72f, .25f);
@@ -34,6 +38,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     private bool dead, initialized;
     private HordeManager horde;
     private StructureHealthBar healthBar;
+    private PlayerVehicleInteractor damageNumberView;
     public float CurrentHealth => currentHealth;
     public float MaxHealth => initialized ? effectiveHealth : Mathf.Max(1f, maxHealth);
     public bool IsDead => dead;
@@ -63,6 +68,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     {
         if (initialized) return;
         horde = manager;
+        damageNumberView = FindObjectOfType<PlayerVehicleInteractor>();
         effectiveHealth = Mathf.Max(1f, maxHealth * (scaleHealthWithThreat && horde != null ? Mathf.Max(1f, horde.EnemyHealthMultiplier) : 1f));
         currentHealth = effectiveHealth;
         initialized = true;
@@ -116,13 +122,44 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         if (!IsTargetable || damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         bool lethal = currentHealth <= 0f;
-        if (showDamageNumbers) DamageNumberPool.ShowDamage(point + Vector3.up * .5f, damage, MaxHealth, lethal, criticalHits);
+        if (showDamageNumbers) DamageNumberPool.ShowDamage(GetDamageNumberPosition(point), damage, MaxHealth, lethal, criticalHits);
         if (lethal) { Die(); return; }
         if (hitSound != null && Time.time >= nextHitSound)
         {
             nextHitSound = Time.time + .12f;
             AudioManager.Play3D(hitSound, point, .7f, 1, 1, 80);
         }
+    }
+    private Vector3 GetDamageNumberPosition(Vector3 impact)
+    {
+        Vector3 position = impact + Vector3.up * Mathf.Max(0f, damageNumberHeightOffset);
+        float offset = Mathf.Max(0f, damageNumberCameraOffset);
+        if (offset <= 0f) return position;
+        Camera cam = damageNumberView != null ? damageNumberView.ActiveViewCamera : null;
+        if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
+        if (cam == null || !cam.isActiveAndEnabled) return position;
+        Vector3 origin = cam.transform.position;
+        Vector3 delta = position - origin;
+        float distance = delta.magnitude;
+        if (distance <= .001f) return position;
+        Vector3 direction = delta / distance;
+        float nearest = distance;
+        // If a raised impact or explosion centre lies inside/behind our own
+        // geometry, place the number in front of the nearest visible surface.
+        // Only query this structure's cached colliders, never the entire horde.
+        Ray ray = new Ray(origin, direction);
+        if (solidColliders != null)
+            foreach (Collider col in solidColliders)
+            {
+                if (col == null || !col.enabled || col.isTrigger || !col.gameObject.activeInHierarchy) continue;
+                if (col.Raycast(ray, out RaycastHit hit, nearest)) nearest = hit.distance;
+            }
+        float depth = Vector3.Dot(direction, cam.transform.forward);
+        if (depth <= .001f) return position;
+        float nearDistance = (cam.nearClipPlane + .1f) / depth;
+        // Do not pull numbers through the camera's near clipping plane.
+        if (nearest <= nearDistance) return position;
+        return origin + direction * Mathf.Max(nearDistance, nearest - offset);
     }
     private void Die()
     {
