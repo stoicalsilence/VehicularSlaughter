@@ -24,6 +24,14 @@ public sealed class PlayerRadio : MonoBehaviour
     public float airstrikeExplosionLifetime = 3f;
     public float airstrikeGhostRotationSpeed = 120f;
 
+    [Header("Decoy Car")]
+    [Tooltip("World model left behind by Reposition. Uses the car placement ghost if empty.")]
+    [SerializeField] private GameObject decoyCarPrefab;
+    [SerializeField, Min(0.1f)] private float decoyCarFuseSeconds = 4f;
+    [SerializeField] private GameObject decoyCarExplosionPrefab;
+    [SerializeField, Min(0.1f)] private float decoyCarExplosionLifetime = 3f;
+    private PlayerInventory inventory;
+
     private float airstrikeGhostYaw;
 
 
@@ -130,6 +138,8 @@ public sealed class PlayerRadio : MonoBehaviour
 
     private void Awake()
     {
+        inventory = GetComponentInParent<PlayerInventory>();
+
         if (playerStats == null)
             playerStats = GetComponentInParent<PlayerStats>();
 
@@ -567,8 +577,7 @@ public sealed class PlayerRadio : MonoBehaviour
         switch (selectedCall)
         {
             case CallType.RepositionCar:
-
-                TeleportCar();
+                TeleportCar(leaveDecoy: true);
 
                 AudioManager.Play2D(repositionCarSound, 0.3f);
 
@@ -619,7 +628,7 @@ public sealed class PlayerRadio : MonoBehaviour
         BeginReturn();
     }
 
-    private void TeleportCar()
+    private void TeleportCar(bool leaveDecoy = false)
     {
         Vector3 destination =
             placementGroundPoint + Vector3.up * carGroundOffset;
@@ -627,6 +636,8 @@ public sealed class PlayerRadio : MonoBehaviour
         Transform carTransform = carController.transform;
 
         Rigidbody carBody = carController.GetComponent<Rigidbody>();
+        Vector3 departurePosition = carBody != null ? carBody.position : carTransform.position;
+        Quaternion departureRotation = carBody != null ? carBody.rotation : carTransform.rotation;
 
         if (carBody != null)
         {
@@ -647,6 +658,16 @@ public sealed class PlayerRadio : MonoBehaviour
         }
 
         Physics.SyncTransforms();
+
+        GameObject decoyPrefab = decoyCarPrefab != null ? decoyCarPrefab : carGhostPrefab;
+        if (leaveDecoy && inventory != null && inventory.GetStacksByName(DecoyCar.ItemName) > 0 &&
+            decoyPrefab != null)
+        {
+            GameObject decoy = Instantiate(decoyPrefab, departurePosition, departureRotation);
+            decoy.name = DecoyCar.ItemName;
+            decoy.AddComponent<DecoyCar>().Arm(HordeManager.Instance, decoyCarFuseSeconds,
+                decoyCarExplosionPrefab, decoyCarExplosionLifetime);
+        }
     }
 
     /// <summary>

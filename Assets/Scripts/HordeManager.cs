@@ -352,6 +352,10 @@ public sealed class HordeManager : MonoBehaviour
     private float supportAuraTimer;
     private bool hadSupportSources;
     private readonly List<HordeSupportBanner> supportSources = new List<HordeSupportBanner>(8);
+    private readonly List<DecoyCar> decoyCars = new List<DecoyCar>();
+
+    internal void RegisterDecoyCar(DecoyCar decoy) => decoyCars.Add(decoy);
+    internal void UnregisterDecoyCar(DecoyCar decoy) => decoyCars.Remove(decoy);
     private PlayerVehicleInteractor supportVehicleInteractor;
 
     // Centralized aura pass: no overlap queries, no per-target source dictionaries,
@@ -595,7 +599,16 @@ public sealed class HordeManager : MonoBehaviour
             if (!enemy.IsEMP && !hasPlayer) continue;
             Vector3 targetPosition = enemy.IsEMP ? carPosition :
                 enemy.IsSupportBanner ? supportTarget : playerPosition;
-            float distanceSqr = (enemy.transform.position - targetPosition).sqrMagnitude;
+            Vector3 enemyPosition = enemy.transform.position;
+            if (decoyCars.Count > 0 && !enemy.IsEMP && !enemy.IsSupportBanner &&
+                !enemy.IsFlying && !enemy.IsRanged)
+            {
+                float nearestDistanceSquared = float.PositiveInfinity;
+                foreach (DecoyCar decoy in decoyCars)
+                    if (decoy.TryGetTarget(enemyPosition, ref nearestDistanceSquared, out Vector3 decoyPosition))
+                        targetPosition = decoyPosition;
+            }
+            float distanceSqr = (enemyPosition - targetPosition).sqrMagnitude;
 
             float updateInterval;
 
