@@ -32,12 +32,18 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
     [Tooltip("Initial car turret for marking on foot, before entering a vehicle.")]
     [SerializeField] private TurretGun markingTurret;
     [SerializeField] private KeyCode markTargetKey = KeyCode.Q;
+    [Tooltip("Additional marking input available only while driving. None disables it.")]
+    [SerializeField] private KeyCode vehicleMarkTargetKey = KeyCode.Mouse0;
     [SerializeField, Min(1f)] private float markTargetDistance = 200f;
     [Tooltip("Include enemy hitboxes and solid world geometry. Exclude non-blocking effects.")]
     [SerializeField] private LayerMask markTargetLayers = ~0;
 
+    [Header("Vehicle Turret Controls")]
+    [Tooltip("Manually reload the occupied vehicle's turret. None disables it.")]
+    [SerializeField] private KeyCode turretReloadKey = KeyCode.R;
+
     [Header("Easy Target Marking (On Foot + In Car)")]
-    [Tooltip("Press Q to mark a visible enemy near the screen centre, both on foot and in a car. Disable for exact crosshair marking.")]
+    [Tooltip("Use the marking input to mark a visible enemy near the screen centre, both on foot and in a car. Disable for exact crosshair marking.")]
     [FormerlySerializedAs("easyMarkingInCar")]
     [SerializeField] private bool easyTargetMarking = true;
     [Tooltip("When enabled, EMP and Elite enemies receive a modest aim-assist advantage. Any direct crosshair hit always wins.")]
@@ -131,6 +137,25 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
             if (Input.GetKeyDown(interactKey))
             {
                 ExitVehicle();
+                return;
+            }
+
+            if (Time.timeScale > 0f)
+            {
+                // Q remains available; left-click (or another configured key)
+                // requests the same LateUpdate marking path while driving.
+                if (vehicleMarkTargetKey != KeyCode.None &&
+                    Input.GetKeyDown(vehicleMarkTargetKey))
+                    markRequested = true;
+
+                if (turretReloadKey != KeyCode.None &&
+                    Input.GetKeyDown(turretReloadKey) &&
+                    currentCarController != null)
+                {
+                    TurretGun turret = currentCarController.VehicleTurret;
+                    if (turret != null)
+                        turret.Reload();
+                }
             }
 
             return;
@@ -209,7 +234,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
         // RaycastNonAlloc results are unordered. Find the nearest non-self hit.
         // A full buffer is not guaranteed to contain the nearest hit, so fall
-        // back to RaycastAll only on saturation (and only on a Q press).
+        // back to RaycastAll only on saturation (and only on a marking input).
         int count = Physics.RaycastNonAlloc(ray, markHitBuffer, distance,
             markTargetLayers, QueryTriggerInteraction.Ignore);
 
@@ -250,7 +275,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         return ResolveMarkTarget(closest);
     }
 
-    // Called only on a Q press in either mode, never every frame.
+    // Called only on a marking input in either mode, never every frame.
     // Screen centering determines the score, with a modest bonus for special enemies.
     private Transform FindEasyMarkTarget(Camera camera, Transform carRoot)
     {
@@ -507,6 +532,9 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         VehicleSeat vehicle = currentVehicle;
         Transform exitPoint = vehicle.ExitPoint;
 
+        // Do not carry a pending vehicle mark into the on-foot camera,
+        // including when a wreck forcibly ejects the player before LateUpdate.
+        markRequested = false;
         currentVehicle = null;
         nearbyVehicle = null;
         currentCarController = null;

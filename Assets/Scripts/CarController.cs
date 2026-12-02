@@ -1,4 +1,4 @@
-/*
+﻿/*
 MESSAGE FROM CREATOR: This script was coded by Mena. You can use it in your games either these are commercial or
 personal projects. You can even add or remove functions as you wish. However, you cannot sell copies of this
 script by itself, since it is originally distributed as a free product.
@@ -1252,6 +1252,11 @@ public class CarController : MonoBehaviour
             UpdateExhaustParticles(false);
             SetBrakeLights(true);
             if (isTractionLocked) RecoverTraction();
+            // Parking bypasses the driving methods that normally refresh drift feedback.
+            isDrifting = !parkingPositionLocked && Mathf.Abs(localVelocityX) > 2.5f && HasRearWheelContact();
+            DriftCarPS();
+            if (!isDrifting && tireScreechSound != null && tireScreechSound.isPlaying)
+                tireScreechSound.Stop();
             AnimateWheelMeshes();
             return;
         }
@@ -1868,37 +1873,20 @@ public class CarController : MonoBehaviour
     {
         if (vehicleWrecked || IsEmpDisabled) return;
 
-        if (useEffects)
-        {
-            try
-            {
-                if (isDrifting)
-                {
-                    RLWParticleSystem.Play();
-                    RRWParticleSystem.Play();
-                }
-                else if (!isDrifting)
-                {
-                    RLWParticleSystem.Stop();
-                    RRWParticleSystem.Stop();
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning(ex);
-            }
-        }
-        else
-        {
-            if (RLWParticleSystem != null)
-            {
-                RLWParticleSystem.Stop();
-            }
-            if (RRWParticleSystem != null)
-            {
-                RRWParticleSystem.Stop();
-            }
-        }
+        bool emit = useEffects && isDrifting;
+        SetTireSmoke(RLWParticleSystem, emit);
+        SetTireSmoke(RRWParticleSystem, emit);
+    }
+
+    private static void SetTireSmoke(ParticleSystem smoke, bool emit)
+    {
+        if (smoke == null)
+            return;
+
+        if (emit && !smoke.isEmitting)
+            smoke.Play();
+        else if (!emit && smoke.isPlaying)
+            smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
     }
 
     private void LateUpdate()
