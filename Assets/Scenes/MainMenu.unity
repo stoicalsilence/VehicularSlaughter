@@ -32181,7 +32181,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 658199014}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a3b6cc614faa2e41b4c5da719d65914, type: 3}
   m_Name: 
@@ -65793,6 +65793,7 @@ GameObject:
   - component: {fileID: 1511648132}
   - component: {fileID: 1511648131}
   - component: {fileID: 1511648130}
+  - component: {fileID: 1511648134}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -65800,6 +65801,19 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1511648134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511648129}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c4554f8ac5640cab031178bdc7130ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  font: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
 --- !u!114 &1511648130
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -65896,7 +65910,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1514004498
 Transform:
   m_ObjectHideFlags: 0

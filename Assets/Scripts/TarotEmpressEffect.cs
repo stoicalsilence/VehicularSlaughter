@@ -9,7 +9,7 @@ public sealed class TarotEmpressEffect : TarotEffect
     public override TarotLifetime Lifetime=>TarotLifetime.Permanent;
     public override string Label(TarotEffectContext c)=>"REST OF RUN";
     public override string Describe(TarotEffectContext c)=>
-        "Elite roll: "+(c.Horde.TarotEliteChance*100f).ToString("0.#")+"% → "+
+        "Elite roll: "+(c.Horde.TarotEliteChance*100f).ToString("0.#")+"% -> "+
         (Mathf.Clamp01(c.Horde.TarotEliteChance+eliteChanceBonus)*100f).ToString("0.#")+"% for the rest of the run. Normal loot retained.";
     public override bool CanOffer(TarotEffectContext c)=>c.Horde!=null && c.Horde.WaveSpawningEnabled &&
         c.Horde.BaseEnemiesPerSecond>0f && c.Horde.HasTarotEliteArchetype && c.Horde.TarotEliteChance<.999f && TarotGameplayUtility.LivingPlayer(c);

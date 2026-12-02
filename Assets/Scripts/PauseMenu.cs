@@ -47,7 +47,7 @@ public sealed class PauseMenu : MonoBehaviour
 
     private void Update()
     {
-        if (owner != this) return;
+        if (owner != this || RunDeathSequence.Active) return;
         if (Input.GetButtonDown("Cancel") || Input.GetKeyDown(KeyCode.P))
         {
             if (GameIsPaused) view.Back();
@@ -67,10 +67,10 @@ public sealed class PauseMenu : MonoBehaviour
 
     public void Pause()
     {
-        if (owner != this || GameIsPaused || Time.timeScale <= 0f ||
+        if (owner != this || GameIsPaused || RunDeathSequence.Active || Time.timeScale <= 0f ||
             TarotEncounterDirector.IsModalOpen || StatTradeSystem.IsAnyOpen) return;
 
-        if (view == null) view = new PauseMenuView(this, headingFont, bodyFont);
+        if (view == null) view = new PauseMenuView(this);
         previousScale = Time.timeScale;
         previousLock = Cursor.lockState;
         previousVisible = Cursor.visible;
@@ -82,6 +82,9 @@ public sealed class PauseMenu : MonoBehaviour
         view.Open();
         if (pauseSound != null) menuAudio.PlayOneShot(pauseSound, .8f);
     }
+
+    internal SalvageMenuLayout CreateLayout(string canvasName) =>
+        new SalvageMenuLayout(headingFont, bodyFont, PlayButtonClick, canvasName);
 
     internal void PlayButtonClick()
     {
@@ -118,11 +121,7 @@ public sealed class PauseMenu : MonoBehaviour
         Close();
         if (action == PauseMenuView.ExitAction.Quit)
         {
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            Application.Quit();
-#endif
+            QuitApplication();
             return;
         }
 
@@ -134,6 +133,20 @@ public sealed class PauseMenu : MonoBehaviour
             SceneManager.LoadScene("MainMenu");
         }
         else SceneManager.LoadScene(gameObject.scene.buildIndex);
+    }
+
+    internal static void QuitApplication()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    internal void CloseForRunEnd()
+    {
+        if (GameIsPaused && owner == this) Close();
     }
 
     private void Close()

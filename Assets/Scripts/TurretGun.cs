@@ -62,12 +62,12 @@ public class TurretGun : MonoBehaviour
     public float MarkedMomentumRemaining =>
         Mathf.Max(0f, specialOverclockExpiresAt - Time.time);
 
-    private float EffectiveFireRate => fireRate *
+    internal float EffectiveFireRate => fireRate *
         (1f + 0.2f * SupportBeamsStacks) *
         (MarkedMomentumActive ? 1f + specialOverclockFireRateBonus : 1f);
 
     // Support Beams and the temporary overclock remain independent modifiers.
-    private float EffectiveReloadTime => Mathf.Max(0.01f, reloadTime) *
+    internal float EffectiveReloadTime => Mathf.Max(0.01f, reloadTime) *
         Mathf.Max(0.05f, 1f - 0.2f * SupportBeamsStacks) *
         (MarkedMomentumActive ? 1f - specialOverclockReloadReduction : 1f);
 
@@ -256,10 +256,9 @@ public class TurretGun : MonoBehaviour
 
         if (carStats == null)
         {
-            Debug.LogError(
-                "TurretGun requires CarStats on itself or a parent GameObject.",
-                this
-            );
+            // A display vehicle can keep its turret settings with the gun switched off.
+            if (enabled)
+                Debug.LogError("TurretGun requires CarStats on itself or a parent GameObject.", this);
 
             enabled = false;
             return;

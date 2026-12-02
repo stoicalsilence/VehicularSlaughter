@@ -458,7 +458,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
     public bool TryOpenCrate(ItemCrate crate)
     {
-        if (PauseMenu.GameIsPaused || isOpen || isClosing || crate == null || choicePanel == null)
+        if (RunDeathSequence.Active || PauseMenu.GameIsPaused || isOpen || isClosing || crate == null || choicePanel == null)
             return false;
 
         if (breakCrateSounds != null && breakCrateSounds.Length > 0)
@@ -1853,7 +1853,11 @@ public sealed class PlayerInventory : MonoBehaviour
         if (banishButton != null)
             banishButton.onClick.RemoveListener(BanishCurrentItem);
 
-        // A destroyed inventory cannot finish its close tween, so clean up immediately.
+        CloseForRunEnd();
+    }
+
+    internal void CloseForRunEnd()
+    {
         menuSequence?.Kill();
         isOpen = false;
         isClosing = false;

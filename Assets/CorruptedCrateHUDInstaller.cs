@@ -116,13 +116,13 @@ public sealed class CorruptedCrateHUDInstaller : EditorWindow
         c.benefitCategory=Label(r,"BenefitCategory","BENEFIT  /  PLAYER",418,30,0,231,20,Green,true);
         c.benefitAmount=Label(r,"BenefitAmount","+100%",418,78,0,168,62,Green,true);
         c.benefitName=Label(r,"BenefitName","XP Gain Multiplier",418,64,0,96,31,Color.white,true);
-        c.benefitComparison=Label(r,"BenefitComparison","1 → 2",418,40,0,38,25,new Color32(205,216,224,255),false);
+        c.benefitComparison=Label(r,"BenefitComparison","1 -> 2",418,40,0,38,25,new Color32(205,216,224,255),false);
         var line=Node("TradeDivider",r);Place(line,394,1.5f,0,0);Graphic<Image>(line).color=new Color32(114,93,136,255);
         var center=Node("TradeDiamond",r);Place(center,12,12,0,0);center.localRotation=Quaternion.Euler(0,0,45);Graphic<Image>(center).color=Purple;
         c.costCategory=Label(r,"CostCategory","COST  /  VEHICLE",418,30,0,-39,20,Red,true);
         c.costAmount=Label(r,"CostAmount","-50%",418,78,0,-103,62,Red,true);
         c.costName=Label(r,"CostName","Turret Knockback",418,64,0,-173,31,Color.white,true);
-        c.costComparison=Label(r,"CostComparison","5 → 2.5",418,40,0,-230,25,new Color32(205,216,224,255),false);
+        c.costComparison=Label(r,"CostComparison","5 -> 2.5",418,40,0,-230,25,new Color32(205,216,224,255),false);
         // Wrap and autosize unusually long stat labels without affecting the other text.
         foreach(var t in new[]{c.benefitName,c.costName}){t.enableAutoSizing=true;t.fontSizeMin=20;t.fontSizeMax=31;}
         foreach(var t in new[]{c.benefitAmount,c.costAmount}){t.enableAutoSizing=true;t.fontSizeMin=30;t.fontSizeMax=62;}

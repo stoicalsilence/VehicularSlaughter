@@ -7,7 +7,7 @@ using static SalvageMenuLayout;
 internal sealed class PauseMenuView
 {
     internal enum ExitAction { Restart, MainMenu, Quit }
-    private enum Page { Overview, Options, Confirmation, Window, DisplayPreview }
+    private enum Page { Overview, BuildDetails, Options, Confirmation, Window, DisplayPreview }
     private enum Tab { Audio, Display, Controls, Gameplay }
     private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay" };
 
@@ -21,7 +21,9 @@ internal sealed class PauseMenuView
     private int optionsRailCount;
     private ExitAction pendingExit;
     private HordeManager horde;
+    private PlayerHealth player;
     private PlayerLevelSystem levels;
+    private RunBuildDetails build;
     private DesktopDisplaySettings window;
     private TextMeshProUGUI timeLeft;
     private int lastSeconds;
@@ -30,16 +32,18 @@ internal sealed class PauseMenuView
     private Image cardArt;
     private TextMeshProUGUI cardNumeral, cardName, cardDescription, cardIndex;
 
-    internal PauseMenuView(PauseMenu menu, TMP_FontAsset heading, TMP_FontAsset body)
+    internal PauseMenuView(PauseMenu menu)
     {
         this.menu = menu;
-        ui = new SalvageMenuLayout(heading, body, menu.PlayButtonClick);
+        ui = menu.CreateLayout("Tactical Salvage Pause");
     }
 
     internal void Open()
     {
         horde = HordeManager.Instance;
-        levels = UnityEngine.Object.FindObjectOfType<PlayerLevelSystem>();
+        player = horde != null && horde.Player != null ? horde.Player.GetComponentInParent<PlayerHealth>()
+            : UnityEngine.Object.FindObjectOfType<PlayerHealth>();
+        levels = player != null ? player.GetComponent<PlayerLevelSystem>() : null;
         tarot = horde != null ? horde.TarotDirector : null;
         tarotIndex = 0;
         ui.Open();
@@ -50,6 +54,7 @@ internal sealed class PauseMenuView
     {
         ui.Animate(dt);
         if (page == Page.DisplayPreview) UpdatePreviewTimer();
+        if (page == Page.BuildDetails) build.ReadScrollKeys();
         if (page == Page.Options && settingsContent.alpha < 1f)
             settingsContent.alpha = Mathf.MoveTowards(settingsContent.alpha, 1f, 4f * dt);
     }
@@ -65,6 +70,7 @@ internal sealed class PauseMenuView
     {
         switch (page)
         {
+            case Page.BuildDetails: Overview("Build Details"); break;
             case Page.Window: OpenOptions(); break;
             case Page.DisplayPreview: RevertWindow(); break;
             case Page.Options: RunOptions.Save(); Overview("Options"); break;
@@ -90,9 +96,9 @@ internal sealed class PauseMenuView
         return Plate(ui.Sheet, name, 316, 0, 708, 574, Ink, Edge, Cyan, 18).rectTransform;
     }
 
-    private SalvageMenuButton RailKey(RectTransform r, string label, float y, Action click, bool primary = false)
+    private SalvageMenuButton RailKey(RectTransform r, string label, float y, Action click, bool primary = false, float height = 49)
     {
-        return ui.Key(r, label, 24, y, 254, 49, click, primary ? Brass : Surface, primary ? Gold : Edge);
+        return ui.Key(r, label, 24, y, 254, height, click, primary ? Brass : Surface, primary ? Gold : Edge);
     }
 
     private void Overview(string focus = "Resume")
@@ -100,26 +106,28 @@ internal sealed class PauseMenuView
         page = Page.Overview;
         ui.Begin();
         var rail = Rail("Paused");
-        Button selected = RailKey(rail, "Resume", 166, menu.Resume, true);
-        var options = RailKey(rail, "Options", 224, OpenOptions);
+        Button selected = RailKey(rail, "Resume", 154, menu.Resume, true, 58);
+        if (player != null)
+        {
+            var details = RailKey(rail, "Build Details", 224, OpenBuild, height: 58);
+            if (focus == "Build Details") selected = details;
+        }
+        var options = RailKey(rail, "Options", player != null ? 294 : 224, OpenOptions, height: 58);
         if (focus == "Options") selected = options;
-        Block(rail, "Divider", 24, 326, 254, 1, Edge);
-        float y = 347;
+        Block(rail, "Divider", 24, 373, 254, 1, Edge);
+        float y = 394;
         if (menu.gameObject.scene.buildIndex >= 0)
         {
-            var restart = RailKey(rail, "Restart run", y, () => Confirm(ExitAction.Restart));
+            var restart = RailKey(rail, "Restart run", y, () => Confirm(ExitAction.Restart), height: 54);
             if (focus == "Restart run") selected = restart;
-            y += 56;
+            y += 66;
         }
         if (Application.CanStreamedLevelBeLoaded("MainMenu"))
         {
-            var main = RailKey(rail, "Main menu", y, menu.MainMenu);
-            if (focus == "Main menu") selected = main;
-            y += 56;
+            var main = RailKey(rail, "Main Menu", y, menu.MainMenu, height: 54);
+            if (focus == "Main Menu") selected = main;
         }
-        var quit = RailKey(rail, "Quit to desktop", y, menu.QuitGame);
-        if (focus == "Quit to desktop") selected = quit;
-        ui.Label(rail, "ESC / P   Resume", 25, 520, 251, 32, 17, Muted);
+        ui.Label(rail, "ESC / P   Resume", 25, 527, 251, 32, 17, Muted);
 
         int railCount = ui.Count;
         var r = Workspace("Run overview");
@@ -200,6 +208,13 @@ internal sealed class PauseMenuView
     {
         int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
         return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
+    }
+
+    private void OpenBuild()
+    {
+        page = Page.BuildDetails;
+        build = new RunBuildDetails(ui, new RunReport(player, horde), "Back to pause", Back, "Resume", menu.Resume);
+        build.Open();
     }
 
     private void OpenOptions()
@@ -398,7 +413,7 @@ internal sealed class PauseMenuView
     private static string ActionName(ExitAction action)
     {
         if (action == ExitAction.Restart) return "Restart run";
-        if (action == ExitAction.MainMenu) return "Main menu";
+        if (action == ExitAction.MainMenu) return "Main Menu";
         return "Quit to desktop";
     }
 

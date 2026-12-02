@@ -26,13 +26,14 @@ internal sealed class SalvageMenuLayout
     private CanvasGroup group;
     private float age, pageAge;
     internal RectTransform Sheet => sheet;
+    internal RectTransform Root => root;
 
-    internal SalvageMenuLayout(TMP_FontAsset heading, TMP_FontAsset body, Action playButtonClick)
+    internal SalvageMenuLayout(TMP_FontAsset heading, TMP_FontAsset body, Action playButtonClick, string canvasName)
     {
         this.playButtonClick = playButtonClick;
         this.heading = heading != null ? heading : TMP_Settings.defaultFontAsset;
         this.body = body != null ? body : this.heading;
-        var go = new GameObject("Tactical Salvage Pause", typeof(RectTransform), typeof(Canvas));
+        var go = new GameObject(canvasName, typeof(RectTransform), typeof(Canvas));
         root = (RectTransform)go.transform;
         var canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -52,10 +53,11 @@ internal sealed class SalvageMenuLayout
     internal void Open()
     {
         age = 0f;
+        shade.color = Color.clear;
         root.gameObject.SetActive(true);
     }
 
-    internal void Begin(float width = 1024, float height = 574)
+    internal void Begin(float width = 1024, float height = 574, bool animate = true)
     {
         if (sheet != null)
         {
@@ -66,8 +68,14 @@ internal sealed class SalvageMenuLayout
         sheet = Box(root, "Menu page", 0, 0, width, height);
         sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(.5f, .5f);
         group = sheet.gameObject.AddComponent<CanvasGroup>();
-        pageAge = 0;
+        pageAge = animate ? 0f : .2f;
         Animate(0);
+    }
+
+    internal void SetBackdropReveal(float fraction)
+    {
+        age = .18f * fraction;
+        shade.color = new Color(.025f, .045f, .059f, .76f * Mathf.SmoothStep(0f, 1f, fraction));
     }
 
     internal void Animate(float dt)

@@ -108,6 +108,9 @@ public sealed class PlayerHealth : MonoBehaviour
 
     public event Action<float, float> HealthChanged;
     public event Action<float> HealthRestored;
+    public event Action Died;
+    internal Vector3 FatalImpactDirection { get; private set; }
+    private bool deathReported;
 
     private float nextChunkyLaunchTime;
     private const float ChunkyLaunchGraceSeconds = 0.75f;
@@ -332,12 +335,14 @@ public sealed class PlayerHealth : MonoBehaviour
             return false;
 
         currentHealth = Mathf.Max(0f, currentHealth - damage);
+        if (currentHealth == 0f && attacker != null)
+            FatalImpactDirection = transform.position - attacker.transform.position;
 
         PlayDamageFeedback();
 
         StartDamageCooldown(attacker);
 
-        HealthChanged?.Invoke(currentHealth, maxHealth);
+        NotifyHealthAfterLoss();
 
         // Thorns: damage the enemy that attacked the player.
         if (attacker != null && !attacker.IsDead && thornsDamage > 0f)
@@ -504,9 +509,19 @@ public sealed class PlayerHealth : MonoBehaviour
             return;
 
         if (currentHealth > 0f)
-            currentHealth = Mathf.Clamp(currentHealth + Mathf.Min(0f, increase), 0f, newMax);
+        {
+            float minimum = vehicleInteractor != null && vehicleInteractor.IsInVehicle ? 1f : 0f;
+            currentHealth = Mathf.Clamp(currentHealth + Mathf.Min(0f, increase), minimum, newMax);
+        }
+        NotifyHealthAfterLoss();
+    }
 
-        HealthChanged?.Invoke(currentHealth, newMax);
+    private void NotifyHealthAfterLoss()
+    {
+        bool lethal = !deathReported && currentHealth <= 0f;
+        if (lethal) deathReported = true;
+        HealthChanged?.Invoke(currentHealth, MaxHealth);
+        if (lethal) Died?.Invoke();
     }
 
     public bool TryApplyChunkyLaunch(Vector3 worldVelocity)

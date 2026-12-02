@@ -782,6 +782,15 @@ public sealed class PlayerRadio : MonoBehaviour
         StartCoroutine(ReturnToWeaponRoutine());
     }
 
+    internal void ShutDownForDeath()
+    {
+        StopAllCoroutines();
+        armsRotationTween?.Kill();
+        if (placementGhost != null) Destroy(placementGhost);
+        if (weaponArms != null) weaponArms.SetActive(false);
+        if (radioArms != null) radioArms.SetActive(false);
+    }
+
     private IEnumerator ReturnToWeaponRoutine()
     {
         state = RadioState.Returning;

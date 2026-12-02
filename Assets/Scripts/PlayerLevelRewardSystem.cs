@@ -981,7 +981,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
 
     private void ShowNextOffer()
     {
-        if (!initialized || !isActiveAndEnabled || pendingChoices <= 0 || isShowing || isClosing || isApplying)
+        if (RunDeathSequence.Active || !initialized || !isActiveAndEnabled || pendingChoices <= 0 || isShowing || isClosing || isApplying)
             return;
 
         waitingForPauseMenu = PauseMenu.GameIsPaused;

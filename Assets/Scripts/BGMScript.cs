@@ -15,6 +15,8 @@ public class BGMScript : MonoBehaviour
 
     private AudioSource audioSource;
     private float baseVolume;
+    private float deathMix;
+    private bool originalIgnorePause;
     private readonly List<AudioClip> shuffledBag = new List<AudioClip>();
 
     private AudioClip lastPlayed;
@@ -38,6 +40,7 @@ public class BGMScript : MonoBehaviour
     {
         audioSource = GetComponent<AudioSource>();
         baseVolume = audioSource.volume;
+        originalIgnorePause = audioSource.ignoreListenerPause;
         lowPassFilter = GetComponent<AudioLowPassFilter>();
 
         audioSource.playOnAwake = false;
@@ -55,7 +58,17 @@ public class BGMScript : MonoBehaviour
 
     private void OnDisable() { RunOptions.MusicChanged -= ApplyVolume; }
 
-    private void ApplyVolume() { audioSource.volume = baseVolume * RunOptions.MusicVolume; }
+    private void ApplyVolume()
+    {
+        audioSource.volume = baseVolume * RunOptions.MusicVolume * Mathf.Lerp(1f, .16f, deathMix);
+    }
+
+    internal void SetDeathMix(float mix)
+    {
+        deathMix = Mathf.Clamp01(mix);
+        audioSource.ignoreListenerPause = deathMix > 0f || originalIgnorePause;
+        ApplyVolume();
+    }
 
     private void Start()
     {
@@ -71,6 +84,8 @@ public class BGMScript : MonoBehaviour
             ? muffledCutoff
             : normalCutoff;
 
+        if (deathMix > 0f)
+            targetCutoff = Mathf.Exp(Mathf.Lerp(Mathf.Log(targetCutoff), Mathf.Log(1100f), deathMix));
         lowPassFilter.cutoffFrequency = Mathf.Lerp(
             lowPassFilter.cutoffFrequency,
             targetCutoff,

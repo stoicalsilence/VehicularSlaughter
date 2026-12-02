@@ -251,6 +251,7 @@ public sealed class HordeManager : MonoBehaviour
     [SerializeField] private AudioClip eliteDropCrateSound;
 
     public bool IsRunning { get; private set; }
+    internal RunStatSnapshot StartingStats { get; private set; }
     public float ElapsedSeconds { get; private set; }
     public float RemainingSeconds => Mathf.Max(0f, runDuration - ElapsedSeconds);
     // Read-only duration for procedural timer HUDs.
@@ -1066,9 +1067,17 @@ public sealed class HordeManager : MonoBehaviour
         InvokeRepeating(nameof(SpawnCrates), 3, crateSpawnInterval);
     }
 
+    // Stop the run clock and scheduled encounters on the fatal hit. Existing enemies can
+    // finish their physical motion while the death camera drops.
+    internal void EndRun()
+    {
+        IsRunning = false;
+        CancelInvoke(nameof(SpawnCrates));
+    }
+
     public void BeginRun()
     {
-        if (Instance != this || hasStarted || !isActiveAndEnabled) return;
+        if (Instance != this || hasStarted || !isActiveAndEnabled || RunDeathSequence.Active) return;
         if (player == null || enemyPools.Count == 0)
         {
             Debug.LogError("HordeManager: Assign Player and at least one enemy prefab.", this);
@@ -1088,6 +1097,8 @@ public sealed class HordeManager : MonoBehaviour
         if (tarotDirector != null) tarotDirector.ResetRunState();
         TarotModifiers.Clear();
         ElapsedSeconds = 0f;
+        var levels = playerStats != null ? playerStats.GetComponent<PlayerLevelSystem>() : null;
+        StartingStats = new RunStatSnapshot(playerStats, levels, playerInventory != null ? playerInventory.CurrentCarStats : null);
         IsRunning = true;
         swarmWarned = new bool[swarms != null ? swarms.Length : 0];
         // Reuse authored swarm start times without modifying the original schedule.
