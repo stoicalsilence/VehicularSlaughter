@@ -135,6 +135,9 @@ public class TerrainGenerator : MonoBehaviour
     [Tooltip("World-space size of texture patches. Larger values create larger patches.")]
     public float textureNoiseScale = 90f;
 
+    [Tooltip("An optional layer from the list above to expose on steep ground.")]
+    [SerializeField] private TerrainLayer exposedRockLayer;
+
     [Header("Map Boundary")]
     public bool createBoundaryWalls = true;
 
@@ -225,7 +228,7 @@ public class TerrainGenerator : MonoBehaviour
         System.Random placementRandom = new System.Random(seed);
         System.Random noiseRandom = new System.Random(unchecked(seed ^ 0x5F3759DF));
 
-        GenerateHeightmap(noiseRandom);
+        float[,] heights = GenerateHeightmap(noiseRandom);
 
         if (createBoundaryWalls)
             GenerateBoundaryWalls();
@@ -236,7 +239,7 @@ public class TerrainGenerator : MonoBehaviour
         System.Random textureRandom =
             new System.Random(unchecked(seed ^ 0x2C9277B5));
 
-        GenerateTerrainTextures(textureRandom);
+        GenerateTerrainTextures(textureRandom, heights);
 
         terrain.Flush();
 
@@ -264,7 +267,7 @@ public class TerrainGenerator : MonoBehaviour
             this);
     }
 
-    private void GenerateTerrainTextures(System.Random rng)
+    private void GenerateTerrainTextures(System.Random rng, float[,] heights)
     {
         TerrainData data = terrain.terrainData;
 
@@ -322,10 +325,17 @@ public class TerrainGenerator : MonoBehaviour
         float offsetZ = rng.Next(-100000, 100000);
 
         float safeScale = Mathf.Max(1f, textureNoiseScale);
+        int rockLayer = validLayers.IndexOf(exposedRockLayer);
+        int lastHeight = data.heightmapResolution - 1;
+        float samplesPerTexel = lastHeight / (float)(resolution - 1);
+        Vector3 heightScale = data.heightmapScale;
+        float slopeScaleX = heightScale.y / (2f * heightScale.x);
+        float slopeScaleZ = heightScale.y / (2f * heightScale.z);
 
         for (int z = 0; z < resolution; z++)
         {
             float worldZ = z / (float)(resolution - 1) * size.z;
+            int hz = Mathf.Clamp(Mathf.RoundToInt(z * samplesPerTexel), 1, lastHeight - 1);
 
             for (int x = 0; x < resolution; x++)
             {
@@ -350,8 +360,21 @@ public class TerrainGenerator : MonoBehaviour
                 float blend = Mathf.SmoothStep(
                     0f, 1f, layerPosition - lowerLayer);
 
-                alphamaps[z, x, lowerLayer] = 1f - blend;
-                alphamaps[z, x, upperLayer] += blend;
+                float exposure = 0f;
+                if (rockLayer >= 0)
+                {
+                    int hx = Mathf.Clamp(Mathf.RoundToInt(x * samplesPerTexel), 1, lastHeight - 1);
+                    float dx = (heights[hz, hx + 1] - heights[hz, hx - 1]) * slopeScaleX;
+                    float dz = (heights[hz + 1, hx] - heights[hz - 1, hx]) * slopeScaleZ;
+                    // Ease from grass into stone between roughly 9 and 23 degrees.
+                    float steepness = Mathf.InverseLerp(0.025f, 0.18f, dx * dx + dz * dz);
+                    exposure = 0.78f * Mathf.SmoothStep(0f, 1f, steepness);
+                }
+
+                alphamaps[z, x, lowerLayer] = (1f - blend) * (1f - exposure);
+                alphamaps[z, x, upperLayer] += blend * (1f - exposure);
+                if (rockLayer >= 0)
+                    alphamaps[z, x, rockLayer] += exposure;
             }
         }
 
@@ -455,7 +478,7 @@ public class TerrainGenerator : MonoBehaviour
         return Mathf.ClosestPowerOfTwo(clamped - 1) + 1;
     }
 
-    private void GenerateHeightmap(System.Random noiseRandom)
+    private float[,] GenerateHeightmap(System.Random noiseRandom)
     {
         TerrainData data = terrain.terrainData;
         int resolution = data.heightmapResolution;
@@ -505,6 +528,7 @@ public class TerrainGenerator : MonoBehaviour
         }
 
         data.SetHeights(0, 0, heights);
+        return heights;
     }
 
     private static float FractalNoise(
