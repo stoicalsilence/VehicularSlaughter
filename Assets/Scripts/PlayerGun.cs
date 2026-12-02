@@ -1060,15 +1060,12 @@ public sealed class PlayerGun : MonoBehaviour
     private void ApplyScrapHealing()
     {
 
-        if (playerInventory == null || carController == null || carController.IsVehicleWrecked || !playerInventory.HasItemByName("Scrap"))
+        if (playerInventory == null || carController == null)
             return;
 
         int stacks = playerInventory.GetStacksByName("Scrap");
 
-        if (stacks <= 0)
-            return;
-
-        // Replace with your Car Durability restoration method.
-        carController.currentVehicleHealth += (1 * stacks);
+        if (stacks > 0)
+            carController.RepairVehicle(stacks);
     }
 }

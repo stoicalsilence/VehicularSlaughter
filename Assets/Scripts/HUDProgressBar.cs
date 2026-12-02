@@ -44,6 +44,9 @@ public sealed class HUDProgressBar : MaskableGraphic
     private float trail;
     private float holdRemaining;
     private bool healing;
+    private Color healPulseColor;
+    private float healPulseRemaining;
+    private const float HealPulseDuration = 0.48f;
     private static readonly Vector2 UV = new Vector2(0.5f, 0.5f);
     private const float Epsilon = 0.0001f;
 
@@ -110,6 +113,13 @@ public sealed class HUDProgressBar : MaskableGraphic
     // Call after changing public appearance / geometry fields at runtime.
     public void Refresh() => SetVerticesDirty();
 
+    public void PulseHealing(Color tint)
+    {
+        healPulseColor = tint;
+        healPulseRemaining = HealPulseDuration;
+        SetVerticesDirty();
+    }
+
     private static float Sanitize(float value)
     {
         return float.IsNaN(value) ? 0f : Mathf.Clamp01(value);
@@ -125,6 +135,11 @@ public sealed class HUDProgressBar : MaskableGraphic
         if (!initialized) return;
         float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
         if (dt <= 0f) return;
+        if (healPulseRemaining > 0f)
+        {
+            healPulseRemaining = Mathf.Max(0f, healPulseRemaining - dt);
+            SetVerticesDirty();
+        }
         float oldFill = displayed;
         float oldTrail = trail;
 
@@ -216,7 +231,8 @@ public sealed class HUDProgressBar : MaskableGraphic
         float fValue = playing && initialized ? displayed : Sanitize(previewValue);
         float dValue = playing ? (initialized ? trail : fValue) : Sanitize(previewTrail);
         dValue = showDamageTrail ? Mathf.Max(fValue, dValue) : fValue;
-        AddSegment(vh, inner, 0f, fValue, fillColor * color);
+        float healPulse = healPulseRemaining / HealPulseDuration;
+        AddSegment(vh, inner, 0f, fValue, Color.Lerp(fillColor, healPulseColor, healPulse) * color);
         AddSegment(vh, inner, fValue, dValue, damageColor * color);
         AddSegment(vh, inner, dValue, 1f, trackColor * color);
     }

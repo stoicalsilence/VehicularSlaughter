@@ -181,6 +181,8 @@ public class CarController : MonoBehaviour
     // Read-only HUD access to the authoritative stats and initialization state.
     public float MaxVehicleHealth => carStats != null ? maxVehicleHealth : 0f;
     public bool IsVehicleHealthInitialized => vehicleHealthInitialized;
+    internal bool CanRepairVehicle => enableVehicleImpactSystem && vehicleHealthInitialized &&
+                                      !vehicleWrecked && currentVehicleHealth > 0f;
 
     private float minimumRunOverSpeedKmh => carStats.minimumRunOverSpeedKmh;
 
@@ -217,6 +219,7 @@ public class CarController : MonoBehaviour
 
     [Header("Vehicle Destruction")]
     [SerializeField] private PlayerRadio playerRadio;
+    public PlayerRadio AssignedRadio => playerRadio;
     [Tooltip("Optional override. If empty, reuse the radio's airstrike explosion prefab.")]
     [SerializeField] private GameObject carExplosionPrefab;
     [Tooltip("Optional blast centre. Defaults to the car's centre of mass.")]
@@ -287,6 +290,7 @@ public class CarController : MonoBehaviour
 
     // Subscribe from a HUD or game manager if you want to display vehicle health.
     public event Action<float, float> VehicleHealthChanged;
+    public event Action<float> VehicleHealthRestored;
     // A reset is not ordinary healing; HUDs can snap instead of animating.
     public event Action VehicleHealthReset;
 
@@ -949,13 +953,23 @@ public class CarController : MonoBehaviour
     }
 
     /// <summary>Repairs an operational vehicle. Only RespawnVehicle revives a wreck.</summary>
-    public void RepairVehicle(float amount)
-    {
-        if (!enableVehicleImpactSystem || vehicleWrecked || amount <= 0f)
-            return;
+    public void RepairVehicle(float amount) => RestoreVehicleHealth(amount);
 
-        currentVehicleHealth = Mathf.Min(maxVehicleHealth, currentVehicleHealth + amount);
-        VehicleHealthChanged?.Invoke(currentVehicleHealth, maxVehicleHealth);
+    private float RestoreVehicleHealth(float amount)
+    {
+        if (!CanRepairVehicle || !(amount > 0f))
+            return 0f;
+
+        float maximum = MaxVehicleHealth;
+        float next = Mathf.Min(maximum, currentVehicleHealth + amount);
+        float restored = next - currentVehicleHealth;
+        if (restored <= 0f)
+            return 0f;
+
+        currentVehicleHealth = next;
+        VehicleHealthChanged?.Invoke(currentVehicleHealth, maximum);
+        VehicleHealthRestored?.Invoke(restored);
+        return restored;
     }
 
     /// <summary>Fully heals the car, including a wreck, without instantiating a new one.</summary>
@@ -2143,8 +2157,9 @@ public class CarController : MonoBehaviour
         if (!vehicleHealthInitialized)
             return;
 
-        // Increasing maximum health does not automatically heal the vehicle.
-        // Decreasing maximum health clamps current health to the new maximum.
+        if (newMax > oldMax && RestoreVehicleHealth(newMax - oldMax) > 0f)
+            return;
+
         currentVehicleHealth = Mathf.Min(currentVehicleHealth, newMax);
 
         if (currentVehicleHealth <= 0f && !vehicleWrecked)

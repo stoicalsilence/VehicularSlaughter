@@ -22,10 +22,13 @@ public sealed class PlayerHealthMeter : MonoBehaviour
     private float lastMaxHealth;
     private int lastCurrent, lastMaximum;
     private float displayedFill;
+    private readonly HUDHealingPopup healingPopup = new HUDHealingPopup();
+    private static readonly Color HealingTint = new Color32(143, 255, 164, 255);
 
     private void OnEnable()
     {
         initialized = false;
+        Bind();
         if (hideLegacyDamageText && lastDamageTakenText != null)
         {
             lastDamageTakenText.text = string.Empty;
@@ -39,29 +42,37 @@ public sealed class PlayerHealthMeter : MonoBehaviour
         initialized = false;
     }
 
+    private void OnDestroy() => healingPopup.Dispose();
+
     private void Unbind()
     {
         if (!ReferenceEquals(boundSource, null))
         {
             boundSource.HealthChanged -= OnHealthChanged;
+            boundSource.HealthRestored -= OnHealthRestored;
         }
         boundSource = null;
+        healingPopup.Hide();
+    }
+
+    private void Bind()
+    {
+        if (ReferenceEquals(boundSource, player))
+            return;
+
+        Unbind();
+        boundSource = player;
+        initialized = false;
+        if (boundSource != null)
+        {
+            boundSource.HealthChanged += OnHealthChanged;
+            boundSource.HealthRestored += OnHealthRestored;
+        }
     }
 
     private void Update()
     {
-        // First Update occurs after normal scene Start initialization. Rebind on
-        // runtime source changes, and poll as a safety net for direct field writes.
-        if (!ReferenceEquals(boundSource, player))
-        {
-            Unbind();
-            boundSource = player;
-            initialized = false;
-            if (boundSource != null)
-            {
-                boundSource.HealthChanged += OnHealthChanged;
-            }
-        }
+        Bind();
 
         if (!(player != null && player.playerStats != null))
         {
@@ -77,6 +88,19 @@ public sealed class PlayerHealthMeter : MonoBehaviour
         // Events catch separate hits even when several occur within one frame.
         if (boundSource != player || !(player != null && player.playerStats != null)) return;
         Sync(current, maximum, false, 0f);
+    }
+
+    private void OnHealthRestored(float restored)
+    {
+        if (boundSource != player)
+            return;
+
+        if (healthBar != null)
+            healthBar.PulseHealing(HealingTint);
+        RectTransform anchor = healthBar != null ? healthBar.rectTransform :
+            healthMeterImage != null ? healthMeterImage.rectTransform :
+            healthText != null ? healthText.rectTransform : null;
+        healingPopup.Show(anchor, healthText, HealingTint, restored);
     }
 
     private void Sync(float current, float maximum, bool forceSnap, float dt)

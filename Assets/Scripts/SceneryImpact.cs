@@ -36,6 +36,15 @@ public class SceneryImpact : MonoBehaviour
     [SerializeField, Min(0f)]
     private float maximumTransferredImpulse = 2000f;
 
+    [Header("Pickup Drop")]
+    [SerializeField] private bool spawnPickupOnUnearth;
+    [SerializeField, Range(0f, 100f)]
+    [Tooltip("Percent chance to drop one pickup when Spawn Pickup On Unearth is enabled.")]
+    private float pickupDropChance = 100f;
+    [SerializeField] private GameObject healingPickupPrefab;
+    [SerializeField] private GameObject repairPickupPrefab;
+    [SerializeField] private AudioClip pickupSpawnSound;
+
     private bool activated;
 
     public bool IsActivated => activated;
@@ -98,6 +107,19 @@ public class SceneryImpact : MonoBehaviour
             return;
 
         activated = true;
+
+        if (spawnPickupOnUnearth && pickupDropChance > 0f &&
+            (pickupDropChance >= 100f || Random.value < pickupDropChance / 100f))
+        {
+            GameObject pickup = Random.value < 0.5f ? healingPickupPrefab : repairPickupPrefab;
+            if (pickup != null)
+            {
+                Vector3 spawnPosition = transform.position;
+                Instantiate(pickup, spawnPosition, Quaternion.identity);
+                if (pickupSpawnSound != null)
+                    AudioManager.Play3D(pickupSpawnSound, spawnPosition);
+            }
+        }
 
         Rigidbody rb = GetComponent<Rigidbody>();
 

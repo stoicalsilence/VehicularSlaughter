@@ -62,6 +62,8 @@ public sealed class PlayerHealth : MonoBehaviour
     [SerializeField, Min(0.01f)] private float flashFadeDuration = 0.4f;
 
     private Coroutine flashCoroutine;
+    private Image pickupFlashImage;
+    private Coroutine pickupFlashCoroutine;
 
     [Header("Enemy Contact Detection")]
     [SerializeField]
@@ -81,10 +83,31 @@ public sealed class PlayerHealth : MonoBehaviour
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
 
+    public float Heal(float amount) => Heal(amount, true);
+
+    private float Heal(float amount, bool showFeedback)
+    {
+        if (playerStats == null || currentHealth <= 0f || !(amount > 0f))
+            return 0f;
+
+        float maximum = MaxHealth;
+        float next = Mathf.Min(maximum, currentHealth + amount);
+        float restored = next - currentHealth;
+        if (restored <= 0f)
+            return 0f;
+
+        currentHealth = next;
+        HealthChanged?.Invoke(currentHealth, maximum);
+        if (showFeedback)
+            HealthRestored?.Invoke(restored);
+        return restored;
+    }
+
     public float HealthFraction =>
         maxHealth > 0f ? currentHealth / maxHealth : 0f;
 
     public event Action<float, float> HealthChanged;
+    public event Action<float> HealthRestored;
 
     private float nextChunkyLaunchTime;
     private const float ChunkyLaunchGraceSeconds = 0.75f;
@@ -137,17 +160,7 @@ public sealed class PlayerHealth : MonoBehaviour
             return;
         }
 
-        float previousHealth = currentHealth;
-
-        currentHealth = Mathf.Min(
-            MaxHealth,
-            currentHealth + playerStats.hpRegeneration * Time.deltaTime
-        );
-
-        if (currentHealth != previousHealth)
-        {
-            HealthChanged?.Invoke(currentHealth, MaxHealth);
-        }
+        Heal(playerStats.hpRegeneration * Time.deltaTime, showFeedback: false);
     }
 
 
@@ -383,6 +396,46 @@ public sealed class PlayerHealth : MonoBehaviour
         HandleEnemyContact(enemy);
     }
 
+    public void PlayPickupFlash(Color tint)
+    {
+        if (damageFlashImage == null || !isActiveAndEnabled)
+            return;
+
+        if (pickupFlashImage == null)
+        {
+            var panel = new GameObject("Pickup Flash", typeof(RectTransform), typeof(Image));
+            panel.layer = damageFlashImage.gameObject.layer;
+            pickupFlashImage = panel.GetComponent<Image>();
+            RectTransform rect = pickupFlashImage.rectTransform;
+            rect.SetParent(damageFlashImage.rectTransform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            pickupFlashImage.sprite = damageFlashImage.sprite;
+            pickupFlashImage.type = damageFlashImage.type;
+            pickupFlashImage.raycastTarget = false;
+        }
+
+        if (pickupFlashCoroutine != null)
+            StopCoroutine(pickupFlashCoroutine);
+        pickupFlashCoroutine = StartCoroutine(FadePickupFlash(tint));
+    }
+
+    private IEnumerator FadePickupFlash(Color tint)
+    {
+        pickupFlashImage.enabled = true;
+        float duration = Mathf.Max(0.01f, flashFadeDuration);
+        float peakAlpha = tint.a;
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        {
+            tint.a = peakAlpha * (1f - Mathf.SmoothStep(0f, 1f, elapsed / duration));
+            pickupFlashImage.color = tint;
+            yield return null;
+        }
+        pickupFlashImage.enabled = false;
+        pickupFlashCoroutine = null;
+    }
+
     private IEnumerator FadeDamageFlash()
     {
         Color color = damageFlashImage.color;
@@ -429,21 +482,29 @@ public sealed class PlayerHealth : MonoBehaviour
 
     private void OnDisable()
     {
+        if (pickupFlashCoroutine != null)
+            StopCoroutine(pickupFlashCoroutine);
+        pickupFlashCoroutine = null;
+        if (pickupFlashImage != null)
+            pickupFlashImage.enabled = false;
         if (playerStats != null)
             playerStats.MaxHealthChanged -= OnMaxHealthChanged;
     }
 
+    private void OnDestroy()
+    {
+        if (pickupFlashImage != null)
+            Destroy(pickupFlashImage.gameObject);
+    }
+
     private void OnMaxHealthChanged(float oldMax, float newMax)
     {
+        float increase = newMax - oldMax;
+        if (increase > 0f && Heal(increase) > 0f)
+            return;
+
         if (currentHealth > 0f)
-        {
-            float increase = newMax - oldMax;
-            currentHealth = Mathf.Clamp(
-                currentHealth + increase,
-                0f,
-                newMax
-            );
-        }
+            currentHealth = Mathf.Clamp(currentHealth + Mathf.Min(0f, increase), 0f, newMax);
 
         HealthChanged?.Invoke(currentHealth, newMax);
     }

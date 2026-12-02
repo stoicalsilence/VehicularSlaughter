@@ -266,7 +266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42b740f0d3cc40849995b5fe4c09f724, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  minimumImpactSpeedKmh: 80
+  minimumImpactSpeedKmh: 100
   minimumImpactImpulse: 500
   impactLayers:
     serializedVersion: 2
@@ -277,6 +277,11 @@ MonoBehaviour:
   mass: 150
   impulseMultiplier: 0.5
   maximumTransferredImpulse: 2000
+  spawnPickupOnUnearth: 1
+  pickupDropChance: 40
+  healingPickupPrefab: {fileID: 9198379636494531641, guid: c3e94a55d81703d4eb4aa82039a50d32, type: 3}
+  repairPickupPrefab: {fileID: 6143103744630202544, guid: d321f13b388b8c844ac91e0af7546aec, type: 3}
+  pickupSpawnSound: {fileID: 8300000, guid: 7a11dc1515a656f4cb329c83f2742433, type: 3}
   optionalSound: {fileID: 8300000, guid: e773a7e7882945143b0e64641c357e68, type: 3}
 --- !u!114 &3300614233244650004
 MonoBehaviour:
