@@ -6,9 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/testsce.unity
-    guid: 5b474743935a66b4b9f3d79f7f59ed3b
-  - enabled: 1
     path: Assets/Scenes/MainMenu.unity
     guid: a89ff46093e9c464884c1f89d40d246b
+  - enabled: 1
+    path: Assets/Scenes/testsce.unity
+    guid: 5b474743935a66b4b9f3d79f7f59ed3b
   m_configObjects: {}

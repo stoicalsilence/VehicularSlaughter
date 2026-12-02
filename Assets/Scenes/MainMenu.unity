@@ -12329,7 +12329,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: 50c0e4d309298ae4f90095067cf06e7f, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 0.25
   m_Pitch: 1
   Loop: 0
@@ -37709,7 +37709,7 @@ TerrainCollider:
   m_GameObject: {fileID: 865025193}
   m_Material: {fileID: 0}
   m_Enabled: 1
-  m_TerrainData: {fileID: 15600000, guid: c51bf5920dad25848b2515c3f606a2e8, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: fcec2ac7c0fd4134fbb2a7745a33f701, type: 2}
   m_EnableTreeColliders: 1
 --- !u!218 &865025195
 Terrain:
@@ -37720,14 +37720,14 @@ Terrain:
   m_GameObject: {fileID: 865025193}
   m_Enabled: 1
   serializedVersion: 6
-  m_TerrainData: {fileID: 15600000, guid: c51bf5920dad25848b2515c3f606a2e8, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: fcec2ac7c0fd4134fbb2a7745a33f701, type: 2}
   m_TreeDistance: 5000
   m_TreeBillboardDistance: 50
   m_TreeCrossFadeLength: 5
   m_TreeMaximumFullLODCount: 50
   m_DetailObjectDistance: 80
   m_DetailObjectDensity: 1
-  m_HeightmapPixelError: 5
+  m_HeightmapPixelError: 1
   m_SplatMapDistance: 1000
   m_HeightmapMaximumLOD: 0
   m_ShadowCastingMode: 2
@@ -46623,11 +46623,11 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1120077054}
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: 771ce407ce807b74885ec23ebd1e6647, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 0.85
   m_Pitch: 0.75
   Loop: 1
@@ -65814,6 +65814,28 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   font: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
+  bodyFont: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
+  title: {fileID: 277654351}
+  music: {fileID: 144288885}
+  buttonClick: {fileID: 8300000, guid: 4faa7c5dab0f1994890badb5bdf9dbcf, type: 3}
+  stunt:
+    car: {fileID: 2090659091}
+    shotCamera: {fileID: 1675078531}
+    terrain: {fileID: 865025195}
+    wheels:
+    - {fileID: 406159607}
+    - {fileID: 1868253098}
+    - {fileID: 1437725103}
+    - {fileID: 257669637}
+    dirtClods:
+    - {fileID: 1651009737}
+    - {fileID: 1225679334}
+    - {fileID: 978910310}
+    - {fileID: 1620845006}
+    drivingDust: {fileID: 1628044602}
+    engine: {fileID: 1120077056}
+    driveSeconds: 2.65
+    jumpSeconds: 0.72
 --- !u!114 &1511648130
 MonoBehaviour:
   m_ObjectHideFlags: 0

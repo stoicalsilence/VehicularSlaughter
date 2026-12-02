@@ -20,6 +20,7 @@ internal sealed class SalvageMenuLayout
     private readonly TMP_FontAsset heading, body;
     private readonly RectTransform root;
     private readonly Image shade;
+    private readonly float backdropOpacity;
     private readonly Action playButtonClick;
     private readonly List<Selectable> controls = new List<Selectable>();
     private RectTransform sheet;
@@ -28,9 +29,10 @@ internal sealed class SalvageMenuLayout
     internal RectTransform Sheet => sheet;
     internal RectTransform Root => root;
 
-    internal SalvageMenuLayout(TMP_FontAsset heading, TMP_FontAsset body, Action playButtonClick, string canvasName)
+    internal SalvageMenuLayout(TMP_FontAsset heading, TMP_FontAsset body, Action playButtonClick, string canvasName, float backdropOpacity = .76f)
     {
         this.playButtonClick = playButtonClick;
+        this.backdropOpacity = backdropOpacity;
         this.heading = heading != null ? heading : TMP_Settings.defaultFontAsset;
         this.body = body != null ? body : this.heading;
         var go = new GameObject(canvasName, typeof(RectTransform), typeof(Canvas));
@@ -75,7 +77,7 @@ internal sealed class SalvageMenuLayout
     internal void SetBackdropReveal(float fraction)
     {
         age = .18f * fraction;
-        shade.color = new Color(.025f, .045f, .059f, .76f * Mathf.SmoothStep(0f, 1f, fraction));
+        shade.color = new Color(.025f, .045f, .059f, backdropOpacity * Mathf.SmoothStep(0f, 1f, fraction));
     }
 
     internal void Animate(float dt)
@@ -84,7 +86,7 @@ internal sealed class SalvageMenuLayout
         age += dt;
         pageAge += dt;
         float dim = Mathf.SmoothStep(0f, 1f, age / .18f);
-        shade.color = new Color(.025f, .045f, .059f, .76f * dim);
+        shade.color = new Color(.025f, .045f, .059f, backdropOpacity * dim);
         float t = Mathf.Clamp01(pageAge / .18f);
         group.alpha = 1f - (1f - t) * (1f - t);
         sheet.anchoredPosition = new Vector2(0, -9f * (1f - group.alpha));

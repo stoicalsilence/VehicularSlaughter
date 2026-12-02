@@ -1,46 +1,246 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Events;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using static SalvageMenuLayout;
 
 [DisallowMultipleComponent]
 public sealed class MainMenuStart : MonoBehaviour
 {
+    [SerializeField] private MainMenuStunt stunt;
+    [SerializeField] private TextMeshProUGUI title;
     [SerializeField] private TMP_FontAsset font;
-    private bool starting;
+    [SerializeField] private TMP_FontAsset bodyFont;
+    [SerializeField] private AudioSource music;
+    [SerializeField] private AudioClip buttonClick;
 
-    private void Start()
+    private enum Phase { Quiet, Drive, Reveal, Title, Options, Leaving }
+    private Phase phase;
+    private static bool seenIntro;
+    private float elapsed, musicLevel;
+    private int inputFrame;
+    private SalvageMenuLayout home;
+    private PauseMenuView options;
+    private CanvasGroup face;
+    private RectTransform rail;
+    private SalvageMenuButton start, settings;
+    private Image flash;
+    private AudioSource clicks;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSession() => seenIntro = false;
+
+    private void Awake()
     {
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        var start = AddButton("Start run", 56, Brass, Gold, StartRun);
-        AddButton("Quit to Desktop", 308, Surface, Edge, PauseMenu.QuitApplication);
-        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(start.gameObject);
+        musicLevel = music.volume;
+        music.loop = true;
+        clicks = gameObject.AddComponent<AudioSource>();
+        clicks.playOnAwake = false;
+        GetComponent<Canvas>().sortingOrder = 32001;
+        flash = Block((RectTransform)transform, "Shutter flash", 0, 0, 0, 0, Color.clear);
+        var rect = flash.rectTransform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+
+        home = new SalvageMenuLayout(font, bodyFont, Click, "Title screen", 0f);
+        BuildTitle();
+        options = new PauseMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Title options"), CloseOptions);
+        stunt.Prepare();
+        BeginIntro();
+        RunOptions.MusicChanged += ApplyMusicVolume;
     }
 
-    private SalvageMenuButton AddButton(string caption, float x, Color fill, Color edge, UnityAction activate)
+    private void Start()
     {
-        var plate = Plate((RectTransform)transform, caption, x, 154, 240, 56, fill, edge, edge, 7);
-        plate.raycastTarget = true;
-        var label = Box(plate.rectTransform, "Label", 17, 0, 206, 56).gameObject.AddComponent<TextMeshProUGUI>();
-        label.font = font;
-        label.text = caption;
-        label.fontSize = 25;
-        label.color = Paper;
-        label.alignment = TextAlignmentOptions.MidlineLeft;
-        label.raycastTarget = false;
-        var button = plate.gameObject.AddComponent<SalvageMenuButton>();
-        button.Style(plate, label, fill, edge);
-        button.onClick.AddListener(activate);
-        return button;
+        if (seenIntro) Reveal(true, false);
+    }
+
+    private void BuildTitle()
+    {
+        home.Begin(1152, 680, false);
+        var sheet = home.Sheet;
+        sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(0f, .5f);
+        face = sheet.GetComponent<CanvasGroup>();
+        rail = Box(sheet, "Title and actions", 0, 0, 425, 680);
+        var shade = Box(home.Root, "Left vignette", 0, 0, 522, 0);
+        shade.anchorMin = Vector2.zero;
+        shade.anchorMax = Vector2.up;
+        shade.SetSiblingIndex(sheet.GetSiblingIndex());
+        shade.gameObject.AddComponent<MainMenuVignette>().raycastTarget = false;
+
+        var logo = title.rectTransform;
+        logo.SetParent(rail, false);
+        logo.anchorMin = logo.anchorMax = logo.pivot = Vector2.up;
+        logo.anchoredPosition = new Vector2(40, -117);
+        logo.sizeDelta = new Vector2(371, 155);
+        title.text = "VEHICULAR\n<color=#F3BA64>SLAUGHTER</color>";
+        title.richText = true;
+        title.color = Paper;
+        title.outlineWidth = .12f;
+        title.enableWordWrapping = false;
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 28;
+        title.fontSizeMax = 66;
+        title.lineSpacing = -12f;
+        title.alignment = TextAlignmentOptions.MidlineLeft;
+        title.raycastTarget = false;
+        Block(rail, "Title rule", 43, 278, 282, 1, new Color32(155, 151, 129, 165));
+        Block(rail, "Brass inlay", 43, 277, 49, 3, Gold);
+        start = home.Key(rail, "Start run", 42, 309, 282, 56, StartRun, Brass, Gold);
+        settings = home.Key(rail, "Options", 42, 376, 282, 49, OpenOptions, Ink, Edge);
+        home.Key(rail, "Replay intro", 42, 435, 282, 49, BeginIntro, Ink, Edge);
+        home.Key(rail, "Quit to Desktop", 42, 510, 282, 45, PauseMenu.QuitApplication, Ink, Edge);
+    }
+
+    private void BeginIntro()
+    {
+        phase = Phase.Quiet;
+        elapsed = 0;
+        inputFrame = Time.frameCount;
+        home.Hide();
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        music.Stop();
+        flash.color = Color.clear;
+        stunt.ResetShot();
+    }
+
+    private void Update()
+    {
+        float dt = Time.unscaledDeltaTime;
+        elapsed += dt;
+        switch (phase)
+        {
+            case Phase.Quiet:
+            case Phase.Drive:
+                if (Time.frameCount > inputFrame && (Input.GetButtonDown("Submit") || Input.GetButtonDown("Cancel") ||
+                    Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0)))
+                {
+                    Reveal(true, true);
+                    break;
+                }
+                if (phase == Phase.Quiet)
+                {
+                    if (elapsed < 1f) break;
+                    elapsed -= 1f;
+                    phase = Phase.Drive;
+                    stunt.StartEngine();
+                }
+                if (elapsed >= stunt.Duration) Reveal(false, true);
+                else stunt.Pose(elapsed);
+                break;
+            case Phase.Reveal:
+                float t = Mathf.Clamp01(elapsed / .35f);
+                float show = 1f - (1f - t) * (1f - t);
+                face.alpha = show;
+                rail.anchoredPosition = new Vector2(-14f * (1f - show), 0);
+                flash.color = new Color(1f, .93f, .78f, .76f * (1f - t) * (1f - t));
+                stunt.FadeEngine(Mathf.Clamp01(elapsed / .15f));
+                ApplyMusicVolume();
+                if (t >= 1f) EnableTitle(start);
+                break;
+            case Phase.Options:
+                if (Input.GetButtonDown("Cancel") || Input.GetKeyDown(KeyCode.P)) options.Back();
+                else if (Input.GetKeyDown(KeyCode.Tab)) options.StepFocus(TabDirection());
+                if (phase == Phase.Options) options.Animate(dt);
+                break;
+            case Phase.Title:
+                if (Input.GetKeyDown(KeyCode.Tab)) home.StepFocus(TabDirection());
+                break;
+        }
+    }
+
+    private static int TabDirection() => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1;
+
+    private void Reveal(bool rebuildDust, bool withFlash)
+    {
+        stunt.Freeze(rebuildDust);
+        seenIntro = true;
+        phase = Phase.Reveal;
+        elapsed = 0f;
+        home.Open();
+        face.interactable = face.blocksRaycasts = false;
+        face.alpha = 0f;
+        flash.color = withFlash ? new Color(1f, .93f, .78f, .76f) : Color.clear;
+        ApplyMusicVolume();
+        music.Play();
+        if (!withFlash)
+        {
+            stunt.FadeEngine(1);
+            EnableTitle(start);
+            ApplyMusicVolume();
+        }
+    }
+
+    private void EnableTitle(SalvageMenuButton focus)
+    {
+        phase = Phase.Title;
+        home.Open();
+        face.interactable = face.blocksRaycasts = true;
+        face.alpha = 1f;
+        rail.anchoredPosition = Vector2.zero;
+        home.Wire(home.Count, focus);
+    }
+
+    private void ApplyMusicVolume()
+    {
+        float fade = phase == Phase.Reveal ? Mathf.Lerp(.35f, 1f, Mathf.Clamp01(elapsed / .16f)) : 1f;
+        music.volume = musicLevel * RunOptions.MusicVolume * fade;
+    }
+
+    private void Click()
+    {
+        if (buttonClick != null) clicks.PlayOneShot(buttonClick, .65f);
+    }
+
+    private void OpenOptions()
+    {
+        phase = Phase.Options;
+        home.Hide();
+        options.OpenTitleOptions();
+    }
+
+    private void CloseOptions()
+    {
+        options.Hide();
+        EnableTitle(settings);
     }
 
     private void StartRun()
     {
-        if (starting) return;
-        starting = true;
+        if (phase != Phase.Title) return;
+        phase = Phase.Leaving;
+        RunOptions.Save();
         SceneManager.LoadScene("testsce");
+    }
+
+    private void OnDestroy()
+    {
+        RunOptions.MusicChanged -= ApplyMusicVolume;
+        options?.Dispose();
+        home?.Dispose();
+        RunOptions.Save();
+    }
+}
+
+// A transparent edge lets the sky meet the title without a rectangular panel over the car.
+[RequireComponent(typeof(CanvasRenderer))]
+internal sealed class MainMenuVignette : MaskableGraphic
+{
+    protected override void OnPopulateMesh(VertexHelper mesh)
+    {
+        var r = GetPixelAdjustedRect();
+        mesh.Clear();
+        var dark = new Color32(10, 19, 24, 242);
+        mesh.AddVert(new Vector2(r.xMin, r.yMin), dark, new Vector2(.5f, .5f));
+        mesh.AddVert(new Vector2(r.xMin, r.yMax), dark, new Vector2(.5f, .5f));
+        var feather = new Color32(10, 19, 24, 0);
+        mesh.AddVert(new Vector2(r.xMax, r.yMax), feather, new Vector2(.5f, .5f));
+        mesh.AddVert(new Vector2(r.xMax, r.yMin), feather, new Vector2(.5f, .5f));
+        mesh.AddTriangle(0, 1, 2);
+        mesh.AddTriangle(0, 2, 3);
     }
 }

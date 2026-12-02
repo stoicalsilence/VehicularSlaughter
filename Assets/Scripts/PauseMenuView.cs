@@ -12,6 +12,7 @@ internal sealed class PauseMenuView
     private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay" };
 
     private readonly PauseMenu menu;
+    private readonly Action returnToTitle;
     private readonly SalvageMenuLayout ui;
     private Page page;
     private Tab tab;
@@ -36,6 +37,18 @@ internal sealed class PauseMenuView
     {
         this.menu = menu;
         ui = menu.CreateLayout("Tactical Salvage Pause");
+    }
+
+    internal PauseMenuView(SalvageMenuLayout ui, Action returnToTitle)
+    {
+        this.ui = ui;
+        this.returnToTitle = returnToTitle;
+    }
+
+    internal void OpenTitleOptions()
+    {
+        ui.Open();
+        OpenOptions();
     }
 
     internal void Open()
@@ -73,7 +86,11 @@ internal sealed class PauseMenuView
             case Page.BuildDetails: Overview("Build Details"); break;
             case Page.Window: OpenOptions(); break;
             case Page.DisplayPreview: RevertWindow(); break;
-            case Page.Options: RunOptions.Save(); Overview("Options"); break;
+            case Page.Options:
+                RunOptions.Save();
+                if (returnToTitle != null) returnToTitle();
+                else Overview("Options");
+                break;
             case Page.Confirmation: Overview(ActionName(pendingExit)); break;
             default: menu.Resume(); break;
         }
@@ -273,15 +290,15 @@ internal sealed class PauseMenuView
                             syncState.text = OnOff(QualitySettings.vSyncCount > 0);
                         });
                 syncState = Switch(r, 223, "Vertical sync", () => QualitySettings.vSyncCount > 0, RunOptions.SetVSync);
-                var effects = menu.PostProcessing;
+                var effects = menu?.PostProcessing;
                 float effectY = 322;
-                if (effects != null && effects.HasBloom)
+                if (returnToTitle != null || (effects != null && effects.HasBloom))
                 {
                     ui.Range(r, "Bloom strength", effectY, 0, 100, Mathf.Round(RunOptions.BloomStrength * 100f),
                         Percent, v => RunOptions.SetBloomStrength(v / 100f));
                     effectY += 101;
                 }
-                if (effects != null && effects.HasOcclusion)
+                if (returnToTitle != null || (effects != null && effects.HasOcclusion))
                     Switch(r, effectY, "Ambient occlusion", () => RunOptions.AmbientOcclusion, RunOptions.SetAmbientOcclusion);
                 if (DesktopDisplaySettings.Available)
                     ui.Key(r, "Window & resolution", 32, 501, 640, 47, WindowSettings, Surface, Edge);
