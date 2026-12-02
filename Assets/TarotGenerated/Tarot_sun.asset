@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: THE SUN
   numeral: XIX
   consequenceType: 
-  description: Solar towers begin appearing, burning everything in their path.
+  description: Solar towers begin appearing, firing scorching beams.
   drawWeight: 1
   enabledForDraw: 1
   previewPrefab: {fileID: 2684614770097795870, guid: 7883c156ac225d44c845c02d1331ad5d, type: 3}
@@ -25,5 +25,5 @@ MonoBehaviour:
   frontRendererPath: 
   frontMaterialSlot: 0
   effect: {fileID: 11400000, guid: 10589e0adda1d8d4e94544f71d32674e, type: 2}
-  hudSprite: {fileID: 21300000, guid: 6452a435bab8a26429e3d5f0a94ddb76, type: 3}
+  hudSprite: {fileID: 21300000, guid: 8279c2932554cb1478d0175f2a34e477, type: 3}
   category: 6

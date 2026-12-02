@@ -458,7 +458,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
     public bool TryOpenCrate(ItemCrate crate)
     {
-        if (isOpen || isClosing || crate == null || choicePanel == null)
+        if (PauseMenu.GameIsPaused || isOpen || isClosing || crate == null || choicePanel == null)
             return false;
 
         if (breakCrateSounds != null && breakCrateSounds.Length > 0)

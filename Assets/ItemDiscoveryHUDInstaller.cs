@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -151,3 +152,4 @@ public sealed class ItemDiscoveryHUDInstaller : EditorWindow
         so.FindProperty("primaryColor").colorValue=Color.white;so.FindProperty("secondaryColor").colorValue=Color.white;so.FindProperty("highlightColor").colorValue=Color.white;so.FindProperty("fadeStart").floatValue=.28f;so.ApplyModifiedPropertiesWithoutUndo();return p;
     }
 }
+#endif

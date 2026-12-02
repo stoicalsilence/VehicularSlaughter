@@ -110,7 +110,7 @@ public sealed class DamageNumberPool : MonoBehaviour
     bool lethalHit,
     int criticalHits)
     {
-        if (Instance == null || !Instance.isActiveAndEnabled)
+        if (!RunOptions.DamageNumbers || Instance == null || !Instance.isActiveAndEnabled)
             return;
 
         if (damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage))
@@ -228,7 +228,7 @@ public sealed class DamageNumberPool : MonoBehaviour
                 continue;
 
             number.age += deltaTime;
-            if (number.age >= number.duration)
+            if (!RunOptions.DamageNumbers || number.age >= number.duration)
             {
                 number.active = false;
                 number.text.gameObject.SetActive(false);

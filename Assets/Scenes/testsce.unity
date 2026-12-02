@@ -28580,6 +28580,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pauseMenuUI: {fileID: 463202607}
   pauseSound: {fileID: 8300000, guid: a4f591c92e65d194592155c8e9b9abdc, type: 3}
+  buttonClickSounds:
+  - {fileID: 8300000, guid: 4faa7c5dab0f1994890badb5bdf9dbcf, type: 3}
+  buttonClickVolume: 0.65
+  gameplayVolume: {fileID: 902812993}
+  headingFont: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
+  bodyFont: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
 --- !u!224 &544571320
 RectTransform:
   m_ObjectHideFlags: 0

@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -136,3 +137,4 @@ public sealed class ProgressionFXInstaller : EditorWindow
     private static void Stretch(RectTransform rt)
     { rt.anchorMin=Vector2.zero; rt.anchorMax=Vector2.one; rt.pivot=new Vector2(.5f,.5f); rt.offsetMin=rt.offsetMax=Vector2.zero; }
 }
+#endif

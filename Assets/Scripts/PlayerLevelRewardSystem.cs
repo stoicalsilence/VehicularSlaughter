@@ -336,6 +336,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private bool isApplying;
     private bool inputReady;
     private int pendingChoices;
+    private bool waitingForPauseMenu;
     private bool isShowing;
     private bool isClosing;
     private bool hasSavedGameState;
@@ -983,6 +984,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         if (!initialized || !isActiveAndEnabled || pendingChoices <= 0 || isShowing || isClosing || isApplying)
             return;
 
+        waitingForPauseMenu = PauseMenu.GameIsPaused;
+        if (waitingForPauseMenu) return;
+
         if (!HasValidUI() || !listenersRegistered || inventory == null)
         {
             Debug.LogError("PlayerLevelRewardSystem: Reward UI or inventory is missing.", this);
@@ -1180,6 +1184,11 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     // first-card selection; normal EventSystem navigation handles subsequent moves.
     private void LateUpdate()
     {
+        if (waitingForPauseMenu && Time.timeScale > 0f)
+        {
+            waitingForPauseMenu = false;
+            ShowNextOffer();
+        }
         if (!CanChoose || EventSystem.current == null) return;
         GameObject selected = EventSystem.current.currentSelectedGameObject;
         bool menuSelected = selected != null && selected.transform.IsChildOf(choicePanel.transform);

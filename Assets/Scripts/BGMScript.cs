@@ -14,6 +14,7 @@ public class BGMScript : MonoBehaviour
     [SerializeField] private bool playOnStart = true;
 
     private AudioSource audioSource;
+    private float baseVolume;
     private readonly List<AudioClip> shuffledBag = new List<AudioClip>();
 
     private AudioClip lastPlayed;
@@ -36,6 +37,7 @@ public class BGMScript : MonoBehaviour
     private void Awake()
     {
         audioSource = GetComponent<AudioSource>();
+        baseVolume = audioSource.volume;
         lowPassFilter = GetComponent<AudioLowPassFilter>();
 
         audioSource.playOnAwake = false;
@@ -44,6 +46,16 @@ public class BGMScript : MonoBehaviour
         lowPassFilter.cutoffFrequency = normalCutoff;
         lowPassFilter.lowpassResonanceQ = 1f;
     }
+
+    private void OnEnable()
+    {
+        RunOptions.MusicChanged += ApplyVolume;
+        ApplyVolume();
+    }
+
+    private void OnDisable() { RunOptions.MusicChanged -= ApplyVolume; }
+
+    private void ApplyVolume() { audioSource.volume = baseVolume * RunOptions.MusicVolume; }
 
     private void Start()
     {

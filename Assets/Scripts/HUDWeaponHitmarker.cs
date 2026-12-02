@@ -46,7 +46,7 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
 
     public void Pulse(bool isWeakpoint)
     {
-        if (!isActiveAndEnabled || Time.timeScale <= 0f) return;
+        if (!RunOptions.Hitmarkers || !isActiveAndEnabled || Time.timeScale <= 0f) return;
         if (isWeakpoint ? !showWeakpointHits : !showNormalHits) return;
         // Body shots in a rapid burst must not erase a visible weakpoint marker.
         if (activePulse && weakpoint && !isWeakpoint) return;

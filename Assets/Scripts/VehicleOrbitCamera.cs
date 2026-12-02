@@ -76,10 +76,10 @@ public class VehicleOrbitCamera : MonoBehaviour
 
     private void Update()
     {
-        if (target == null)
+        if (target == null || Time.timeScale <= 0f)
             return;
 
-        if (escapeTogglesCursor && Input.GetKeyDown(KeyCode.Escape))
+        if (escapeTogglesCursor && !PauseMenu.HandlesEscape && Input.GetKeyDown(KeyCode.Escape))
         {
             bool shouldLock = Cursor.lockState != CursorLockMode.Locked;
             SetCursorLocked(shouldLock);
@@ -92,10 +92,11 @@ public class VehicleOrbitCamera : MonoBehaviour
         if (!canReadMouse)
             return;
 
-        yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
+        float sensitivity = mouseSensitivity * RunOptions.LookSensitivity;
+        yaw += Input.GetAxis("Mouse X") * sensitivity;
 
         float mouseY = Input.GetAxis("Mouse Y");
-        pitch += (invertY ? mouseY : -mouseY) * mouseSensitivity;
+        pitch += ((invertY ^ RunOptions.InvertLook) ? mouseY : -mouseY) * sensitivity;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
         float scroll = Input.GetAxis("Mouse ScrollWheel");

@@ -104,6 +104,10 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     {
         return index >= 0 && index < selectedHistory.Count ? selectedHistory[index] : null;
     }
+    public TarotCardDefinition GetActiveCard(int index)
+    {
+        return index >= 0 && index < activeEffects.Count ? activeEffects[index].card : null;
+    }
     public bool TryGetActiveStatus(int index, out TarotCardDefinition card, out TarotStatus status)
     {
         card = null; status = default;

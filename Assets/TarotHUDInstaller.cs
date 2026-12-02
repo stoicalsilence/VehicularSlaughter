@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using TMPro;
 using UnityEditor;
@@ -140,3 +141,4 @@ public sealed class TarotHUDInstaller : EditorWindow
     private static void SetInt(SerializedObject so,string field,int value){var p=so.FindProperty(field);if(p!=null)p.intValue=value;}
     private static void SetColor(SerializedObject so,string field,Color value){var p=so.FindProperty(field);if(p!=null)p.colorValue=value;}
 }
+#endif

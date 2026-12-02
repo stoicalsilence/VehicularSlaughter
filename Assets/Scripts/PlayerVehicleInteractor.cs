@@ -118,6 +118,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.GameIsPaused) return;
         // Capture once regardless of whether Q3 movement is enabled.
         markRequested = Time.timeScale > 0f && Input.GetKeyDown(markTargetKey);
 

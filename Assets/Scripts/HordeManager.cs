@@ -162,6 +162,7 @@ public sealed class HordeManager : MonoBehaviour
     [Tooltip("Bounded extra global slots for Tarot encounter enemies only. Normal spawning retains its original cap.")]
     [SerializeField, Range(0, 20)] private int tarotEventReserve = 8;
     public TarotRuntimeModifiers TarotModifiers { get; } = new TarotRuntimeModifiers();
+    public TarotEncounterDirector TarotDirector => tarotDirector;
     public long TarotLethalKills { get; private set; }
     internal void RecordTarotLethalKill() { if (IsRunning) TarotLethalKills++; }
     public CarController TarotVehicle => empTargetCar;

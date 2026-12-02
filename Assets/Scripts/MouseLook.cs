@@ -49,8 +49,9 @@ namespace Q3Movement
 
         public void LookRotation(Transform character, Transform camera)
         {
-            float yRot = Input.GetAxis("Mouse X") * m_XSensitivity;
-            float xRot = Input.GetAxis("Mouse Y") * m_YSensitivity;
+            float yRot = Input.GetAxis("Mouse X") * m_XSensitivity * RunOptions.LookSensitivity;
+            float xRot = Input.GetAxis("Mouse Y") * m_YSensitivity * RunOptions.LookSensitivity;
+            if (RunOptions.InvertLook) xRot = -xRot;
 
             m_CharacterTargetRot *= Quaternion.Euler(0f, yRot, 0f);
             m_CameraTargetRot *= Quaternion.Euler(-xRot, 0f, 0f);
@@ -135,7 +136,7 @@ namespace Q3Movement
 
         private void InternalLockUpdate()
         {
-            if (Input.GetKeyUp(KeyCode.Escape))
+            if (!PauseMenu.HandlesEscape && Input.GetKeyUp(KeyCode.Escape))
                 m_cursorIsLocked = false;
             else if (Input.GetMouseButtonUp(0))
                 m_cursorIsLocked = true;

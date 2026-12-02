@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 // HARrier Drone V3 — editor-only procedural enemy model builder.
 // INSTALL: Put this ONE file in Assets/Editor/. Delete earlier versions of
 // HarrierDronePrefabBuilder.cs first; do NOT keep duplicate copies of the class.
@@ -811,3 +812,4 @@ public static class HarrierDronePrefabBuilder
             EditorSceneManager.MarkSceneDirty(manager.gameObject.scene);
     }
 }
+#endif

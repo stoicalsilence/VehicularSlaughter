@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using TMPro;
 using UnityEditor;
@@ -151,3 +152,4 @@ public sealed class CorruptedCrateHUDInstaller : EditorWindow
         so.FindProperty("fadeStart").floatValue=.28f;so.ApplyModifiedPropertiesWithoutUndo();return p;
     }
 }
+#endif
