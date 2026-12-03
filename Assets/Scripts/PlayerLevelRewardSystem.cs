@@ -1531,7 +1531,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 }
 
             case DisplayMode.PercentagePoints:
-                return FormatAmount(actualAmount * definition.percentagePointsDisplayScale) + " pp";
+                return FormatAmount(actualAmount * definition.percentagePointsDisplayScale) + "%";
 
             case DisplayMode.Integer:
                 return FormatAmount(actualAmount);
