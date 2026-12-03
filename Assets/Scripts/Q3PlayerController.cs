@@ -86,6 +86,11 @@ namespace Q3Movement
         /// <summary>True when standing on a slope within CharacterController.slopeLimit.</summary>
         public bool IsGrounded { get { return m_IsGrounded; } }
 
+        public event System.Action Jumped;
+        // Downward speed on the last airborne move, before floor contact clips it.
+        public event System.Action<float> Landed;
+        private float m_LastAirborneFallSpeed;
+
         private CharacterController m_Character;
         private readonly RaycastHit[] m_GroundHits = new RaycastHit[32];
         private Transform m_Tran;
@@ -152,7 +157,10 @@ namespace Q3Movement
                 m_MouseLook.LookRotation(m_Tran, m_CamTran);
 
             UpdateJumpBuffer(dt);
+            bool previouslyGrounded = m_IsGrounded;
             UpdateGrounding(dt);
+            if (!previouslyGrounded && m_IsGrounded && m_LastAirborneFallSpeed > 0f)
+                Landed?.Invoke(m_LastAirborneFallSpeed);
 
             bool jumpRequested = m_AutoBunnyHop
                 ? Input.GetButton("Jump")
@@ -193,6 +201,7 @@ namespace Q3Movement
             }
 
             bool wasAirborne = !m_IsGrounded && !m_OnSteepSlope;
+            m_LastAirborneFallSpeed = wasAirborne ? Mathf.Max(0f, -m_PlayerVelocity.y) : 0f;
             CollisionFlags flags = m_Character.Move(displacement);
 
             // Only cancel vertical velocity for airborne ceiling/floor impacts. Ground movement
@@ -470,6 +479,7 @@ namespace Q3Movement
 
         private void PerformJump()
         {
+            Jumped?.Invoke();
             PlayJumpSound();
 
             // Preserve horizontal momentum but replace the slope-following vertical component.
@@ -575,6 +585,7 @@ namespace Q3Movement
 
         public void ResetMovementState()
         {
+            m_LastAirborneFallSpeed = 0f;
             m_PlayerVelocity = Vector3.zero;
             m_MoveDirectionNorm = Vector3.zero;
             m_MoveInput = Vector3.zero;

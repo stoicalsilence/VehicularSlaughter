@@ -191,7 +191,11 @@ internal sealed class RunBuildDetails
         }
         else
         {
-            ui.Label(row, entry.Detail, width - 133, 5, 81, 26, 16, Muted, false, TextAlignmentOptions.MidlineRight);
+            Color rarityColor = entry.Rarity == ItemRarity.Legendary ? new Color32(255, 191, 87, 255)
+                : entry.Rarity == ItemRarity.Epic ? new Color32(196, 138, 255, 255)
+                : entry.Rarity == ItemRarity.Rare ? new Color32(105, 185, 255, 255)
+                : new Color32(166, 179, 187, 255);
+            ui.Label(row, entry.Detail, width - 133, 5, 81, 26, 16, rarityColor, false, TextAlignmentOptions.MidlineRight);
             ui.Label(row, "×" + entry.Stacks, width - 52, 4, 41, 28, 22, Gold, true, TextAlignmentOptions.MidlineRight);
         }
         var desc = ui.Label(row, entry.Description, start, 34, textWidth, 32, 18, Muted, false, TextAlignmentOptions.TopLeft);

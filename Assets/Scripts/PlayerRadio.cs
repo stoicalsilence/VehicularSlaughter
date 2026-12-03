@@ -666,7 +666,7 @@ public sealed class PlayerRadio : MonoBehaviour
             GameObject decoy = Instantiate(decoyPrefab, departurePosition, departureRotation);
             decoy.name = DecoyCar.ItemName;
             decoy.AddComponent<DecoyCar>().Arm(HordeManager.Instance, decoyCarFuseSeconds,
-                decoyCarExplosionPrefab, decoyCarExplosionLifetime);
+                decoyCarExplosionPrefab, decoyCarExplosionLifetime, carController.GetComponent<CarStats>());
         }
     }
 

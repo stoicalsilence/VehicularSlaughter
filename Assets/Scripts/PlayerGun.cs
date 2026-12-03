@@ -1,4 +1,5 @@
 using DG.Tweening;
+using Q3Movement;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -96,6 +97,28 @@ public sealed class PlayerGun : MonoBehaviour
     private bool playedWeakpointSoundThisShot;
     private bool weakpointHitThisShot;
     private bool confirmedHitThisShot;
+    private struct ThunderImpact
+    {
+        public Vector3 point;
+        public Vector3 normal;
+        public float damage;
+        public Component target;
+    }
+    private struct RicochetImpact
+    {
+        public Vector3 point;
+        public float damage;
+        public Component target;
+    }
+
+    [Header("Thunder Round")]
+    [SerializeField, Min(0.1f)] private float thunderRoundRadius = 3f;
+    [SerializeField, Range(0f, 1f)] private float thunderRoundDamageFraction = .25f;
+
+    [Header("Arrow Ricochet")]
+    [SerializeField, Min(0.1f)] private float arrowRicochetRange = 9f;
+    [SerializeField, Range(0f, 1f)] private float arrowFirstJumpDamageFraction = .4f;
+    [SerializeField, Range(0f, 1f)] private float arrowLaterJumpRetention = .85f;
 
 
     [Header("Impact Effects")]
@@ -110,6 +133,21 @@ public sealed class PlayerGun : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float impactSoundVolume = 0.8f;
 
+
+    [Header("Viewmodel Sway")]
+    [Tooltip("Maximum angle the arms can trail the camera during a fast turn.")]
+    [SerializeField, Range(0f, 6f)] private float maxSwayAngle = 3f;
+
+    [Tooltip("Peak downward travel of the arms on takeoff, in metres.")]
+    [SerializeField, Range(0f, 0.05f)] private float takeoffDip = 0.012f;
+    [Tooltip("Peak downward travel on a hard landing, in metres. Softer landings scale down.")]
+    [SerializeField, Range(0f, 0.08f)] private float maxLandingDip = 0.035f;
+
+    private Q3PlayerController movement;
+    private float dipImpulse;
+    private Transform swayPivot;
+    private Vector3 previousViewForward;
+    private bool muzzleFollowsSway;
 
     [Header("Weapon Animation")]
     [SerializeField] private AnimationClip idleAnim;
@@ -249,6 +287,17 @@ public sealed class PlayerGun : MonoBehaviour
         playerInventory = GetComponent<PlayerInventory>();
         playerHealth = GetComponent<PlayerHealth>();
 
+        // Give the camera-mounted arms an independent offset above their animated pose.
+        if (playerCamera != null && weaponAnimator != null &&
+            weaponAnimator.transform.parent == playerCamera.transform)
+        {
+            swayPivot = new GameObject("Viewmodel Sway").transform;
+            swayPivot.SetParent(playerCamera.transform, false);
+            weaponAnimator.transform.SetParent(swayPivot, false);
+            muzzleFollowsSway = muzzlePoint != null && muzzlePoint.IsChildOf(swayPivot);
+            movement = GetComponentInParent<Q3PlayerController>();
+        }
+
         CacheAnimatorData();
     }
 
@@ -297,8 +346,89 @@ public sealed class PlayerGun : MonoBehaviour
     }
 
 
+    private void OnEnable()
+    {
+        if (movement != null)
+        {
+            movement.Jumped += OnJumped;
+            movement.Landed += OnLanded;
+        }
+    }
+
+    private void OnJumped()
+    {
+        AddViewmodelDip(takeoffDip);
+    }
+
+    private void OnLanded(float fallSpeed)
+    {
+        AddViewmodelDip(maxLandingDip * Mathf.InverseLerp(1.5f, 14f, fallSpeed));
+    }
+
+    private void AddViewmodelDip(float peakDepth)
+    {
+        // A critically damped impulse peaks at t = 1 with amplitude 1/e.
+        // Overlapping contacts (such as a buffered hop) share the stronger dip.
+        float remainingDepth = peakDepth + swayPivot.localPosition.y;
+        dipImpulse = Mathf.Max(dipImpulse, Mathf.Exp(1f) * remainingDepth);
+    }
+
+    private void LateUpdate()
+    {
+        if (swayPivot == null)
+            return;
+
+        if (!CanUseWeapon || Time.timeScale <= 0f || !weaponAnimator.gameObject.activeInHierarchy)
+        {
+            ResetSway();
+            return;
+        }
+
+        Transform view = playerCamera.transform;
+        float dt = Time.unscaledDeltaTime;
+        if (previousViewForward != Vector3.zero && dt > 0f)
+        {
+            // The previous sightline in the new camera frame points opposite the turn.
+            // Using forward alone ignores the camera's independent strafe roll.
+            Vector3 trail = view.InverseTransformDirection(previousViewForward);
+            Vector2 angles = new Vector2(
+                -Mathf.Asin(Mathf.Clamp(trail.y, -1f, 1f)),
+                Mathf.Atan2(trail.x, trail.z)) * Mathf.Rad2Deg;
+            const float fullSwayTurnSpeed = 240f; // degrees per second
+            Vector2 offset = Vector2.ClampMagnitude(angles / (dt * fullSwayTurnSpeed), 1f) * maxSwayAngle;
+            float blend = 1f - Mathf.Exp(-dt / 0.075f);
+            swayPivot.localRotation = Quaternion.Slerp(swayPivot.localRotation,
+                Quaternion.Euler(offset.x, offset.y, 0f), blend);
+        }
+        previousViewForward = view.forward;
+
+        // Exact critically damped return, with peak displacement 55 ms after an impulse.
+        float t = Time.deltaTime / 0.055f;
+        float decay = Mathf.Exp(-t);
+        float depth = (-swayPivot.localPosition.y + dipImpulse * t) * decay;
+        swayPivot.localPosition = Vector3.down * depth;
+        dipImpulse *= decay;
+    }
+
+    private void ResetSway()
+    {
+        previousViewForward = Vector3.zero;
+        dipImpulse = 0f;
+        if (swayPivot != null)
+        {
+            swayPivot.localPosition = Vector3.zero;
+            swayPivot.localRotation = Quaternion.identity;
+        }
+    }
+
     private void OnDisable()
     {
+        if (movement != null)
+        {
+            movement.Jumped -= OnJumped;
+            movement.Landed -= OnLanded;
+        }
+        ResetSway();
         if (hitmarker != null) hitmarker.Clear();
         reloadSequence?.Kill();
         reloadSequence = null;
@@ -474,6 +604,10 @@ public sealed class PlayerGun : MonoBehaviour
             ? muzzlePoint.position
             : playerCamera.transform.position;
 
+        // Keep muzzle obstruction and piercing tests at the original animated muzzle.
+        if (muzzleFollowsSway)
+            shotOrigin = playerCamera.transform.TransformPoint(swayPivot.InverseTransformPoint(shotOrigin));
+
         PlayFireAnimation();
 
         bool hasEvilEye = playerInventory != null &&
@@ -484,14 +618,37 @@ public sealed class PlayerGun : MonoBehaviour
             evilEyeHitStacks = 0;
 
         bool hitAnyDamageable = false;
+        bool openingShot = currentAmmo == Mathf.Max(1, magazineSize);
+        int arrowStacks = playerInventory != null ? Mathf.Min(10, playerInventory.GetStacksByName("Arrow")) : 0;
+        int luckyBulletStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Lucky Bullet") : 0;
+        int thunderRoundStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Thunder Round") : 0;
+        var shotTargets = new HashSet<Component>();
+        var thunderImpacts = new List<ThunderImpact>();
+        RicochetImpact ricochetSeed = default;
         playedWeakpointSoundThisShot = false;
         weakpointHitThisShot = false;
         confirmedHitThisShot = false;
 
         for (int i = 0; i < Mathf.Max(1, pelletsPerShot); i++)
         {
-            if (FirePellet(shotOrigin))
+            if (FirePellet(shotOrigin, luckyBulletStacks, thunderRoundStacks,
+                shotTargets, thunderImpacts, ref ricochetSeed))
                 hitAnyDamageable = true;
+        }
+
+        if (arrowStacks > 0 && ricochetSeed.target != null)
+            FireRicochets(ricochetSeed, arrowStacks, thunderRoundStacks, shotTargets, thunderImpacts);
+
+        if (thunderImpacts.Count > 0)
+        {
+            Material particleMaterial = metalImpactParticles != null
+                ? metalImpactParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
+                : null;
+            foreach (ThunderImpact impact in thunderImpacts)
+            {
+                ThunderRoundShockwave.Play(impact.point, impact.normal, thunderRoundRadius, particleMaterial);
+                ExplosionUtility.DamageEnemies(impact.point, thunderRoundRadius, impact.damage, 0f, impact.target);
+            }
         }
 
         // Present one marker per trigger pull, with weakpoints taking priority.
@@ -518,7 +675,8 @@ public sealed class PlayerGun : MonoBehaviour
     }
 
     int totalShotsFired;
-    private bool FirePellet(Vector3 shotOrigin)
+    private bool FirePellet(Vector3 shotOrigin, int luckyBulletStacks, int thunderRoundStacks,
+        HashSet<Component> shotTargets, List<ThunderImpact> thunderImpacts, ref RicochetImpact ricochetSeed)
     {
         Vector3 cameraDirection = ApplyAccuracySpread(
             playerCamera.transform.forward);
@@ -623,7 +781,7 @@ public sealed class PlayerGun : MonoBehaviour
             if (!hitTargets.Add(target))
                 continue;
 
-            int criticalHits = RollCriticalHits();
+            int criticalHits = RollCriticalHits(25f * luckyBulletStacks);
 
             switch (criticalHits)
             {
@@ -737,6 +895,15 @@ public sealed class PlayerGun : MonoBehaviour
             {
                 confirmedHitThisShot = true;
                 weakpointHitThisShot |= weakpointHit;
+                ricochetSeed = new RicochetImpact { point = hit.point, damage = finalDamage, target = targetComponent };
+                if (shotTargets.Add(targetComponent) && thunderRoundStacks > 0)
+                    thunderImpacts.Add(new ThunderImpact
+                    {
+                        point = hit.point,
+                        normal = hit.normal,
+                        damage = finalDamage * thunderRoundDamageFraction * thunderRoundStacks,
+                        target = targetComponent
+                    });
             }
             PlayImpactEffect(hit, hitDamageable, weakpointHit);
             if (hitDamageable && feedbackEligible && weakpointHit && !playedWeakpointSoundThisShot && weakpointHitSound != null)
@@ -762,6 +929,87 @@ public sealed class PlayerGun : MonoBehaviour
         }
 
         return hitAnyDamageable;
+    }
+
+    private void FireRicochets(RicochetImpact seed, int stacks, int thunderRoundStacks,
+        HashSet<Component> shotTargets, List<ThunderImpact> thunderImpacts)
+    {
+        Vector3 from = seed.point;
+        Component source = seed.target;
+        float damage = seed.damage;
+        for (int jump = 0; jump < stacks; jump++)
+        {
+            if (!TryFindRicochetTarget(from, source, shotTargets, out Component target, out Vector3 point))
+                break;
+
+            damage *= jump == 0 ? arrowFirstJumpDamageFraction : arrowLaterJumpRetention;
+            if (damage <= 0f) break;
+            shotTargets.Add(target);
+            RicochetArrowVisual.Play(from, point, jump);
+
+            var enemy = target as HordeEnemy;
+            var structure = target as DestructibleEnemyStructure;
+            (target as ITurretDamageable).TakeDamage(damage, point, 0f, 0);
+            if ((enemy != null && enemy.IsDead) || (structure != null && structure.IsDead))
+                ApplyScrapHealing();
+            confirmedHitThisShot = true;
+
+            if (thunderRoundStacks > 0)
+                thunderImpacts.Add(new ThunderImpact
+                {
+                    point = point,
+                    normal = (point - from).normalized,
+                    damage = damage * thunderRoundDamageFraction * thunderRoundStacks,
+                    target = target
+                });
+            from = point;
+            source = target;
+        }
+    }
+
+    private bool TryFindRicochetTarget(Vector3 from, Component source, HashSet<Component> visited,
+        out Component target, out Vector3 point)
+    {
+        target = null;
+        point = default;
+        float nearestDistance = arrowRicochetRange * arrowRicochetRange;
+        foreach (Collider collider in Physics.OverlapSphere(from, arrowRicochetRange, shotLayers,
+                     QueryTriggerInteraction.Ignore))
+        {
+            if (collider == null) continue;
+            Component candidate = collider.GetComponentInParent<ITurretDamageable>() as Component;
+            if (candidate == null || visited.Contains(candidate) ||
+                (candidate is HordeEnemy enemy && (enemy.IsDead || !enemy.isActiveAndEnabled)) ||
+                (candidate is DestructibleEnemyStructure structure && !structure.IsTargetable))
+                continue;
+
+            Vector3 candidatePoint = collider.bounds.center;
+            float distance = (candidatePoint - from).sqrMagnitude;
+            if (distance < .01f || distance >= nearestDistance ||
+                !HasRicochetLineOfSight(from, candidatePoint, source, candidate))
+                continue;
+
+            nearestDistance = distance;
+            target = candidate;
+            point = candidatePoint;
+        }
+        return target != null;
+    }
+
+    private bool HasRicochetLineOfSight(Vector3 from, Vector3 to, Component source, Component target)
+    {
+        Vector3 travel = to - from;
+        float distance = travel.magnitude;
+        RaycastHit[] obstacles = Physics.RaycastAll(from, travel / distance, distance,
+            shotLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(obstacles, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit obstacle in obstacles)
+        {
+            Component owner = obstacle.collider.GetComponentInParent<ITurretDamageable>() as Component;
+            if (owner == source) continue;
+            return owner == target;
+        }
+        return true;
     }
 
 
@@ -1016,9 +1264,9 @@ public sealed class PlayerGun : MonoBehaviour
             reloadSoundVolume);
     }
 
-    private int RollCriticalHits()
+    private int RollCriticalHits(float bonusChance = 0f)
     {
-        float remainingChance = Mathf.Max(0f, criticalChance);
+        float remainingChance = Mathf.Max(0f, criticalChance + bonusChance);
 
         // Every complete 100% guarantees another critical hit.
         int criticalHits = Mathf.FloorToInt(remainingChance / 100f);

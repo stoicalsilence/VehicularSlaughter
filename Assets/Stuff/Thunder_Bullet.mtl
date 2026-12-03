@@ -1,0 +1,74 @@
+# Flat-color materials; no textures required.
+newmtl Thunder_Bullet_Thunder_Trim
+Ka 0.1520 0.1200 0.0500
+Kd 0.7600 0.6000 0.2500
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Brass
+Ka 0.1320 0.0980 0.0420
+Kd 0.6600 0.4900 0.2100
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Dark_Metal
+Ka 0.0400 0.0440 0.0480
+Kd 0.2000 0.2200 0.2400
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Thunder_Steel
+Ka 0.0560 0.0660 0.0760
+Kd 0.2800 0.3300 0.3800
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Primer
+Ka 0.0900 0.0880 0.0800
+Kd 0.4500 0.4400 0.4000
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Thunder_Blue
+Ka 0.0540 0.1060 0.1480
+Kd 0.2700 0.5300 0.7400
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Thunder_Blue_Light
+Ka 0.0840 0.1440 0.1740
+Kd 0.4200 0.7200 0.8700
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Lightning
+Ka 0.1960 0.1600 0.0540
+Kd 0.9800 0.8000 0.2700
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+
+newmtl Thunder_Bullet_Electric_Cyan
+Ka 0.0780 0.1680 0.1920
+Kd 0.3900 0.8400 0.9600
+Ks 0.06 0.06 0.06
+Ns 12
+d 1.0
+illum 2
+Ke 0.18 0.42 0.50
+

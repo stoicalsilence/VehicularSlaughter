@@ -23,7 +23,8 @@ public static class ExplosionUtility
     }
 
     // Also available for projectiles that own their own VFX. Do not call both methods for one blast.
-    public static void DamageEnemies(Vector3 centre, float radius, float damage, float knockback)
+    public static void DamageEnemies(Vector3 centre, float radius, float damage, float knockback,
+        Component excludedTarget = null)
     {
         if (damage <= 0f || radius <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         Collider[] hits = Physics.OverlapSphere(centre, radius, ~0, QueryTriggerInteraction.Ignore);
@@ -36,12 +37,12 @@ public static class ExplosionUtility
             HordeEnemy enemy = hit.GetComponentInParent<HordeEnemy>();
             if (enemy != null)
             {
-                if (!enemy.IsDead && enemy.isActiveAndEnabled && !enemies.ContainsKey(enemy))
+                if (enemy != excludedTarget && !enemy.IsDead && enemy.isActiveAndEnabled && !enemies.ContainsKey(enemy))
                     enemies.Add(enemy, enemy.SpawnGeneration);
                 continue;
             }
             var structure = hit.GetComponentInParent<DestructibleEnemyStructure>();
-            if (structure != null && structure.IsTargetable) structures.Add(structure);
+            if (structure != null && structure != excludedTarget && structure.IsTargetable) structures.Add(structure);
         }
         foreach (var target in enemies)
             if (target.Key != null && target.Key.isActiveAndEnabled && !target.Key.IsDead && target.Key.SpawnGeneration == target.Value)

@@ -13,13 +13,18 @@ public sealed class DecoyCar : MonoBehaviour
     private float detonateAt = float.PositiveInfinity;
     private GameObject explosionPrefab;
     private float explosionLifetime;
+    private float blastRadius = BlastRadius;
+    private float blastDamage = BlastDamage;
 
-    internal void Arm(HordeManager manager, float fuseSeconds, GameObject effectPrefab, float effectLifetime)
+    internal void Arm(HordeManager manager, float fuseSeconds, GameObject effectPrefab, float effectLifetime,
+        CarStats sourceStats)
     {
         horde = manager;
         detonateAt = Time.time + Mathf.Max(0.1f, fuseSeconds);
         explosionPrefab = effectPrefab;
         explosionLifetime = effectLifetime;
+        blastRadius = sourceStats != null ? sourceStats.carExplosionDamageRange : BlastRadius;
+        blastDamage = sourceStats != null ? sourceStats.carExplosionDamage : BlastDamage;
         foreach (Collider collider in GetComponentsInChildren<Collider>(true))
             collider.enabled = false;
         if (horde != null)
@@ -52,7 +57,7 @@ public sealed class DecoyCar : MonoBehaviour
         gameObject.SetActive(false);
         Destroy(gameObject);
         ExplosionUtility.Explode(explosionPrefab, position, position + Vector3.up * 2f,
-            BlastRadius, BlastDamage, 0f, BlastVisualScale, explosionLifetime);
+            blastRadius, blastDamage, 0f, BlastVisualScale * blastRadius / BlastRadius, explosionLifetime);
     }
 
     private void OnDisable()

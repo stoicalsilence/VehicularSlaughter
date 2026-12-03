@@ -90108,6 +90108,7 @@ GameObject:
   - component: {fileID: 1391451570}
   - component: {fileID: 1391451572}
   - component: {fileID: 1391451573}
+  - component: {fileID: 1391451574}
   m_Layer: 0
   m_Name: TerrainGenerator
   m_TagString: Untagged
@@ -90368,6 +90369,25 @@ MonoBehaviour:
   castShadows: 0
   receiveShadows: 0
   disableColliders: 1
+--- !u!114 &1391451574
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1391451569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46c24d528a954cdf88f5852bf4b7969c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 1794892673}
+  car: {fileID: 1085912314}
+  playerDistance: 4
+  openingViewAngle: 32
+  clearanceRadius: 6
+  maxSlope: 12
+  attempts: 200
 --- !u!1 &1391896492
 GameObject:
   m_ObjectHideFlags: 0
@@ -116936,11 +116956,19 @@ MonoBehaviour:
   weakpointSoundVolume: 0.85
   weakpointImpactParticles: {fileID: 6996086746259630078, guid: 4914e85f82c44ed4990feea99b622635, type: 3}
   hitmarker: {fileID: 1351475199}
+  thunderRoundRadius: 3
+  thunderRoundDamageFraction: 0.25
+  arrowRicochetRange: 9
+  arrowFirstJumpDamageFraction: 0.4
+  arrowLaterJumpRetention: 0.85
   metalImpactParticles: {fileID: 5480295590071560851, guid: 79a1bbae53213c34c988ad804ff144ab, type: 3}
   dirtImpactParticles: {fileID: 7245600975308649626, guid: e6a07594356b73948bd612e07479aede, type: 3}
   impactParticleLifetime: 5
   dirtImpactSound: {fileID: 8300000, guid: d96e72ef76c02944bb5184b7cbc28ff8, type: 3}
   impactSoundVolume: 0.8
+  maxSwayAngle: 3
+  takeoffDip: 0.012
+  maxLandingDip: 0.035
   idleAnim: {fileID: 7400000, guid: 1037d2336615ce841bc3698e22f60401, type: 2}
   shootAnim: {fileID: 7400000, guid: 95c2da80071c2bb47b1526950c2e9cfa, type: 2}
   reloadAnim: {fileID: 7400000, guid: c0e4f41cb5eab334bbb2a12141cf2786, type: 2}
@@ -117290,6 +117318,22 @@ MonoBehaviour:
       flatPerStack: 5
       percentPerStack: 0
       stackingMode: 0
+  - displayName: Lucky Bullet
+    description: 'Player Gun: The first shot of each magazine has +25% Crit Chance
+      per stack'
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 919132149155446097, guid: b14130b4ee607d24095d178be58c06a4, type: 3}
+    statModifiers: []
+  - displayName: Thunder Round
+    description: 'Player Gun: First shot of every magazine creates a shockwave at
+      each enemy hit, dealing 25% of that hit''s damage per stack to nearby enemies'
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 919132149155446097, guid: d8e916e58969bd0428c6440a1eca5d34, type: 3}
+    statModifiers: []
   - displayName: AP-46
     description: Increases Gun and Turret's Fire Rate.
     rarity: 1
@@ -117482,7 +117526,7 @@ MonoBehaviour:
       Amount of bombs = Item Stacks
     rarity: 2
     allowDuplicates: 1
-    maxStacks: 30
+    maxStacks: 20
     previewPrefab: {fileID: 1785796432161113204, guid: 7b0994f2eb3777f408a7cd4ea31db1fc, type: 3}
     statModifiers:
     - target: 0
@@ -117491,6 +117535,15 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+  - displayName: Arrow
+    description: 'Player Gun: Every shot ricochets to 1 nearby enemy per stack. The
+      first jump deals 40% damage. Each later jump retains 85% of the previous jump''s
+      damage.'
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 10
+    previewPrefab: {fileID: 4893344909188521390, guid: 8ffce5400d73f1a47bf7b7b05aa140c6, type: 3}
+    statModifiers: []
   - displayName: Ram Rod
     description: 'Player Gun: First shot of every magazine deals +100% damage'
     rarity: 2
@@ -117657,10 +117710,10 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
   - displayName: Bootleg Nitro
-    description: The car leaves a trail of fire that burns enemies. The faster you
-      drive, the wider it spreads. Stacks increase damage and size.
+    description: The car leaves a trail of fire that burns enemies. Driving fast
+      widens the spread. Stacks increase damage and size.
     rarity: 3
-    allowDuplicates: 0
+    allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 5542672764991865759, guid: b714d9d7914196247b8c4540aae43dc0, type: 3}
     statModifiers:
@@ -117672,7 +117725,8 @@ MonoBehaviour:
       stackingMode: 0
   - displayName: Decoy Car
     description: Reposition your car by radio to leave a decoy behind. It lures nearby
-      enemies and explodes after 4 seconds.
+      enemies and explodes after 4 seconds using your car's explosion damage and
+      radius.
     rarity: 3
     allowDuplicates: 0
     maxStacks: 1
@@ -125326,7 +125380,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh450754
+  m_Name: pb_Mesh104870
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
