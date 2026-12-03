@@ -1100,6 +1100,8 @@ public sealed class HordeManager : MonoBehaviour
         var levels = playerStats != null ? playerStats.GetComponent<PlayerLevelSystem>() : null;
         StartingStats = new RunStatSnapshot(playerStats, levels, playerInventory != null ? playerInventory.CurrentCarStats : null);
         IsRunning = true;
+        var lighting = GetComponentInChildren<RunLighting>();
+        if (lighting != null && lighting.isActiveAndEnabled) lighting.OnRunStarted();
         swarmWarned = new bool[swarms != null ? swarms.Length : 0];
         // Reuse authored swarm start times without modifying the original schedule.
         var tarotTimes = new List<float>();

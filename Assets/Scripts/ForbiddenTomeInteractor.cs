@@ -1,93 +1,34 @@
-
-using TMPro;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-public sealed class ForbiddenTomeInteractor : MonoBehaviour
+public sealed class ForbiddenTomeInteractor : MonoBehaviour, IWorldInteraction
 {
     [Header("Player References")]
-    [SerializeField]
-    private PlayerVehicleInteractor vehicleInteractor;
+    [SerializeField] private PlayerVehicleInteractor vehicleInteractor;
+    [SerializeField] private PlayerStats playerStats;
+    [SerializeField] private WorldInteractionPrompt prompt;
+    [SerializeField] private KeyCode interactKey = KeyCode.F;
 
-    [SerializeField]
-    private PlayerStats playerStats;
-
-    [Header("UI")]
-    [Tooltip("Dedicated TextMeshProUGUI on the player canvas.")]
-    [SerializeField]
-    private TextMeshProUGUI interactionText;
-
-    [Header("Input")]
-    [SerializeField]
-    private KeyCode interactKey = KeyCode.F;
-
-    private ForbiddenTome currentTome;
+    private static readonly Color TomeAccent = new Color32(198, 169, 225, 255);
+    private ForbiddenTome currentTome, shownTome;
+    private float lastXP, lastDifficulty, lastXPGain, lastRisk;
+    private bool lastAvailable;
 
     private void Awake()
     {
-        if (vehicleInteractor == null)
-        {
-            vehicleInteractor =
-                GetComponent<PlayerVehicleInteractor>();
-        }
-
-        if (playerStats == null)
-        {
-            playerStats = GetComponent<PlayerStats>();
-        }
-
-        if (playerStats == null)
-        {
-            Debug.LogError(
-                "ForbiddenTomeInteractor: Missing PlayerStats.",
-                this
-            );
-        }
-
-        if (interactionText == null)
-        {
-            Debug.LogError(
-                "ForbiddenTomeInteractor: Assign a TMP interaction prompt.",
-                this
-            );
-        }
-
-        HidePrompt();
+        if (vehicleInteractor == null) vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
+        if (playerStats == null) playerStats = GetComponent<PlayerStats>();
     }
 
     private void Update()
     {
-        if (Time.timeScale <= 0f)
-        {
-            HidePrompt();
-            return;
-        }
-
-        Vector3 interactionPosition =
-            GetInteractionPosition();
-
-        currentTome = FindClosestTome(
-            interactionPosition
-        );
-
-        if (currentTome == null || playerStats == null)
-        {
-            HidePrompt();
-            return;
-        }
-
-        if (currentTome.CanActivate &&
-            Input.GetKeyDown(interactKey))
-        {
-            currentTome.TryActivate(playerStats);
-        }
-
-        ShowPrompt(currentTome);
+        if (Time.timeScale <= 0f || RunDeathSequence.Active || playerStats == null) return;
+        Vector3 position = GetInteractionPosition();
+        currentTome = FindClosestTome(position);
+        if (currentTome == null) return;
+        if (prompt != null && prompt.isActiveAndEnabled) prompt.Offer(this, (currentTome.InteractionPosition - position).sqrMagnitude, interactKey);
+        else PresentInteraction(null, false, Input.GetKeyDown(interactKey));
     }
-
-    // ==========================================
-    // PLAYER / VEHICLE POSITION
-    // ==========================================
 
     private Vector3 GetInteractionPosition()
     {
@@ -147,65 +88,30 @@ public sealed class ForbiddenTomeInteractor : MonoBehaviour
         return closest;
     }
 
-    // ==========================================
-    // UI
-    // ==========================================
-
-    private void ShowPrompt(ForbiddenTome tome)
+    public void PresentInteraction(WorldInteractionPrompt view, bool newlySelected, bool pressed)
     {
-        if (interactionText == null || tome == null)
+        var tome = currentTome;
+        if (tome == null) return;
+        if (tome.CanActivate && pressed) tome.TryActivate(playerStats);
+        if (view == null) return;
+
+        bool available = tome.CanActivate;
+        float xp = playerStats.xpGain, difficulty = playerStats.difficulty;
+        if (!newlySelected && tome == shownTome && available == lastAvailable && xp == lastXP &&
+            difficulty == lastDifficulty && tome.XPGainIncrease == lastXPGain && tome.DifficultyIncrease == lastRisk)
             return;
+        shownTome = tome;
+        lastAvailable = available;
+        lastXP = xp;
+        lastDifficulty = difficulty;
+        lastXPGain = tome.XPGainIncrease;
+        lastRisk = tome.DifficultyIncrease;
 
-        float currentXP = playerStats.xpGain;
-        float currentDifficulty = playerStats.difficulty;
-
-        float futureXP =
-            currentXP + tome.XPGainIncrease;
-
-        float futureDifficulty =
-            currentDifficulty + tome.DifficultyIncrease;
-
-        string targetText;
-
-        if (tome.CanActivate)
-        {
-            targetText =
-                "<b>Forbidden Tome</b>\n" +
-                $"[{interactKey}] Read\n" +
-                "<color=#7DFF91>XP Gain:</color> " +
-                $"{currentXP * 100f:0.#}% -> " +
-                $"<color=#7DFF91>{futureXP * 100f:0.#}%</color>\n" +
-                "<color=#FF7777>Difficulty:</color> " +
-                $"{currentDifficulty * 100f:0.#}% -> " +
-                $"<color=#FF7777>{futureDifficulty * 100f:0.#}%</color>\n";
-        }
+        view.Configure("Forbidden Tome", "", TomeAccent, available ? "Read the tome" : "<color=#FF7777>Already read</color>", interactKey, available);
+        if (available)
+            view.Rows("XP gain", WorldInteractionPrompt.Change(xp * 100f, (xp + lastXPGain) * 100f, "0.#"),
+                "Difficulty", WorldInteractionPrompt.Change(difficulty * 100f, (difficulty + lastRisk) * 100f, "0.#", true));
         else
-        {
-            targetText =
-                "<b>Forbidden Tome</b>\n" +
-                "<color=#FF7777>The forbidden knowledge " +
-                "has been consumed.</color>";
-        }
-
-        if (interactionText.text != targetText)
-            interactionText.text = targetText;
-
-        if (!interactionText.gameObject.activeSelf)
-            interactionText.gameObject.SetActive(true);
-    }
-
-    private void HidePrompt()
-    {
-        if (interactionText == null)
-            return;
-
-        if (interactionText.gameObject.activeSelf)
-            interactionText.gameObject.SetActive(false);
-    }
-
-    private void OnDisable()
-    {
-        currentTome = null;
-        HidePrompt();
+            view.Rows("", "", "", "");
     }
 }

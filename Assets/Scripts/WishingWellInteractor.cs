@@ -1,109 +1,53 @@
-
 using UnityEngine;
-using TMPro;
 
 [DisallowMultipleComponent]
-public sealed class WishingWellInteractor : MonoBehaviour
+public sealed class WishingWellInteractor : MonoBehaviour, IWorldInteraction
 {
-    [Header("Reward")]
-    [Min(0f)]
-    public float LuckPerLevel = 3f;
+    [Header("Reward"), Min(0f)] public float LuckPerLevel = 3f;
 
     [Header("Player References")]
     [SerializeField] private PlayerVehicleInteractor vehicleInteractor;
     [SerializeField] private PlayerLevelSystem levelSystem;
     [SerializeField] private PlayerStats playerStats;
     [SerializeField] private PlayerInventory inventory;
-
-    [Header("UI")]
-    [Tooltip("TextMeshProUGUI on the player's canvas.")]
-    [SerializeField] private TextMeshProUGUI interactionText;
-
-    [Header("Input")]
+    [SerializeField] private WorldInteractionPrompt prompt;
     [SerializeField] private KeyCode interactKey = KeyCode.F;
 
     private WishingWell currentWell;
+    private float lastLuck, lastGain;
+    private bool lastCanSpend, oddsDirty = true;
 
     private void Awake()
     {
-        if (vehicleInteractor == null)
-            vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
-
-        if (levelSystem == null)
-            levelSystem = GetComponent<PlayerLevelSystem>();
-
-        if (playerStats == null)
-            playerStats = GetComponent<PlayerStats>();
-
-        if (inventory == null)
-            inventory = GetComponent<PlayerInventory>();
-
-        if (inventory == null)
-            inventory = GetComponentInParent<PlayerInventory>();
-
-        if (levelSystem == null || playerStats == null)
-        {
-            Debug.LogError(
-                "WishingWellInteractor: Missing level system or player stats.",
-                this
-            );
-        }
-
-        if (inventory == null)
-        {
-            Debug.LogWarning(
-                "WishingWellInteractor: Assign PlayerInventory to show drop chances.",
-                this
-            );
-        }
-
-        if (interactionText == null)
-        {
-            Debug.LogError(
-                "WishingWellInteractor: Assign the interaction prompt.",
-                this
-            );
-        }
-
-        HidePrompt();
+        if (vehicleInteractor == null) vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
+        if (levelSystem == null) levelSystem = GetComponent<PlayerLevelSystem>();
+        if (playerStats == null) playerStats = GetComponent<PlayerStats>();
+        if (inventory == null) inventory = GetComponentInParent<PlayerInventory>();
     }
+
+    private void OnEnable()
+    {
+        if (inventory != null) inventory.InventoryChanged += InvalidateOdds;
+        oddsDirty = true;
+    }
+
+    private void OnDisable()
+    {
+        if (inventory != null) inventory.InventoryChanged -= InvalidateOdds;
+        currentWell = null;
+    }
+
+    private void InvalidateOdds() => oddsDirty = true;
 
     private void Update()
     {
-        if (Time.timeScale <= 0f)
-        {
-            HidePrompt();
-            return;
-        }
-
-        Vector3 interactionPosition = GetInteractionPosition();
-
-        currentWell = FindClosestWell(interactionPosition);
-
-        if (currentWell == null)
-        {
-            HidePrompt();
-            return;
-        }
-
-        bool canSpend =
-            levelSystem != null &&
-            playerStats != null &&
-            levelSystem.BankedLevels > 0;
-
-        if (canSpend && Input.GetKeyDown(interactKey))
-        {
-            TryInteract(currentWell, interactionPosition);
-
-            canSpend = levelSystem.BankedLevels > 0;
-        }
-
-        ShowPrompt(canSpend);
+        if (Time.timeScale <= 0f || RunDeathSequence.Active) return;
+        Vector3 position = GetInteractionPosition();
+        currentWell = FindClosestWell(position);
+        if (currentWell == null) return;
+        if (prompt != null && prompt.isActiveAndEnabled) prompt.Offer(this, (currentWell.InteractionPosition - position).sqrMagnitude, interactKey);
+        else PresentInteraction(null, false, Input.GetKeyDown(interactKey));
     }
-
-    // ==========================================
-    // PLAYER / VEHICLE POSITION
-    // ==========================================
 
     private Vector3 GetInteractionPosition()
     {
@@ -182,78 +126,33 @@ public sealed class WishingWellInteractor : MonoBehaviour
         well.PlayTransfer(sourcePosition);
     }
 
-    // ==========================================
-    // UI
-    // ==========================================
-
-
-
-
-    private void ShowPrompt(bool canSpend)
+    public void PresentInteraction(WorldInteractionPrompt view, bool newlySelected, bool pressed)
     {
-        if (interactionText == null)
+        if (currentWell == null || playerStats == null || levelSystem == null) return;
+        if (pressed) TryInteract(currentWell, GetInteractionPosition());
+        if (view == null) return;
+
+        float luck = playerStats.itemLuck;
+        bool canSpend = levelSystem.BankedLevels > 0;
+        if (!newlySelected && !oddsDirty && luck == lastLuck && lastGain == LuckPerLevel && canSpend == lastCanSpend)
             return;
+        lastLuck = luck;
+        lastGain = LuckPerLevel;
+        lastCanSpend = canSpend;
+        oddsDirty = false;
 
-        string luckAmount = LuckPerLevel.ToString("0.##");
-
-        string actionText = canSpend
-            ? $"[{interactKey}] Spend 1 Level Up -> Improve Luck\n"
-            : $"Level up to improve Luck here\n";
-
-        string targetText =
-            "<b>Wishin' Well</b>\n" +
-            actionText;
-
-        if (inventory != null && playerStats != null)
-        {
-            float currentLuck = playerStats.itemLuck;
-            float futureLuck = currentLuck + LuckPerLevel;
-
-            if (inventory.TryGetRarityDropChance(
-                    ItemRarity.Epic, currentLuck, out float epicBefore) &&
-                inventory.TryGetRarityDropChance(
-                    ItemRarity.Epic, futureLuck, out float epicAfter))
-            {
-                targetText +=
-                    "<color=#BFA0FF>Epic Drops:</color> " +
-                    $"{epicBefore:0.0}% -> " +
-                    $"<color=#7DFF91>{epicAfter:0.0}%</color>";
-            }
-
-            if (inventory.TryGetRarityDropChance(
-                    ItemRarity.Legendary, currentLuck, out float legendaryBefore) &&
-                inventory.TryGetRarityDropChance(
-                    ItemRarity.Legendary, futureLuck, out float legendaryAfter))
-            {
-                targetText +=
-                    "\n<color=#FFCA55>Legendary Drops:</color> " +
-                    $"{legendaryBefore:0.0}% -> " +
-                    $"<color=#7DFF91>{legendaryAfter:0.0}%</color>";
-            }
-        }
-
-        if (interactionText.text != targetText)
-            interactionText.text = targetText;
-
-        if (!interactionText.gameObject.activeSelf)
-            interactionText.gameObject.SetActive(true);
+        view.Configure("Wishin' Well", $"+{LuckPerLevel:0.##} luck", SalvageMenuLayout.Gold,
+            canSpend ? "Spend 1 banked level" : "Requires 1 banked level", interactKey, canSpend);
+        string epic = DropChance(ItemRarity.Epic, luck);
+        string legendary = DropChance(ItemRarity.Legendary, luck);
+        view.Rows(epic != null ? "<color=#BFA0FF>Epic drops</color>" : legendary != null ? "<color=#FFCA55>Legendary drops</color>" : "", epic ?? legendary,
+            epic != null && legendary != null ? "<color=#FFCA55>Legendary drops</color>" : "", epic != null ? legendary : "");
     }
 
-
-
-
-    private void HidePrompt()
+    private string DropChance(ItemRarity rarity, float luck)
     {
-        if (interactionText == null)
-            return;
-
-        if (interactionText.gameObject.activeSelf)
-            interactionText.gameObject.SetActive(false);
-    }
-
-    private void OnDisable()
-    {
-        currentWell = null;
-        HidePrompt();
+        if (inventory == null || !inventory.TryGetRarityDropChance(rarity, luck, out float before) ||
+            !inventory.TryGetRarityDropChance(rarity, luck + LuckPerLevel, out float after)) return null;
+        return WorldInteractionPrompt.Change(before, after, "0.0");
     }
 }

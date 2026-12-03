@@ -17,6 +17,7 @@ public class TurretGun : MonoBehaviour
     private PlayerStats playerStats;
     private PlayerInventory playerInventory;
     private CarController owningCar;
+    private VehicleSeat driverSeat;
     public AudioSource audioSource;
 
     [Tooltip("Transform that rotates to aim and moves into the reload pose.")]
@@ -265,6 +266,7 @@ public class TurretGun : MonoBehaviour
         }
 
         owningCar = GetComponentInParent<CarController>();
+        driverSeat = owningCar != null ? owningCar.GetComponent<VehicleSeat>() : null;
         currentAmmo = magazineSize;
         AmmoInitialized = true;
         SetMarkedIndicatorActive(false);
@@ -857,15 +859,12 @@ public class TurretGun : MonoBehaviour
                 damagePerShot,
                 criticalHits);
 
-            if (playerInventory.HasItemByName("Advanced Computer System"))
-            {
-                int stacks = playerInventory.GetStacksByName("Advanced Computer System");
-                finalDamage += 25 * stacks;
-            }
+            if (driverSeat != null && !driverSeat.IsOccupied && playerInventory != null)
+                finalDamage += 25f * playerInventory.GetStacksByName("Advanced Computer System");
 
             finalDamage += GetBonusSodaDamage();
 
-            if (playerInventory.HasItemByName("OP Turret"))
+            if (playerInventory != null && playerInventory.HasItemByName("OP Turret"))
             {
                 finalDamage *= 2;
             }
