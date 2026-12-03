@@ -9,6 +9,8 @@ using UnityEngine;
 /// Add this component to an empty GameObject. By default, generation happens
 /// when entering Play Mode. Keep the generator GameObject's scale at (1, 1, 1).
 /// </summary>
+// Finish the opening placement before HordeManager.Start (-100) reads world positions.
+[DefaultExecutionOrder(-150)]
 [DisallowMultipleComponent]
 public class TerrainGenerator : MonoBehaviour
 {
@@ -191,10 +193,10 @@ public class TerrainGenerator : MonoBehaviour
 
     private void Start()
     {
-        if (generateOnStart)
-        {
-            GenerateNow();
-        }
+        if (generateOnStart && !GenerateTerrain()) return;
+
+        if (TryGetComponent(out RunStartSpawn spawn) && spawn.isActiveAndEnabled)
+            spawn.Place(this, occupiedPositions);
     }
 
     /// <summary>
@@ -204,10 +206,15 @@ public class TerrainGenerator : MonoBehaviour
     [ContextMenu("Generate Now (Play Mode)")]
     public void GenerateNow()
     {
+        GenerateTerrain();
+    }
+
+    private bool GenerateTerrain()
+    {
         if (!Application.isPlaying)
         {
             Debug.LogWarning("TerrainGenerator: Enter Play Mode to generate. Generation is runtime-based so it doesn't require editor-only scripts.", this);
-            return;
+            return false;
         }
 
         if (randomizeSeedOnStart)
@@ -217,7 +224,7 @@ public class TerrainGenerator : MonoBehaviour
 
         if (!EnsureTerrain())
         {
-            return;
+            return false;
         }
 
         EnsureGeneratedObjectsRoot();
@@ -265,6 +272,7 @@ public class TerrainGenerator : MonoBehaviour
             "TerrainGenerator: Generated terrain with seed " + seed + ". Placed " +
             poiPlaced + " POI(s) and " + treesPlaced + " tree(s).",
             this);
+        return true;
     }
 
     private void GenerateTerrainTextures(System.Random rng, float[,] heights)

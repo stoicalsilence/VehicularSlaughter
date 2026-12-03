@@ -1,0 +1,55 @@
+Setting up a run start
+
+Open Assets/Scenes/testsce.unity and select TerrainGenerator under the game manager.
+Its Run Start Spawn component references the scene's ###Q3PlayerSmall### and PlayerCarFRV.
+Leave both actors active in the hierarchy. Their editor positions are just editing
+positions. At play start the generator finishes the terrain, trees and POIs, then
+moves the same two instances before HordeManager starts the run.
+
+Tuning the opening view
+
+• Player Distance sets the metres from the wheel centre to the player on the
+  left side of the car. The component enforces a
+  minimum gap from the tyres. The default distance is 4 m.
+• Opening View Angle turns the player toward the scenery. At 32 degrees the
+  car sits to the right of centre. Set it to zero to face the car directly.
+• Clearance Radius sets the space to keep free around the wheel centre. It
+  covers both actors and the view between them. Increase it for wider bodywork
+  or large scenery with an offset pivot. Solid colliders and generated tree/POI
+  origins block a site. Triggers such as pickup sensors are ignored.
+• Max Slope applies to the car centre, the player and all four tyre contacts.
+  Attempts limits how many sites the component tries. If none qualify, the
+  Console names the seed and settings to check.
+• Terrain Generator's Randomize Seed On Start gives each run a new layout.
+  Turn it off and enter a Seed to reproduce a start with the same scene and
+  placement settings. Generate Now rebuilds scenery during play. Start a new
+  run to place the pair again.
+
+Adding gameplay objects
+
+1. On a new map, add Run Start Spawn to the active TerrainGenerator and drag
+   the scene player and car into its two fields. Use Generate On Start for a
+   procedural map. For a prebuilt map, turn that off and assign the Terrain.
+   The Terrain and TerrainCollider must use the same TerrainData.
+2. Keep the CharacterController, Q3PlayerController and PlayerVehicleInteractor
+   on the player root. Set both controllers' first-person camera fields to the
+   same active child camera. Parent carried objects and camera effects under the
+   player or their existing equipment mount.
+3. Keep the Rigidbody, CarController and VehicleSeat on the car root. Assign
+   the four WheelColliders on CarController and the car, seat, exit point and
+   vehicle camera on VehicleSeat. Mount new vehicle equipment under this root.
+   Grounding uses the wheel geometry, so moving a wheel or changing its radius
+   also changes the start pose.
+4. Drag these same scene instances into new HUD, enemy, inventory or other
+   scripts that need them. Awake/OnEnable can cache references and subscribe
+   to events. Read the opening world positions in an ordinary Start or later.
+   TerrainGenerator places the actors at execution order -150. HordeManager
+   begins its run at -100. A script that creates solid scenery must finish
+   before placement for that scenery to participate in the clearance check.
+
+Checking the result
+
+Enter Play Mode on foot. The car should be visible beside you and stay parked as
+the wheels settle. Use E beside the car to enter, V to toggle the parking brake,
+or accelerate to release it. Exit and check the first-person view and HUD.
+Repeat with a fixed seed to compare placement after changing the scene.

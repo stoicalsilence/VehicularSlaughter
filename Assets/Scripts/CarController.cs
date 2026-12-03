@@ -420,6 +420,13 @@ public class CarController : MonoBehaviour
         }
     }
 
+    // RunStartSpawn calls this once, before driving input or the first physics step.
+    internal void ParkForRunStart()
+    {
+        parkingBrakeEngaged = true;
+        ApplyParkingBrake();
+    }
+
     private void UnlockParkingPosition()
     {
         if (!parkingPositionLocked || carRigidbody == null) return;
@@ -571,12 +578,12 @@ public class CarController : MonoBehaviour
             initialCarEngineSoundPitch = carEngineSound.pitch;
         }
 
-        // Keep exhaust off and brake lights off until their matching input is active.
+        // A car placed by RunStartSpawn already has its parking brake engaged.
         if (exhaustParticles != null)
         {
             exhaustParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
-        SetBrakeLights(false);
+        SetBrakeLights(parkingBrakeEngaged);
 
         // Optional standalone TMP display; the procedural HUD owns its own text.
         if (useUI && carSpeedText != null)
