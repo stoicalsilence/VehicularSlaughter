@@ -1,0 +1,308 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+// Snapshot per shell: no dependency on the firing structure remaining alive.
+internal struct MoonMortarShot
+{
+    public Vector3 Start, Landing;
+    public float Height, Flight, Warning, WarningOffset, WarningFill, Radius, VerticalReach;
+    public Color WarningColor;
+    public float PlayerDamage, VehicleDamage, HordeDamage, Knockback, StructureDamage, Edge;
+    public bool Parked, Structures, Falloff;
+    public LayerMask Layers;
+    public DestructibleEnemyStructure Owner;
+    public GameObject Shell, Launch, Impact;
+    public Material Marker;
+    public float ShellScale, LaunchScale, ImpactScale, LaunchLifetime, ImpactLifetime, Tail;
+    public bool Scorch;
+    public float ScorchRadius, ScorchLifetime, ScorchFade, ScorchOpacity;
+    public AudioClip LaunchAudio, IncomingAudio, ImpactAudio;
+    public float LaunchVolume, IncomingVolume, ImpactVolume, LaunchRange, IncomingRange, ImpactRange, IncomingLead;
+}
+
+/// <summary>One field per Moon runtime. No per-enemy updates, no shell rigidbodies or colliders.</summary>
+internal sealed class MoonMortarField
+{
+    private sealed class Flight
+    {
+        public MoonMortarShot Shot;
+        public GameObject Visual;
+        public GroundDisc Warning;
+        public AudioSource Whistle;
+        public bool WhistleStarted;
+        public float Age;
+    }
+    private sealed class Scorch
+    {
+        public GroundDisc Disc;
+        public float Age, Lifetime, Fade;
+        public Color Color;
+    }
+    private readonly HordeManager horde;
+    private readonly PlayerHealth player;
+    private readonly PlayerVehicleInteractor interactor;
+    private readonly TerrainGenerator generator;
+    private readonly Terrain terrain;
+    private readonly GameObject root;
+    private readonly int maxShells, maxScorches;
+    private readonly List<Flight> flights = new List<Flight>(16);
+    private readonly List<Scorch> scorches = new List<Scorch>(24);
+    private readonly Collider[] overlap = new Collider[128];
+    private readonly Dictionary<HordeEnemy, EnemyHit> enemies = new Dictionary<HordeEnemy, EnemyHit>(128);
+    private readonly Dictionary<DestructibleEnemyStructure, float> structures = new Dictionary<DestructibleEnemyStructure, float>();
+    private bool disposed;
+    private struct EnemyHit { public uint Generation; public float Fraction; }
+    public bool HasCapacity => !disposed && root != null && flights.Count < maxShells;
+    public MoonMortarField(HordeManager horde, PlayerHealth player, int maxShells, int maxScorches)
+    {
+        this.horde = horde; this.player = player; interactor = player.GetComponent<PlayerVehicleInteractor>();
+        generator = horde.TarotTerrain; terrain = generator.terrain;
+        this.maxShells = Mathf.Clamp(maxShells, 1, 128); this.maxScorches = Mathf.Clamp(maxScorches, 0, 128);
+        root = new GameObject("Moon Artillery (runtime)");
+    }
+    private bool Running => !disposed && horde != null && horde.IsRunning && player != null && player.CurrentHealth > 0f;
+    private float GroundHeight(Vector3 p) => terrain.SampleHeight(p) + terrain.transform.position.y;
+    public bool TryGround(Vector3 p, float padding, out Vector3 ground)
+    {
+        ground = p;
+        if (terrain == null || terrain.terrainData == null || generator == null) return false;
+        // Clamp scattered positions to the actual playable rectangle (including physical boundary inset).
+        Vector3 o = terrain.transform.position, size = terrain.terrainData.size;
+        float inset = generator.createBoundaryWalls ? Mathf.Clamp(generator.boundaryInset, 0f, Mathf.Min(size.x,size.z)*.25f) : 0f;
+        inset += Mathf.Max(0f, padding);
+        if (size.x <= inset * 2f || size.z <= inset * 2f) return false;
+        p.x = Mathf.Clamp(p.x, o.x + inset, o.x + size.x - inset);
+        p.z = Mathf.Clamp(p.z, o.z + inset, o.z + size.z - inset);
+        if (!generator.IsInsidePlayableArea(p, padding)) return false;
+        p.y = GroundHeight(p); ground = p; return true;
+    }
+    private Vector3 Position(MoonMortarShot s, float t)
+    {
+        // Authored parabola rather than gravity integration: always reaches the telegraphed landing point.
+        return Vector3.Lerp(s.Start, s.Landing, t) + Vector3.up * (4f * s.Height * t * (1f - t));
+    }
+    private Quaternion Rotation(MoonMortarShot s, float t)
+    {
+        Vector3 tangent = s.Landing - s.Start + Vector3.up * (4f * s.Height * (1f - 2f * t));
+        return tangent.sqrMagnitude > .0001f ? Quaternion.LookRotation(tangent) : Quaternion.identity;
+    }
+    public bool Launch(MoonMortarShot s)
+    {
+        if (!HasCapacity || !Running) return false;
+        var f = new Flight { Shot = s };
+        try
+        {
+            f.Visual = Object.Instantiate(s.Shell, s.Start, Rotation(s, 0f), root.transform);
+            f.Visual.transform.localScale *= Mathf.Max(.01f,s.ShellScale);
+            foreach (var col in f.Visual.GetComponentsInChildren<Collider>(true)) col.enabled = false;
+            foreach (var ps in f.Visual.GetComponentsInChildren<ParticleSystem>(true)) ps.Play(false);
+            if (s.IncomingAudio != null && s.IncomingLead > 0f)
+            {
+                f.Whistle = f.Visual.AddComponent<AudioSource>();
+                f.Whistle.clip = s.IncomingAudio; f.Whistle.playOnAwake = false; f.Whistle.loop = true;
+                f.Whistle.spatialBlend = 1f; f.Whistle.dopplerLevel = 0f; f.Whistle.rolloffMode = AudioRolloffMode.Linear;
+                f.Whistle.minDistance = 3f; f.Whistle.maxDistance = Mathf.Max(4f,s.IncomingRange); f.Whistle.volume = Mathf.Clamp01(s.IncomingVolume);
+                f.Visual.AddComponent<MoonMortarPauseAudio>().Bind(f.Whistle);
+            }
+            // Construct warning immediately, but only display it during the configured warning window.
+            f.Warning = new GroundDisc(root.transform, terrain, s.Landing, s.Radius, s.WarningOffset, s.Marker, "Mortar impact warning");
+            f.Warning.Update(0f, s.WarningColor, s.WarningFill, false);
+            f.Warning.SetVisible(s.Warning >= s.Flight - .001f);
+            flights.Add(f);
+            SpawnFX(s.Launch, s.Start, Rotation(s,0f), s.LaunchScale, s.LaunchLifetime);
+            Play(s.LaunchAudio, s.Start, s.LaunchVolume, s.LaunchRange);
+            return true;
+        }
+        catch { flights.Remove(f); RemoveFlight(f, false); throw; }
+    }
+    public void Tick(float dt)
+    {
+        if (!Running) return;
+        for (int i = scorches.Count - 1; i >= 0; --i)
+        {
+            var s = scorches[i]; s.Age += dt;
+            if (s.Age >= s.Lifetime) { s.Disc.Dispose(); scorches.RemoveAt(i); continue; }
+            float fade = s.Fade > 0f ? Mathf.Clamp01((s.Lifetime - s.Age) / s.Fade) : 1f;
+            Color c = s.Color; c.a *= fade; s.Disc.Update(0f,c,0f,true);
+        }
+        // Remove the flight before any damage callback can synchronously end this run.
+        for (int i = flights.Count - 1; i >= 0 && Running; --i)
+        {
+            var f = flights[i]; var s = f.Shot; f.Age += dt;
+            float t = Mathf.Clamp01(f.Age / s.Flight);
+            if (f.Visual != null) { f.Visual.transform.SetPositionAndRotation(Position(s,t),Rotation(s,t)); }
+            float remaining = s.Flight - f.Age;
+            if (remaining <= s.Warning)
+            {
+                f.Warning.SetVisible(true);
+                f.Warning.Update(Mathf.Clamp01(1f - remaining / s.Warning), s.WarningColor,s.WarningFill,false);
+            }
+            if (!f.WhistleStarted && remaining <= s.IncomingLead && f.Whistle != null)
+            { f.WhistleStarted = true; f.Whistle.Play(); }
+            if (t < 1f) continue;
+            flights.RemoveAt(i); RemoveFlight(f,true);
+            SpawnFX(s.Impact,s.Landing + Vector3.up*.08f,Quaternion.identity,s.ImpactScale,s.ImpactLifetime);
+            Play(s.ImpactAudio,s.Landing,s.ImpactVolume,s.ImpactRange);
+            AddScorch(s);
+            Damage(s);
+        }
+    }
+    private void RemoveFlight(Flight f, bool tail)
+    {
+        if (f.Warning != null) f.Warning.Dispose();
+        if (f.Whistle != null) f.Whistle.Stop();
+        if (f.Visual == null) return;
+        if (!tail || f.Shot.Tail <= 0f) { f.Visual.SetActive(false); Object.Destroy(f.Visual); return; }
+        // World-space smoke is allowed to dissipate; the shell mesh disappears instantly.
+        foreach (var r in f.Visual.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
+        foreach (var ps in f.Visual.GetComponentsInChildren<ParticleSystem>(true)) ps.Stop(false,ParticleSystemStopBehavior.StopEmitting);
+        foreach (var tr in f.Visual.GetComponentsInChildren<TrailRenderer>(true)) tr.emitting = false;
+        Object.Destroy(f.Visual, f.Shot.Tail);
+    }
+    private void SpawnFX(GameObject prefab, Vector3 pos, Quaternion rot, float scale, float lifetime)
+    {
+        if (prefab == null || root == null || scale <= 0f) return;
+        var go = Object.Instantiate(prefab,pos,rot,root.transform); go.transform.localScale *= scale;
+        foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true)) ps.Play(false);
+        Object.Destroy(go, Mathf.Max(.1f,lifetime));
+    }
+    private static void Play(AudioClip clip, Vector3 p, float volume, float range)
+    { if (clip != null && volume > 0f) AudioManager.Play3D(clip,p,Mathf.Clamp01(volume),1,1,Mathf.Max(2f,range)); }
+    private void AddScorch(MoonMortarShot shot)
+    {
+        if (!shot.Scorch || maxScorches == 0 || shot.ScorchOpacity <= 0f) return;
+        while (scorches.Count >= maxScorches) { scorches[0].Disc.Dispose(); scorches.RemoveAt(0); }
+        var sc = new Scorch
+        {
+            Disc = new GroundDisc(root.transform,terrain,shot.Landing,Mathf.Max(.1f,shot.ScorchRadius),Mathf.Max(.025f,shot.WarningOffset*.55f),shot.Marker,"Mortar scorch"),
+            Lifetime = Mathf.Max(.1f,shot.ScorchLifetime), Fade = Mathf.Max(0f,shot.ScorchFade), Color = new Color(.075f,.061f,.05f,Mathf.Clamp01(shot.ScorchOpacity))
+        };
+        sc.Disc.Update(0f,sc.Color,0f,true); scorches.Add(sc);
+    }
+    private static Vector3 Closest(Collider c, Vector3 p)
+    {
+        // Collider.ClosestPoint is unsupported on concave meshes and wheel colliders.
+        var mesh = c as MeshCollider;
+        if (c is BoxCollider || c is SphereCollider || c is CapsuleCollider || (mesh != null && mesh.convex)) return c.ClosestPoint(p);
+        return c.bounds.ClosestPoint(p);
+    }
+    private static float HitFraction(Collider c, MoonMortarShot s)
+    {
+        Vector3 d = Closest(c,s.Landing + Vector3.up*.2f) - s.Landing;
+        if (Mathf.Abs(d.y) > s.VerticalReach) return -1f;
+        d.y = 0f; float dist = d.magnitude;
+        if (dist > s.Radius) return -1f;
+        return s.Falloff ? Mathf.Lerp(1f,Mathf.Clamp01(s.Edge),dist/s.Radius) : 1f;
+    }
+    private void Damage(MoonMortarShot s)
+    {
+        if (!Running) return;
+        enemies.Clear(); structures.Clear();
+        CarController occupied = interactor != null && interactor.IsInVehicle ? interactor.currentCarController : null;
+        CarController persistent = horde.TarotVehicle;
+        float playerHit = -1f, carHit = -1f, parkedHit = -1f;
+        Vector3 half = new Vector3(s.Radius,s.VerticalReach,s.Radius);
+        int n = Physics.OverlapBoxNonAlloc(s.Landing,half,overlap,Quaternion.identity,s.Layers,QueryTriggerInteraction.Ignore);
+        Collider[] hits = overlap;
+        if (n == overlap.Length) { hits = Physics.OverlapBox(s.Landing,half,Quaternion.identity,s.Layers,QueryTriggerInteraction.Ignore); n = hits.Length; }
+        for (int i = 0; i < n; ++i)
+        {
+            Collider c = hits[i]; if (c == null || c is TerrainCollider || c is WheelCollider) continue;
+            var enemy = c.GetComponentInParent<HordeEnemy>();
+            if (enemy != null)
+            {
+                if (s.HordeDamage <= 0f || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
+                float f = HitFraction(c,s); if (f < 0f) continue;
+                if (!enemies.TryGetValue(enemy,out EnemyHit old) || f > old.Fraction) enemies[enemy] = new EnemyHit { Generation = enemy.SpawnGeneration, Fraction = f };
+                continue;
+            }
+            // The player is parented to the occupied car. Identify the car FIRST.
+            var car = c.GetComponentInParent<CarController>();
+            if (car != null)
+            {
+                if (car.IsVehicleWrecked) continue;
+                if (car == occupied) carHit = Mathf.Max(carHit,HitFraction(c,s));
+                else if (s.Parked && car == persistent) parkedHit = Mathf.Max(parkedHit,HitFraction(c,s));
+                continue;
+            }
+            if (occupied == null && c.GetComponentInParent<PlayerHealth>() == player)
+            { playerHit = Mathf.Max(playerHit,HitFraction(c,s)); continue; }
+            if (!s.Structures || s.StructureDamage <= 0f) continue;
+            var structure = c.GetComponentInParent<DestructibleEnemyStructure>();
+            if (structure == null || structure == s.Owner || !structure.IsTargetable) continue;
+            float fraction = HitFraction(c,s); if (fraction < 0f) continue;
+            if (!structures.TryGetValue(structure,out float prev) || fraction > prev) structures[structure] = fraction;
+        }
+        // Use the canonical environmental damage path: player cooldown, occupied-car routing and Tarot grace.
+        // Never damage driver and car in the same shell. An unoccupied car is a separate optional recipient.
+        if (occupied != null && carHit > 0f && s.VehicleDamage > 0f) player.TakeDamage(s.VehicleDamage * carHit);
+        else if (occupied == null && playerHit > 0f && s.PlayerDamage > 0f) player.TakeDamage(s.PlayerDamage * playerHit);
+        if (!Running) return;
+        if (parkedHit > 0f && s.VehicleDamage > 0f && persistent != null && !persistent.IsVehicleWrecked && persistent != occupied)
+            persistent.TakeVehicleDamage(s.VehicleDamage * parkedHit);
+        // Capture pool generations before damage: enemy kills may cause nested item explosions and pool reuse.
+        foreach (var pair in enemies)
+        {
+            if (!Running) return;
+            if (pair.Key != null && pair.Key.isActiveAndEnabled && !pair.Key.IsDead && pair.Key.SpawnGeneration == pair.Value.Generation && pair.Value.Fraction > 0f)
+                pair.Key.TakeDamage(s.HordeDamage * pair.Value.Fraction,s.Landing,Mathf.Max(0f,s.Knockback),0);
+        }
+        foreach (var pair in structures)
+        {
+            if (!Running) return;
+            if (pair.Key != null && pair.Key.IsTargetable && pair.Value > 0f) pair.Key.TakeDamage(s.StructureDamage * pair.Value,s.Landing,0f,0);
+        }
+    }
+    public void Dispose()
+    {
+        if (disposed) return; disposed = true;
+        foreach (var f in flights) RemoveFlight(f,false);
+        foreach (var s in scorches) s.Disc.Dispose();
+        flights.Clear(); scorches.Clear();
+        // Do not clear the hit dictionaries here: a synchronous death can call End inside their enumeration.
+        if (root != null) { root.SetActive(false); Object.Destroy(root); }
+    }
+
+    // Terrain-conforming circle with radial UVs and a shared shader. No colliders or per-frame mesh rebuilding.
+    private sealed class GroundDisc
+    {
+        private readonly GameObject go;
+        private readonly Mesh mesh;
+        private readonly MeshRenderer renderer;
+        private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,string name)
+        {
+            go = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer)); go.transform.SetParent(parent,false); go.transform.position = p;
+            renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
+            const int segments = 64, rings = 10;
+            var vertices = new Vector3[1+segments*rings]; var uv = new Vector2[vertices.Length];
+            var triangles = new int[segments*3 + (rings-1)*segments*6]; int k = 0;
+            Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
+            vertices[0] = Vector3.up * Mathf.Max(.01f,offset); uv[0] = Vector2.one*.5f;
+            for (int r = 1; r <= rings; r++) for (int j = 0; j < segments; j++)
+            {
+                float a = j*Mathf.PI*2f/segments, frac = (float)r/rings;
+                Vector2 v = new Vector2(Mathf.Cos(a),Mathf.Sin(a))*frac;
+                Vector3 world = p + new Vector3(v.x*radius,0f,v.y*radius);
+                world.x = Mathf.Clamp(world.x,origin.x,origin.x+size.x); world.z = Mathf.Clamp(world.z,origin.z,origin.z+size.z);
+                world.y = terrain.SampleHeight(world)+origin.y+Mathf.Max(.01f,offset);
+                int index = 1+(r-1)*segments+j; vertices[index] = world-p; uv[index] = (v+Vector2.one)*.5f;
+                int next = 1+(r-1)*segments+(j+1)%segments;
+                if (r == 1) { triangles[k++]=0; triangles[k++]=next; triangles[k++]=index; }
+                else { int inner=index-segments, innerNext=next-segments; triangles[k++]=inner; triangles[k++]=innerNext; triangles[k++]=index; triangles[k++]=index; triangles[k++]=innerNext; triangles[k++]=next; }
+            }
+            mesh = new Mesh { name = name+" mesh", vertices=vertices, uv=uv, triangles=triangles }; mesh.RecalculateBounds();
+            go.GetComponent<MeshFilter>().sharedMesh=mesh;
+        }
+        public void SetVisible(bool v) { if (renderer != null) renderer.enabled=v; }
+        public void Update(float progress, Color color, float fill,bool scorch)
+        {
+            if (renderer == null) return;
+            block.SetColor("_Tint",color); block.SetFloat("_Progress",progress); block.SetFloat("_Fill",fill); block.SetFloat("_Scorch",scorch?1f:0f);
+            renderer.SetPropertyBlock(block);
+        }
+        public void Dispose() { if (go != null) { go.SetActive(false); Object.Destroy(go); } if (mesh != null) Object.Destroy(mesh); }
+    }
+}
