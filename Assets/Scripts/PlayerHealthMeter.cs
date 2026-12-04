@@ -23,6 +23,8 @@ public sealed class PlayerHealthMeter : MonoBehaviour
     private int lastCurrent, lastMaximum;
     private float displayedFill;
     private readonly HUDHealingPopup healingPopup = new HUDHealingPopup();
+    private readonly HUDHealingPopup cauldronPopup = new HUDHealingPopup();
+    private PlayerInventory inventory;
     private static readonly Color HealingTint = new Color32(143, 255, 164, 255);
 
     private void OnEnable()
@@ -42,7 +44,11 @@ public sealed class PlayerHealthMeter : MonoBehaviour
         initialized = false;
     }
 
-    private void OnDestroy() => healingPopup.Dispose();
+    private void OnDestroy()
+    {
+        healingPopup.Dispose();
+        cauldronPopup.Dispose();
+    }
 
     private void Unbind()
     {
@@ -52,6 +58,9 @@ public sealed class PlayerHealthMeter : MonoBehaviour
             boundSource.HealthRestored -= OnHealthRestored;
         }
         boundSource = null;
+        if (inventory != null) inventory.CauldronHealthGranted -= OnCauldronHealthGranted;
+        inventory = null;
+        cauldronPopup.Hide();
         healingPopup.Hide();
     }
 
@@ -67,6 +76,8 @@ public sealed class PlayerHealthMeter : MonoBehaviour
         {
             boundSource.HealthChanged += OnHealthChanged;
             boundSource.HealthRestored += OnHealthRestored;
+            inventory = boundSource.GetComponent<PlayerInventory>();
+            if (inventory != null) inventory.CauldronHealthGranted += OnCauldronHealthGranted;
         }
     }
 
@@ -101,6 +112,17 @@ public sealed class PlayerHealthMeter : MonoBehaviour
             healthMeterImage != null ? healthMeterImage.rectTransform :
             healthText != null ? healthText.rectTransform : null;
         healingPopup.Show(anchor, healthText, HealingTint, restored);
+    }
+
+    private void OnCauldronHealthGranted(int gained)
+    {
+        // Gaining maximum health also heals immediately. Present this as one reward.
+        healingPopup.Hide();
+        Color tint = new Color32(205, 159, 255, 255);
+        if (healthBar != null) healthBar.PulseHealing(tint);
+        RectTransform anchor = healthBar != null ? healthBar.rectTransform :
+            healthMeterImage != null ? healthMeterImage.rectTransform : healthText?.rectTransform;
+        cauldronPopup.Show(anchor, healthText, tint, gained, maximum: true);
     }
 
     private void Sync(float current, float maximum, bool forceSnap, float dt)

@@ -31,10 +31,19 @@ public sealed class AmmoCounterMeter : MonoBehaviour
     private enum State { Ready, Low, Empty, Reloading, EMP, Offline, Unavailable }
     private bool hasSample;
     private int previousAmmo, previousCapacity;
+    private int previousOverclock;
     private State previousState;
     private RectTransform cachedTarget;
     private Vector3 restScale = Vector3.one;
     private float pulseRemaining, pulseStrength;
+    private EvilEyeAmmoBadge eyeBadge;
+
+    internal void PresentEvilEye(int bonusDamage, RectTransform ammoRoot)
+    {
+        if (eyeBadge == null && bonusDamage >= 0)
+            eyeBadge = EvilEyeAmmoBadge.Create(ammoRoot, currentAmmoText);
+        if (eyeBadge != null) eyeBadge.Present(bonusDamage);
+    }
 
     private void OnEnable()
     {
@@ -53,7 +62,7 @@ public sealed class AmmoCounterMeter : MonoBehaviour
     }
 
     public void Present(int current, int capacity, bool reloading, float reloadProgress,
-        bool empDisabled = false, bool offline = false, bool available = true)
+        bool empDisabled = false, bool offline = false, bool available = true, int overclockSeconds = 0)
     {
         current = Mathf.Max(0, current);
         capacity = Mathf.Max(0, capacity);
@@ -86,7 +95,7 @@ public sealed class AmmoCounterMeter : MonoBehaviour
 
         Color tint = state == State.Low || state == State.Reloading ? lowColor :
             state == State.Empty ? emptyColor : state == State.Ready ? normalColor : offlineColor;
-        if (stateChanged)
+        if (stateChanged || previousOverclock != overclockSeconds)
         {
             if (currentAmmoText != null) currentAmmoText.color = tint;
             if (capacityText != null) capacityText.color = capacityColor;
@@ -101,7 +110,10 @@ public sealed class AmmoCounterMeter : MonoBehaviour
                     case State.EMP: statusText.text = "EMP OFFLINE"; break;
                     case State.Offline: statusText.text = ""; break;
                     case State.Unavailable: statusText.text = "NO WEAPON"; break;
-                    default: statusText.text = string.Empty; break;
+                    default:
+                        statusText.text = overclockSeconds > 0 ? $"OVERCLOCK {overclockSeconds}s" : string.Empty;
+                        if (overclockSeconds > 0) statusText.color = lowColor;
+                        break;
                 }
             }
         }
@@ -112,6 +124,7 @@ public sealed class AmmoCounterMeter : MonoBehaviour
             pips.SetValue(shown, pipTint);
         }
         previousAmmo = current;
+        previousOverclock = overclockSeconds;
         previousCapacity = capacity;
         previousState = state;
         hasSample = true;

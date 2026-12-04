@@ -100199,6 +100199,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   carStats: {fileID: 1085912322}
+  jackMountMetal: {fileID: 2100000, guid: d5f5252d502ad1d44922292ab2526e09, type: 2}
+  jackPaint: {fileID: 2100000, guid: 669ccc7759fcbb84b9fe0da54ddbb270, type: 2}
+  jackPistonMetal: {fileID: 2100000, guid: cd5f2954bdc56ed4081184605278eb01, type: 2}
   audioSource: {fileID: 1085912323}
   GunVisual: {fileID: 1526545079}
   muzzlePoint: {fileID: 715911236}
@@ -116934,6 +116937,7 @@ MonoBehaviour:
   weaponAnimator: {fileID: 1673687495}
   muzzlePoint: {fileID: 131485855}
   muzzleFlash: {fileID: 1274487409}
+  openingShotSmoke: {fileID: 2100000, guid: 8ca495e99ded1df4e9a415f06a08db68, type: 2}
   critSound: {fileID: 8300000, guid: 4661cd1ffbedac048911c35f342f1f64, type: 3}
   overcritSound: {fileID: 8300000, guid: 8880d41838a50344ca76c2fdde1f9608, type: 3}
   overcritSound2: {fileID: 8300000, guid: 86173a143dd042b449a44aee636553d8, type: 3}
@@ -116956,7 +116960,7 @@ MonoBehaviour:
   weakpointSoundVolume: 0.85
   weakpointImpactParticles: {fileID: 6996086746259630078, guid: 4914e85f82c44ed4990feea99b622635, type: 3}
   hitmarker: {fileID: 1351475199}
-  thunderRoundRadius: 3
+  thunderRoundRadius: 4.5
   thunderRoundDamageFraction: 0.25
   arrowRicochetRange: 9
   arrowFirstJumpDamageFraction: 0.4
@@ -117306,7 +117310,8 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
   - displayName: Wind Bullets
-    description: Increases Car Turret's Bullet Knockback
+    description: Turret bullets gain knockback. A knocked enemy hitting a wall or
+      another enemy bursts for 20% of the hit's damage, plus 5% per extra stack.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 5
@@ -117494,22 +117499,9 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
-  - displayName: Evil Eye
-    description: Player Gun gains +5 Damage on hit. Reset this bonus on miss.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 15
-    previewPrefab: {fileID: 2076038035900577504, guid: 2b92df32a798f6b4fadb09013a861e06, type: 3}
-    statModifiers:
-    - target: 0
-      playerStat: 0
-      carStat: 0
-      flatPerStack: 3
-      percentPerStack: 0
-      stackingMode: 0
   - displayName: Support Beams
-    description: Car Turret has +20% Fire Rate and -20% Reload Duration while Parking
-      Brake is active
+    description: While Parking Brake is active, each stack grants the Car Turret
+      +20% Fire Rate, -20% Reload Duration, and +15% Detection Range.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 4
@@ -117732,6 +117724,20 @@ MonoBehaviour:
     maxStacks: 1
     previewPrefab: {fileID: 4612445770274900489, guid: 377adeab92823fb49b3a12b8dbf9191c, type: 3}
     statModifiers: []
+  - displayName: Evil Eye
+    description: 'Player Gun: Each kill via weakpoint permanently grants +1 Damage
+      per stack.'
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 2076038035900577504, guid: 2b92df32a798f6b4fadb09013a861e06, type: 3}
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 3
+      percentPerStack: 0
+      stackingMode: 0
   commonWeight: 55
   rareWeight: 25
   epicWeight: 15
@@ -125380,7 +125386,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104870
+  m_Name: pb_Mesh184642
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2

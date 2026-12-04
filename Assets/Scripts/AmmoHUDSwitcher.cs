@@ -70,12 +70,15 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
             else
                 meter.Present(turret.CurrentAmmo, turret.MagazineSize, turret.IsReloading,
                     turret.ReloadProgress, turret.IsEmpDisabled || car.IsEmpDisabled,
-                    !turret.isActiveAndEnabled || car.IsVehicleWrecked);
+                    !turret.isActiveAndEnabled || car.IsVehicleWrecked, overclockSeconds: Mathf.CeilToInt(turret.MarkedMomentumRemaining));
         }
         else if (playerGun == null || !playerGun.AmmoInitialized)
             meter.Present(0, 0, false, 0f, available: false);
         else
+        {
+            playerMeter.PresentEvilEye(playerGun.EvilEyeBonusDamage, (RectTransform)playerAmmoRoot.transform);
             meter.Present(playerGun.CurrentAmmo, playerGun.MagazineSize, playerGun.IsReloading,
                 playerGun.ReloadProgress, offline: !playerGun.isActiveAndEnabled);
+        }
     }
 }

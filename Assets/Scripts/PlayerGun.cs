@@ -34,6 +34,7 @@ public sealed class PlayerGun : MonoBehaviour
     [SerializeField] private Transform muzzlePoint;
 
     [SerializeField] private GameObject muzzleFlash;
+    [SerializeField] private Material openingShotSmoke;
 
     [Header("Audio")]
     [SerializeField] private AudioClip critSound;
@@ -44,7 +45,9 @@ public sealed class PlayerGun : MonoBehaviour
 
     private CarController carController;
 
-    private int evilEyeHitStacks;
+    private int evilEyeBonusDamage;
+    private int evilEyeWeakpointKillsThisShot;
+    internal int EvilEyeBonusDamage => playerInventory != null && playerInventory.HasItemByName("Evil Eye") ? evilEyeBonusDamage : -1;
     public float damagePerPellet => playerStats.gunDamagePerPellet;
 
     public int pelletsPerShot => playerStats.gunPelletsPerShot;
@@ -112,7 +115,7 @@ public sealed class PlayerGun : MonoBehaviour
     }
 
     [Header("Thunder Round")]
-    [SerializeField, Min(0.1f)] private float thunderRoundRadius = 3f;
+    [SerializeField, Min(0.1f)] private float thunderRoundRadius = 4.5f;
     [SerializeField, Range(0f, 1f)] private float thunderRoundDamageFraction = .25f;
 
     [Header("Arrow Ricochet")]
@@ -279,7 +282,9 @@ public sealed class PlayerGun : MonoBehaviour
         AmmoInitialized = true;
 
         if (muzzleFlash != null)
+        {
             muzzleFlash.SetActive(false);
+        }
 
         if (playerCamera == null)
             Debug.LogError("PlayerGun: Assign the player's first-person camera.", this);
@@ -322,6 +327,11 @@ public sealed class PlayerGun : MonoBehaviour
 
             return;
         }
+
+        if (hitmarker != null)
+            hitmarker.SetAngerActive(playerHealth != null &&
+                playerHealth.CurrentHealth > 0f && playerHealth.CurrentHealth <= playerHealth.MaxHealth * .5f &&
+                playerInventory != null && playerInventory.HasItemByName("Angerjuice Injection"));
 
         if (Input.GetKeyDown(reloadKey))
             BeginReload();
@@ -610,18 +620,13 @@ public sealed class PlayerGun : MonoBehaviour
 
         PlayFireAnimation();
 
-        bool hasEvilEye = playerInventory != null &&
-                          playerInventory.HasItemByName("Evil Eye");
-
-        // Do not carry an old bonus into a newly equipped Evil Eye.
-        if (!hasEvilEye)
-            evilEyeHitStacks = 0;
-
         bool hitAnyDamageable = false;
+        evilEyeWeakpointKillsThisShot = 0;
         bool openingShot = currentAmmo == Mathf.Max(1, magazineSize);
         int arrowStacks = playerInventory != null ? Mathf.Min(10, playerInventory.GetStacksByName("Arrow")) : 0;
         int luckyBulletStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Lucky Bullet") : 0;
         int thunderRoundStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Thunder Round") : 0;
+        int ramRodStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Ram Rod") : 0;
         var shotTargets = new HashSet<Component>();
         var thunderImpacts = new List<ThunderImpact>();
         RicochetImpact ricochetSeed = default;
@@ -631,7 +636,7 @@ public sealed class PlayerGun : MonoBehaviour
 
         for (int i = 0; i < Mathf.Max(1, pelletsPerShot); i++)
         {
-            if (FirePellet(shotOrigin, luckyBulletStacks, thunderRoundStacks,
+            if (FirePellet(shotOrigin, luckyBulletStacks, thunderRoundStacks, ramRodStacks,
                 shotTargets, thunderImpacts, ref ricochetSeed))
                 hitAnyDamageable = true;
         }
@@ -655,9 +660,10 @@ public sealed class PlayerGun : MonoBehaviour
         if (confirmedHitThisShot && hitmarker != null)
             hitmarker.Pulse(weakpointHitThisShot);
 
-        // Reset once per trigger pull, not once per pellet.
-        if (!hitAnyDamageable)
-            evilEyeHitStacks = 0;
+        // Award the kills after all pellets resolve, so a kill never boosts
+        // another pellet from the same trigger pull.
+        if (evilEyeWeakpointKillsThisShot > 0 && playerInventory != null)
+            evilEyeBonusDamage += evilEyeWeakpointKillsThisShot * playerInventory.GetStacksByName("Evil Eye");
 
         currentAmmo = Mathf.Max(0, currentAmmo - 1);
         nextShotTime = Time.time + 1f / Mathf.Max(0.01f, fireRate);
@@ -675,7 +681,7 @@ public sealed class PlayerGun : MonoBehaviour
     }
 
     int totalShotsFired;
-    private bool FirePellet(Vector3 shotOrigin, int luckyBulletStacks, int thunderRoundStacks,
+    private bool FirePellet(Vector3 shotOrigin, int luckyBulletStacks, int thunderRoundStacks, int ramRodStacks,
         HashSet<Component> shotTargets, List<ThunderImpact> thunderImpacts, ref RicochetImpact ricochetSeed)
     {
         Vector3 cameraDirection = ApplyAccuracySpread(
@@ -739,6 +745,7 @@ public sealed class PlayerGun : MonoBehaviour
 
         // Collect all hits along the complete trajectory.
         float shotTravelDistance = Mathf.Max(originalTravelDistance, muzzleRayDistance) + 0.02f;
+        Vector3 trailEnd = shotOrigin + muzzleDirection * shotTravelDistance;
         RaycastHit[] hits = Physics.RaycastAll(
             shotOrigin,
             muzzleDirection,
@@ -763,10 +770,6 @@ public sealed class PlayerGun : MonoBehaviour
 
         bool hasEvilEye = playerInventory != null &&
                           playerInventory.HasItemByName("Evil Eye");
-
-        int evilEyeItemStacks = hasEvilEye
-            ? playerInventory.GetStacksByName("Evil Eye")
-            : 0;
 
         totalShotsFired++;
 
@@ -815,14 +818,9 @@ public sealed class PlayerGun : MonoBehaviour
                 damagePerPellet,
                 criticalHits);
 
-            // Apply the Evil Eye bonus using the current hit streak.
+            // Weakpoint kills from earlier shots permanently improve this run's gun.
             if (hasEvilEye)
-            {
-                float evilEyeExtraDamage =
-                    5f * evilEyeItemStacks * evilEyeHitStacks;
-
-                finalDamage += evilEyeExtraDamage;
-            }
+                finalDamage += evilEyeBonusDamage;
 
             if (playerHealth != null &&
                 playerInventory != null &&
@@ -838,13 +836,8 @@ public sealed class PlayerGun : MonoBehaviour
 
             finalDamage += GetBonusSodaDamage();
 
-            if (playerInventory.HasItemByName("Ram Rod") && currentAmmo == Mathf.Max(1, magazineSize))
-            {
-                int ramRodStacks = playerInventory.GetStacksByName("Ram Rod");
-
-                if (ramRodStacks > 0)
-                    finalDamage *= 1f + ramRodStacks;
-            }
+            if (ramRodStacks > 0)
+                finalDamage *= 1f + ramRodStacks;
 
             // Resolve the first actual muzzle impact on each target. Virtual
             // weakpoints can be inside the hit collider, without extra physics.
@@ -889,7 +882,11 @@ public sealed class PlayerGun : MonoBehaviour
             bool hitDamageable = ApplyDamage(
                 hit,
                 finalDamage,
-                criticalHits);
+                criticalHits,
+                out bool killedTarget);
+
+            if (hasEvilEye && weakpointHit && killedTarget)
+                evilEyeWeakpointKillsThisShot++;
 
             if (hitDamageable && feedbackEligible)
             {
@@ -914,20 +911,24 @@ public sealed class PlayerGun : MonoBehaviour
 
             // Non-damageable objects block bullets but do not consume enemy pierces.
             if (!hitDamageable)
+            {
+                trailEnd = hit.point;
                 break;
+            }
 
             hitAnyDamageable = true;
             enemiesHit++;
 
-            // Increase Evil Eye's hit streak after applying this hit's damage.
-            if (hasEvilEye)
-                evilEyeHitStacks++;
-
             // Initial enemy hit + additional pierces.
             if (enemiesHit > piercesRemaining)
+            {
+                trailEnd = hit.point;
                 break;
+            }
         }
 
+        if (ramRodStacks > 0 || luckyBulletStacks > 0 || (thunderRoundStacks > 0 && hitAnyDamageable))
+            OpeningShotTrail.Play(muzzlePoint != null ? muzzlePoint.position : shotOrigin, trailEnd, openingShotSmoke);
         return hitAnyDamageable;
     }
 
@@ -1035,8 +1036,10 @@ public sealed class PlayerGun : MonoBehaviour
     private bool ApplyDamage(
     RaycastHit hit,
     float finalDamage,
-    int criticalHits)
+    int criticalHits,
+    out bool killedTarget)
     {
+        killedTarget = false;
         ITurretDamageable damageable =
             hit.collider.GetComponentInParent<ITurretDamageable>();
 
@@ -1054,7 +1057,8 @@ public sealed class PlayerGun : MonoBehaviour
                 criticalHits);
 
             // Only reward a kill caused by this PlayerGun.
-            if (wasAlive && ((enemy != null && enemy.IsDead) || (structure != null && structure.IsDead)))
+            killedTarget = wasAlive && ((enemy != null && enemy.IsDead) || (structure != null && structure.IsDead));
+            if (killedTarget)
             {
                 ApplyScrapHealing();
             }

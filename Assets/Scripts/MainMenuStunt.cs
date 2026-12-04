@@ -36,6 +36,7 @@ internal sealed class MainMenuStunt
     private TerrainCollider surface;
     private float lipY, jumpLift, endFov, engineLevel;
     internal float Duration => driveSeconds + jumpSeconds;
+    internal float LaunchTime => driveSeconds;
 
     internal void Prepare()
     {

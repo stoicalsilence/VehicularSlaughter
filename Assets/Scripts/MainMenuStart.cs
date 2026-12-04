@@ -14,6 +14,8 @@ public sealed class MainMenuStart : MonoBehaviour
     [SerializeField] private TMP_FontAsset bodyFont;
     [SerializeField] private AudioSource music;
     [SerializeField] private AudioClip buttonClick;
+    [SerializeField] private AudioClip introCameraFlash;
+    [SerializeField] private AudioClip introDirtTakeoff;
 
     private enum Phase { Quiet, Drive, Reveal, Title, Options, Leaving }
     private Phase phase;
@@ -92,7 +94,6 @@ public sealed class MainMenuStart : MonoBehaviour
         Block(rail, "Brass inlay", 43, 277, 49, 3, Gold);
         start = home.Key(rail, "Start run", 42, 309, 282, 56, StartRun, Brass, Gold);
         settings = home.Key(rail, "Options", 42, 376, 282, 49, OpenOptions, Ink, Edge);
-        home.Key(rail, "Replay intro", 42, 435, 282, 49, BeginIntro, Ink, Edge);
         home.Key(rail, "Quit to Desktop", 42, 510, 282, 45, PauseMenu.QuitApplication, Ink, Edge);
     }
 
@@ -111,6 +112,7 @@ public sealed class MainMenuStart : MonoBehaviour
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
+        float previousElapsed = elapsed;
         elapsed += dt;
         switch (phase)
         {
@@ -126,11 +128,17 @@ public sealed class MainMenuStart : MonoBehaviour
                 {
                     if (elapsed < 1f) break;
                     elapsed -= 1f;
+                    previousElapsed = 0f;
                     phase = Phase.Drive;
                     stunt.StartEngine();
                 }
                 if (elapsed >= stunt.Duration) Reveal(false, true);
-                else stunt.Pose(elapsed);
+                else
+                {
+                    if (previousElapsed < stunt.LaunchTime && elapsed >= stunt.LaunchTime && introDirtTakeoff != null)
+                        AudioManager.Play2D(introDirtTakeoff, 0.5f);
+                    stunt.Pose(elapsed);
+                }
                 break;
             case Phase.Reveal:
                 float t = Mathf.Clamp01(elapsed / .35f);
@@ -165,6 +173,7 @@ public sealed class MainMenuStart : MonoBehaviour
         face.interactable = face.blocksRaycasts = false;
         face.alpha = 0f;
         flash.color = withFlash ? new Color(1f, .93f, .78f, .76f) : Color.clear;
+        if (withFlash && introCameraFlash != null) AudioManager.Play2D(introCameraFlash);
         ApplyMusicVolume();
         music.Play();
         if (!withFlash)

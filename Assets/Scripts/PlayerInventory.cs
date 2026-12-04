@@ -259,6 +259,9 @@ public sealed class PlayerInventory : MonoBehaviour
     private List<ItemDefinition> itemPool =
         new List<ItemDefinition>();
 
+    /// <summary>The live definitions used by the item roll and collection paths.</summary>
+    public IReadOnlyList<ItemDefinition> ItemPool => itemPool;
+
     [Header("Rarity Drop Weights")]
     [Tooltip("These are relative weights, not individual item weights.")]
     [Min(0f)] [SerializeField] private float commonWeight = 60f;
@@ -320,6 +323,7 @@ public sealed class PlayerInventory : MonoBehaviour
     private int banishesRemaining;
 
     public event Action InventoryChanged;
+    public event Action<int> CauldronHealthGranted;
 
     // Future interaction hooks.
     public event Action<GameObject, float, int> OnItemHit;
@@ -1782,6 +1786,7 @@ public sealed class PlayerInventory : MonoBehaviour
             currentMaxHealth + healthToAdd);
 
         cauldronBonusHealthGranted = totalEarnedHealth;
+        CauldronHealthGranted?.Invoke(healthToAdd);
     }
 
 

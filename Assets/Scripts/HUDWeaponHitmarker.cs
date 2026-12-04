@@ -30,6 +30,14 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
 
     private bool activePulse, weakpoint;
     private float elapsed;
+    private bool angerActive;
+
+    public void SetAngerActive(bool anger)
+    {
+        if (anger == angerActive) return;
+        angerActive = anger;
+        SetVerticesDirty();
+    }
 
     protected override void OnEnable()
     {
@@ -58,17 +66,19 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
 
     public void Clear()
     {
-        if (!activePulse) return;
+        if (!activePulse && !angerActive) return;
         activePulse = false;
+        angerActive = false;
         SetVerticesDirty();
     }
 
     private void Update()
     {
+        if (angerActive) SetVerticesDirty();
         if (!activePulse) return;
         if (Time.timeScale <= 0f) { Clear(); return; }
         elapsed += Time.unscaledDeltaTime;
-        if (elapsed >= Duration) Clear();
+        if (elapsed >= Duration) { activePulse = false; SetVerticesDirty(); }
         else SetVerticesDirty();
     }
 
@@ -77,6 +87,7 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
+        DrawItemCues(vh, rectTransform.rect.center);
         if (!activePulse) return;
         float t = Mathf.Clamp01(elapsed / Duration);
         float fade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.25f, 1f, t));
@@ -102,6 +113,20 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
                 Vector2 d = c + dir * (3f * punch);
                 Stroke(vh, c, d, thickness * .65f, ink, edge);
             }
+        }
+    }
+
+    private void DrawItemCues(VertexHelper vh, Vector2 center)
+    {
+        if (!angerActive) return;
+        float beat = Mathf.Pow(.5f + .5f * Mathf.Cos(Time.time * 8f), 5f);
+        Color coral = Color.Lerp(new Color32(237, 93, 82, 255), new Color32(255, 172, 115, 255), beat);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 tip = center + Vector2.right * side * (21f - 2f * beat);
+            Vector2 tail = tip + Vector2.right * side * 4f;
+            Stroke(vh, tail + Vector2.up * 4f, tip, 2f, coral, outlineColor);
+            Stroke(vh, tip, tail + Vector2.down * 4f, 2f, coral, outlineColor);
         }
     }
 

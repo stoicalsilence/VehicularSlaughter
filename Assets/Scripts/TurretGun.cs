@@ -17,6 +17,11 @@ public class TurretGun : MonoBehaviour
     private PlayerStats playerStats;
     private PlayerInventory playerInventory;
     private CarController owningCar;
+    private SupportBeamsVisual supportBeamsVisual;
+    [Header("Support jack materials")]
+    [SerializeField] private Material jackMountMetal;
+    [SerializeField] private Material jackPaint;
+    [SerializeField] private Material jackPistonMetal;
     private VehicleSeat driverSeat;
     public AudioSource audioSource;
 
@@ -56,6 +61,7 @@ public class TurretGun : MonoBehaviour
     [SerializeField, Range(0f, 0.9f)] private float specialOverclockReloadReduction = 0.40f;
 
     private float specialOverclockExpiresAt = -1f;
+    private Light overclockGlow;
 
     // Keep these public property names so other game scripts/UI stay compatible.
     public bool MarkedMomentumOverclocked => Time.time < specialOverclockExpiresAt;
@@ -73,6 +79,7 @@ public class TurretGun : MonoBehaviour
         (MarkedMomentumActive ? 1f - specialOverclockReloadReduction : 1f);
 
     [SerializeField] private float detectionRange => carStats.turretDetectionRange;
+    private float EffectiveDetectionRange => detectionRange * (1f + .15f * SupportBeamsStacks);
 
     [SerializeField] private float maxShotDistance => carStats.turretMaxShotDistance;
 
@@ -295,6 +302,8 @@ public class TurretGun : MonoBehaviour
 
     private void Update()
     {
+        UpdateSupportBeamsVisual();
+        UpdateOverclockGlow();
         if (Time.timeScale <= 0f || empDisabled)
             return;
 
@@ -367,7 +376,27 @@ public class TurretGun : MonoBehaviour
 
     private void OnDisable()
     {
+        if (supportBeamsVisual != null) supportBeamsVisual.Stow();
         StopWeaponActivity();
+    }
+
+    private void UpdateSupportBeamsVisual()
+    {
+        int stacks = SupportBeamsStacks;
+        bool active = stacks > 0 && !empDisabled && owningCar != null;
+        if (!active)
+        {
+            if (supportBeamsVisual != null) supportBeamsVisual.Deploy(false);
+            return;
+        }
+        if (supportBeamsVisual == null)
+        {
+            supportBeamsVisual = owningCar.GetComponent<SupportBeamsVisual>();
+            if (supportBeamsVisual == null)
+                supportBeamsVisual = owningCar.gameObject.AddComponent<SupportBeamsVisual>();
+            supportBeamsVisual.Initialize(owningCar, jackMountMetal, jackPaint, jackPistonMetal);
+        }
+        supportBeamsVisual.Deploy(true);
     }
 
     private void StopWeaponActivity()
@@ -381,6 +410,7 @@ public class TurretGun : MonoBehaviour
         isReloading = false;
         hasAimTweenRotation = false;
         specialOverclockExpiresAt = -1f;
+        if (overclockGlow != null) overclockGlow.enabled = false;
         DisregardMarkedTarget();
         nextTargetScanTime = 0f;
         nextAimTweenTime = 0f;
@@ -593,7 +623,7 @@ public class TurretGun : MonoBehaviour
     private void UpdateTarget()
     {
         Vector3 origin = transform.position;
-        float normalRange = Mathf.Max(0f, detectionRange);
+        float normalRange = Mathf.Max(0f, EffectiveDetectionRange);
         float normalRangeSqr = normalRange * normalRange;
 
         // ReferenceEquals distinguishes a destroyed Unity object from an
@@ -649,7 +679,7 @@ public class TurretGun : MonoBehaviour
 
     private Transform FindClosestTarget()
     {
-        float normalRange = Mathf.Max(0f, detectionRange);
+        float normalRange = Mathf.Max(0f, EffectiveDetectionRange);
         float normalRangeSqr = normalRange * normalRange;
         int count = Physics.OverlapSphereNonAlloc(
             transform.position,
@@ -987,6 +1017,18 @@ public class TurretGun : MonoBehaviour
                 knockbackForce,
                 criticalHits);
 
+            HordeEnemy enemy = damageable as HordeEnemy;
+            int windStacks = playerInventory != null ? playerInventory.GetStacksByName("Wind Bullets") : 0;
+            if (enemy != null && !enemy.IsDead && windStacks > 0)
+            {
+                WindBulletImpact effect = enemy.GetComponent<WindBulletImpact>();
+                if (effect == null) effect = enemy.gameObject.AddComponent<WindBulletImpact>();
+                Material material = metalSparkParticles != null
+                    ? metalSparkParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
+                    : null;
+                effect.Arm(windStacks, finalDamage, material);
+            }
+
             return;
         }
 
@@ -1001,6 +1043,24 @@ public class TurretGun : MonoBehaviour
     // --------------------------------------------------
     // BULLET TRACER
     // --------------------------------------------------
+
+    private void UpdateOverclockGlow()
+    {
+        bool active = MarkedMomentumActive && !empDisabled && GunVisual != null && muzzlePoint != null;
+        if (active && overclockGlow == null)
+        {
+            overclockGlow = new GameObject("Overclock barrel glow").AddComponent<Light>();
+            overclockGlow.transform.SetParent(GunVisual, false);
+            overclockGlow.transform.position = Vector3.Lerp(GunVisual.position, muzzlePoint.position, .65f) + Vector3.up * .15f;
+            overclockGlow.color = new Color32(255, 124, 48, 255);
+            overclockGlow.range = 2.4f;
+            overclockGlow.shadows = LightShadows.None;
+        }
+        if (overclockGlow == null) return;
+        overclockGlow.enabled = active;
+        if (active)
+            overclockGlow.intensity = (2.1f + .5f * Mathf.Cos(Time.time * 12f)) * Mathf.Clamp01(MarkedMomentumRemaining * 3f);
+    }
 
     private void ShowTracer(Vector3 start, Vector3 end)
     {
@@ -1180,11 +1240,11 @@ public class TurretGun : MonoBehaviour
             return;
 
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
+        Gizmos.DrawWireSphere(transform.position, EffectiveDetectionRange);
 
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position,
-            detectionRange * EffectiveMarkedTargetRangeMultiplier);
+            EffectiveDetectionRange * EffectiveMarkedTargetRangeMultiplier);
     }
 
     private int RollCriticalHits(float additionalChance = 0f)

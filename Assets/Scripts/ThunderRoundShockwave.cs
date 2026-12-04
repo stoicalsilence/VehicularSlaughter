@@ -23,7 +23,7 @@ internal static class ThunderRoundShockwave
                 position = direction * .12f + normal * .035f,
                 velocity = direction * (radius / .3f),
                 startLifetime = .3f,
-                startSize = Random.Range(.14f, .26f),
+                startSize = Random.Range(.28f, .52f),
                 startColor = i % 4 == 0 ? new Color(1f, 1f, 1f, .95f) : new Color(.25f, .8f, 1f, .9f)
             };
             ring.Emit(particle, 1);
@@ -39,7 +39,7 @@ internal static class ThunderRoundShockwave
                 position = normal * .06f,
                 velocity = direction * Random.Range(radius * 1.5f, radius * 3.5f) + normal * Random.Range(.5f, 3f),
                 startLifetime = Random.Range(.16f, .42f),
-                startSize = Random.Range(.06f, .13f),
+                startSize = Random.Range(.12f, .26f),
                 startColor = i % 3 == 0 ? Color.white : new Color(.35f, .85f, 1f, 1f)
             };
             sparks.Emit(particle, 1);
@@ -60,7 +60,7 @@ internal static class ThunderRoundShockwave
         main.duration = lifetime;
         main.startLifetime = lifetime;
         main.startSpeed = 0f;
-        main.startSize = .2f;
+        main.startSize = .4f;
         main.maxParticles = 96;
         var emission = particles.emission;
         emission.enabled = false;

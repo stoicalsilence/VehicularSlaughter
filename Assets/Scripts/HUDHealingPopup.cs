@@ -11,7 +11,7 @@ internal sealed class HUDHealingPopup
     private Sequence animation;
     private float total;
 
-    public void Show(RectTransform bar, TextMeshProUGUI style, Color tint, float restored)
+    public void Show(RectTransform bar, TextMeshProUGUI style, Color tint, float restored, bool maximum = false)
     {
         if (bar == null)
             return;
@@ -35,7 +35,7 @@ internal sealed class HUDHealingPopup
         {
             Hide();
             rect.SetParent(bar, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.58f, 0.5f);
+            rect.anchorMin = rect.anchorMax = maximum ? new Vector2(.28f, 1f) : new Vector2(.58f, .5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(112f, 34f);
             Canvas hud = bar.GetComponentInParent<Canvas>();
@@ -54,7 +54,7 @@ internal sealed class HUDHealingPopup
 
         bool combine = animation != null && animation.Elapsed() < 0.3f;
         total = combine ? total + restored : restored;
-        label.text = "+" + Mathf.Max(1, Mathf.RoundToInt(total));
+        label.text = "+" + Mathf.Max(1, Mathf.RoundToInt(total)) + (maximum ? " MAX" : "");
         if (combine)
             return;
 
@@ -62,14 +62,15 @@ internal sealed class HUDHealingPopup
         label.color = Color.white;
         label.gameObject.SetActive(true);
         animation?.Kill();
-        rect.anchoredPosition = Start;
+        Vector2 clearance = maximum ? Vector2.up * 48f : Vector2.zero;
+        rect.anchoredPosition = Start + clearance;
         rect.localScale = Vector3.one * 0.72f;
         group.alpha = 1f;
 
         animation = DOTween.Sequence().SetUpdate(true);
         animation.Insert(0f, rect.DOScale(1.12f, 0.18f).SetEase(Ease.OutBack));
         animation.Insert(0.18f, rect.DOScale(1f, 0.12f));
-        animation.Insert(0f, rect.DOAnchorPos(End, 0.8f).SetEase(Ease.OutQuad));
+        animation.Insert(0f, rect.DOAnchorPos(End + clearance, 0.8f).SetEase(Ease.OutQuad));
         animation.Insert(0f, label.DOColor(tint, 0.18f));
         animation.Insert(0.38f, group.DOFade(0f, 0.42f).SetEase(Ease.InQuad));
         animation.OnComplete(() =>
