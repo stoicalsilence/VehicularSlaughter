@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: THE MOON
   numeral: XVIII
   consequenceType: 
-  description: Mortar Emplacements begin appearing, firing bombs from afar.
+  description: Mortar Emplacements begin appearing, bombarding you from afar.
   drawWeight: 1
   enabledForDraw: 1
   previewPrefab: {fileID: 2086239399367325866, guid: 8ffc38e97d156124eab60fd402f509e3, type: 3}

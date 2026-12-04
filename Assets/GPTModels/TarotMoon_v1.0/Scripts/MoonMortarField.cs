@@ -123,6 +123,7 @@ internal sealed class MoonMortarField
         {
             var s = scorches[i]; s.Age += dt;
             if (s.Age >= s.Lifetime) { s.Disc.Dispose(); scorches.RemoveAt(i); continue; }
+            if (s.Lifetime - s.Age >= s.Fade) continue;
             float fade = s.Fade > 0f ? Mathf.Clamp01((s.Lifetime - s.Age) / s.Fade) : 1f;
             Color c = s.Color; c.a *= fade; s.Disc.Update(0f,c,0f,true);
         }
@@ -276,7 +277,7 @@ internal sealed class MoonMortarField
             go = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer)); go.transform.SetParent(parent,false); go.transform.position = p;
             renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
-            const int segments = 64, rings = 10;
+            const int segments = 40, rings = 4;
             var vertices = new Vector3[1+segments*rings]; var uv = new Vector2[vertices.Length];
             var triangles = new int[segments*3 + (rings-1)*segments*6]; int k = 0;
             Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;

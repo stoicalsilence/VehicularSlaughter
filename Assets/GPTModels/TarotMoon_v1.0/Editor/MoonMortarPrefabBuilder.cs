@@ -44,7 +44,10 @@ public static class MoonMortarPrefabBuilder
             var shell=BuildShell(); var launch=BuildLaunch(); var impact=BuildImpact();
             var icon=FindIcon(); var mortar=BuildMortar(shell,launch,impact,icon);
             var effect=ScriptableObject.CreateInstance<TarotMoonEffect>();
-            var es=new SerializedObject(effect); es.FindProperty("placementPrefab").objectReferenceValue=mortar; es.ApplyModifiedPropertiesWithoutUndo();
+            var es = new SerializedObject(effect);
+            Ref(es, "placementPrefab", BuildPlacement(mortar));
+            es.FindProperty("placementAnimationSeconds").floatValue = 1.34f;
+            es.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(effect,folder+"/Effect_Moon.asset");
             AssetDatabase.SaveAssets();AssetDatabase.Refresh();Selection.activeObject=effect;EditorGUIUtility.PingObject(effect);
             Debug.Log("Moon kit generated at "+folder+". Assign Effect_Moon to the existing Moon card, enable it for live draws. No scene or existing card assets changed.",effect);
@@ -169,29 +172,84 @@ public static class MoonMortarPrefabBuilder
         return null;
     }
     private static void Ref(SerializedObject so,string field,Object value){so.FindProperty(field).objectReferenceValue=value;}
+    private static T Asset<T>(string guid) where T : Object
+    {
+        return AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guid));
+    }
+
+    private static void FitHardware(Transform chassis, Transform yoke, Transform tube, Transform core)
+    {
+        var model = Asset<GameObject>("9a18f23a136b4b1f940ce81e92ed9c75");
+        var paint = Asset<Material>("e83eef25715eed64c8b7c850efa5361d");
+        var steel = Asset<Material>("d5f5252d502ad1d44922292ab2526e09");
+        var edging = Asset<Material>("5279ccfe89617194e9a5b40e68409151");
+        foreach (var source in model.GetComponentsInChildren<MeshFilter>(true))
+        {
+            // OBJ groups are authored in their assembly's pivot space.
+            string[] group = source.sharedMesh.name.Split('_');
+            Transform parent = group[0] == "Chassis" ? chassis : group[0] == "Yoke" ? yoke : tube;
+            var part = Node(source.sharedMesh.name, parent, Vector3.zero).gameObject;
+            part.layer = chassis.gameObject.layer;
+            part.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = group[1] == "Hull" ? paint : group[1] == "Steel" ? steel : edging;
+        }
+        core.localPosition = new Vector3(1.11f, 1.65f, -.99f);
+        core.localScale = new Vector3(.49f, .58f, .49f);
+        var baseBox = chassis.GetComponent<BoxCollider>();
+        baseBox.center = new Vector3(0, .54f, 0);
+        baseBox.size = new Vector3(3.82f, 1.08f, 3.42f);
+        var bore = tube.gameObject.AddComponent<CapsuleCollider>();
+        bore.direction = 2;
+        bore.center = Vector3.forward * .9f;
+        bore.radius = .49f;
+        bore.height = 3.77f;
+    }
+
+    // The existing placement clips animate a hand and a payload with these binding paths.
+    // Scale their choreography together, then restore the mortar's world scale inside the payload.
+    private static GameObject BuildPlacement(GameObject mortar)
+    {
+        var source = Asset<GameObject>("5a042c2fe4dc08c4899d04d266838e40");
+        var root = new GameObject("MoonMortar_Placement");
+        root.transform.localScale = Vector3.one * .42f;
+        var animator = root.AddComponent<Animator>();
+        animator.runtimeAnimatorController = source.GetComponent<Animator>().runtimeAnimatorController;
+        var hand = source.transform.Find("GodHando (1)");
+        Object.Instantiate(hand.gameObject, root.transform, false).name = hand.name;
+        var mount = Node("SolarTower_Test", root.transform, Vector3.zero);
+        var placed = (GameObject)PrefabUtility.InstantiatePrefab(mortar, mount);
+        placed.transform.localPosition = Vector3.zero;
+        placed.transform.localRotation = Quaternion.identity;
+        placed.transform.localScale = Vector3.one / .42f;
+        return Save(root, "MoonMortar_Placement");
+    }
+    private static void ConfigurePresentation(SerializedObject attack, Renderer core, GameObject impact)
+    {
+        Ref(attack, "emissiveCore", core);
+        Ref(attack, "placementSound", Asset<AudioClip>("19a610c6cf8cacc4b9815f4be4f858a6"));
+        var source = impact.transform.Find("Dust eruption").GetComponent<ParticleSystem>();
+        var dust = Object.Instantiate(source, ((MortarEmplacementAttack)attack.targetObject).transform, false);
+        dust.name = "Landing dust";
+        dust.transform.localScale = Vector3.one * .72f;
+        var main = dust.main;
+        main.playOnAwake = false;
+        var particles = attack.FindProperty("placementParticles");
+        particles.arraySize = 1;
+        particles.GetArrayElementAtIndex(0).objectReferenceValue = dust;
+    }
+
     private static GameObject BuildMortar(GameObject shell,GameObject launch,GameObject impact,Sprite icon)
     {
         var root=new GameObject("MoonMortar_Emplacement");var t=root.transform;
-        Part("Footplate",t,PrimitiveType.Cube,new Vector3(0,.18f,0),new Vector3(4.2f,.36f,3.8f),dark);
-        Part("Armoured base",t,PrimitiveType.Cube,new Vector3(0,.68f,0),new Vector3(3.1f,.9f,2.9f),hull);
-        for(int side=-1;side<=1;side+=2)
-        {
-            Part("Side skid",t,PrimitiveType.Cube,new Vector3(side*1.72f,.34f,0),new Vector3(.58f,.42f,3.5f),trim);
-            for(int j=0;j<3;j++)Part("Hull vent",t,PrimitiveType.Cube,new Vector3(side*1.57f,.78f,-.7f+j*.63f),new Vector3(.08f,.23f,.42f),dark);
-        }
-        var baseCollider=root.AddComponent<BoxCollider>();baseCollider.center=new Vector3(0,.75f,0);baseCollider.size=new Vector3(4.2f,1.5f,3.8f);
-        var yaw=Node("YawPivot",t,new Vector3(0,1.1f,0));
-        Part("Traverse ring",yaw,PrimitiveType.Cylinder,new Vector3(0,.13f,0),new Vector3(2.45f,.18f,2.45f),dark);
-        Part("Receiver",yaw,PrimitiveType.Cube,new Vector3(0,.6f,0),new Vector3(1.55f,.96f,1.65f),hull,default(Vector3),true);
-        var pitch=Node("PitchPivot",yaw,new Vector3(0,.78f,0));var recoil=Node("RecoilPivot",pitch,Vector3.zero);
-        Part("Barrel housing",recoil,PrimitiveType.Cube,new Vector3(0,0,.25f),new Vector3(1.02f,.9f,1.5f),trim);
-        Part("Mortar tube",recoil,PrimitiveType.Cylinder,new Vector3(0,0,1.55f),new Vector3(.65f,1.15f,.65f),hull,new Vector3(90,0,0));
-        Part("Muzzle collar",recoil,PrimitiveType.Cylinder,new Vector3(0,0,2.62f),new Vector3(.93f,.19f,.93f),trim,new Vector3(90,0,0));
-        Part("Dark bore",recoil,PrimitiveType.Cylinder,new Vector3(0,0,2.82f),new Vector3(.65f,.025f,.65f),dark,new Vector3(90,0,0));
-        var muzzle=Node("ShellOrigin",recoil,new Vector3(0,0,2.9f));
-        var core=Part("Exposed lunar ammunition core",t,PrimitiveType.Cube,new Vector3(1.12f,1.4f,-.95f),new Vector3(.75f,.85f,.7f),cold,default(Vector3),true);
-        Part("Ammo rack",t,PrimitiveType.Cube,new Vector3(-1.1f,1.15f,-.85f),new Vector3(.9f,.35f,.95f),dark);
-        for(int j=0;j<3;j++)Part("Stored shell",t,PrimitiveType.Cylinder,new Vector3(-1.1f,1.55f,-1.15f+j*.3f),new Vector3(.22f,.42f,.22f),trim);
+        root.AddComponent<BoxCollider>();
+        var yaw = Node("YawPivot", t, new Vector3(0, 1.1f, 0));
+        var receiver = Node("Receiver", yaw, new Vector3(0, .6f, 0)).gameObject.AddComponent<BoxCollider>();
+        receiver.size = new Vector3(1.55f, .96f, 1.65f);
+        var pitch = Node("PitchPivot", yaw, new Vector3(0, .78f, 0));
+        var recoil = Node("RecoilPivot", pitch, Vector3.zero);
+        var muzzle = Node("ShellOrigin", recoil, new Vector3(0, 0, 2.82f));
+        var core = Part("Exposed lunar ammunition core", t, PrimitiveType.Cube, Vector3.zero, Vector3.one, cold, Vector3.zero, true);
+        FitHardware(t, yaw, recoil, core.transform);
         var aim=Node("AimPoint",t,new Vector3(0,.9f,0));var mark=Node("MarkPoint",t,new Vector3(0,4.7f,0));
         foreach(var tr in root.GetComponentsInChildren<Transform>(true))tr.gameObject.layer=7;
         var structure=root.AddComponent<DestructibleEnemyStructure>();var so=new SerializedObject(structure);
@@ -204,6 +262,7 @@ public static class MoonMortarPrefabBuilder
         zone.FindPropertyRelative("detectionMode").enumValueIndex=1;ws.ApplyModifiedPropertiesWithoutUndo();
         var attack=root.AddComponent<MortarEmplacementAttack>();var a=new SerializedObject(attack);
         Ref(a,"yawPivot",yaw);Ref(a,"pitchPivot",pitch);Ref(a,"recoilPivot",recoil);Ref(a,"shellOrigin",muzzle);Ref(a,"shellPrefab",shell);Ref(a,"launchPrefab",launch);Ref(a,"impactPrefab",impact);Ref(a,"groundMarkerMaterial",marker);
+        ConfigurePresentation(a, core.GetComponent<Renderer>(), impact);
         Ref(a,"launchSound",Audio("MoonMortar_Launch"));Ref(a,"incomingSound",Audio("MoonMortar_Incoming"));Ref(a,"impactSound",Audio("MoonMortar_Impact"));a.ApplyModifiedPropertiesWithoutUndo();
         return Save(root,"MoonMortar_Emplacement");
     }

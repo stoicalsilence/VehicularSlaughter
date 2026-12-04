@@ -9,6 +9,8 @@ public sealed class TarotMoonEffect : TarotEffect
     [Header("Emplacement prefab (standalone or animated wrapper)")]
     [SerializeField] private GameObject placementPrefab;
     [SerializeField, Min(0f)] private float placementAnimationSeconds = 0f;
+    [Tooltip("Sample the ground under the feet at this radius to seat the chassis on slopes. Zero keeps it upright.")]
+    [SerializeField, Min(0f)] private float footingSampleRadius = 1.65f;
     [Header("Population")]
     [SerializeField, Range(1, 8)] private int maximumActiveEmplacements = 2;
     [SerializeField, Min(10f)] private float minimumSpawnDistance = 120f;
@@ -58,7 +60,7 @@ public sealed class TarotMoonEffect : TarotEffect
         return new Runtime(c, this);
     }
 
-    private sealed class Runtime : ITarotEffectRuntime
+    private sealed class Runtime : ITarotEffectRuntime, ITarotStatusProvider
     {
         private sealed class Slot
         {
@@ -76,6 +78,16 @@ public sealed class TarotMoonEffect : TarotEffect
         private readonly Slot[] slots;
         private readonly MoonMortarField field;
         private bool ended;
+        public TarotStatus Status
+        {
+            get
+            {
+                int deployed = 0;
+                foreach (var slot in slots)
+                    if (slot.Initialized && slot.Structure != null && slot.Structure.IsTargetable) deployed++;
+                return new TarotStatus(TarotLifetime.Recurring, "Active emplacements", current: deployed, target: slots.Length);
+            }
+        }
 
         public Runtime(TarotEffectContext c, TarotMoonEffect s)
         {
@@ -105,6 +117,16 @@ public sealed class TarotMoonEffect : TarotEffect
             slot.Root = root;
             try
             {
+                float radius = settings.footingSampleRadius;
+                if (radius > .01f)
+                {
+                    Terrain terrain = context.Horde.TarotTerrain.terrain;
+                    Vector3 p = root.transform.position;
+                    float dx = terrain.SampleHeight(p + Vector3.right * radius) - terrain.SampleHeight(p - Vector3.right * radius);
+                    float dz = terrain.SampleHeight(p + Vector3.forward * radius) - terrain.SampleHeight(p - Vector3.forward * radius);
+                    Vector3 normal = new Vector3(-dx, 2f * radius, -dz).normalized;
+                    root.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal) * root.transform.rotation;
+                }
                 slot.Attack = FindAttack(root);
                 slot.Structure = slot.Attack != null ? slot.Attack.GetComponent<DestructibleEnemyStructure>() : null;
                 if (slot.Structure == null || !slot.Structure.enabled || !slot.Attack.enabled || !slot.Attack.IsConfigured)

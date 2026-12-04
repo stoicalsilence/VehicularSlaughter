@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e877f396373773b448c51fd940ea6e26, type: 3}
   m_Name: Effect_Moon
   m_EditorClassIdentifier: 
-  placementPrefab: {fileID: 5297933816613458337, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
-  placementAnimationSeconds: 0
+  placementPrefab: {fileID: 3997261542776897783, guid: 275764dc799ad1e41a22cb8ba9fc5e71, type: 3}
+  placementAnimationSeconds: 1.34
   maximumActiveEmplacements: 2
   minimumSpawnDistance: 120
   maximumSpawnDistance: 220

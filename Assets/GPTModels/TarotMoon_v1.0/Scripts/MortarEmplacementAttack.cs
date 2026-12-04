@@ -16,6 +16,11 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
     [SerializeField] private bool snapAimOnLaunch = true;
     [SerializeField, Min(0f)] private float recoilDistance = .45f;
     [SerializeField, Min(.01f)] private float recoilReturnSeconds = .25f;
+    [Header("Ammunition cell")]
+    [SerializeField] private Renderer emissiveCore;
+    [Tooltip("Seconds of visible charge before a launch. Zero keeps the cell at idle brightness.")]
+    [SerializeField, Min(0f)] private float chargeCueSeconds = 1.4f;
+    [SerializeField, ColorUsage(false, true)] private Color chargedEmission = new Color(.8f, 1.9f, 3f);
 
     [Header("Fire pattern")]
     [SerializeField] private FireMode fireMode = FireMode.Barrage;
@@ -110,6 +115,10 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
     private float yaw, pitch, recoil, untilShot, scatterAngle;
     private int shotIndex, shotCount;
     private bool ready;
+    private MaterialPropertyBlock coreProperties;
+    private Color idleEmission;
+    private float lastCharge = -1f;
+    private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
     public bool IsConfigured => yawPivot != null && pitchPivot != null && shellOrigin != null &&
         yawPivot != transform && yawPivot.IsChildOf(transform) && pitchPivot != yawPivot && pitchPivot.IsChildOf(yawPivot) &&
         shellOrigin != pitchPivot && shellOrigin.IsChildOf(pitchPivot) && shellPrefab != null && groundMarkerMaterial != null &&
@@ -122,9 +131,23 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
         interactor = player.GetComponent<PlayerVehicleInteractor>(); playerCollider = player.GetComponent<CharacterController>();
         yawRest = yawPivot.localRotation; pitchRest = pitchPivot.localRotation;
         if (recoilPivot != null) recoilRest = recoilPivot.localPosition;
+        if (emissiveCore != null && emissiveCore.sharedMaterial != null && emissiveCore.sharedMaterial.HasProperty(EmissionColor))
+        {
+            coreProperties = new MaterialPropertyBlock();
+            idleEmission = emissiveCore.sharedMaterial.GetColor(EmissionColor) * .28f;
+            SetCharge(0f);
+        }
         untilShot = Mathf.Max(0f, initialGraceSeconds); ready = true;
         if (placementParticles != null) foreach (var ps in placementParticles) if (ps != null) ps.Play(true);
         if (placementSound != null) AudioManager.Play3D(placementSound, transform.position, .8f, 1, 1, 100);
+    }
+    private void SetCharge(float charge)
+    {
+        if (coreProperties == null || charge == lastCharge) return;
+        lastCharge = charge;
+        emissiveCore.GetPropertyBlock(coreProperties);
+        coreProperties.SetColor(EmissionColor, Color.Lerp(idleEmission, chargedEmission, charge));
+        emissiveCore.SetPropertyBlock(coreProperties);
     }
     private CarController OccupiedCar => interactor != null && interactor.IsInVehicle ? interactor.currentCarController : null;
     private Vector3 LivePosition()
@@ -160,13 +183,15 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
     }
     private void Aim(Vector3 point, float dt, bool snap)
     {
-        Vector3 local = Quaternion.Inverse(yawPivot.parent.rotation * yawRest) * (point - yawPivot.position);
+        // The shell's initial tangent includes the world-up arc even on a tilted chassis.
+        Vector3 launchDirection = point - shellOrigin.position + Vector3.up * (4f * HeightFor(point));
+        Vector3 local = Quaternion.Inverse(yawPivot.parent.rotation * yawRest) * launchDirection;
         float desiredYaw = local.x * local.x + local.z * local.z > .001f ? Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg : yaw;
         yaw = snap ? desiredYaw : Mathf.MoveTowardsAngle(yaw, desiredYaw, Mathf.Max(0f, yawDegreesPerSecond) * dt);
         yawPivot.localRotation = yawRest * Quaternion.Euler(0f, yaw, 0f);
-        Vector3 d = point - pitchPivot.position;
-        float horizontal = new Vector2(d.x, d.z).magnitude;
-        float elevation = Mathf.Atan2(d.y + 4f * HeightFor(point), Mathf.Max(.01f, horizontal)) * Mathf.Rad2Deg;
+        Vector3 pitchDirection = Quaternion.Inverse(pitchPivot.parent.rotation * pitchRest) * launchDirection;
+        float horizontal = new Vector2(pitchDirection.x, pitchDirection.z).magnitude;
+        float elevation = Mathf.Atan2(pitchDirection.y, Mathf.Max(.01f, horizontal)) * Mathf.Rad2Deg;
         float desiredPitch = -Mathf.Clamp(elevation, minimumElevation, Mathf.Max(minimumElevation, maximumElevation));
         pitch = snap ? desiredPitch : Mathf.MoveTowards(pitch, desiredPitch, Mathf.Max(0f, pitchDegreesPerSecond) * dt);
         pitchPivot.localRotation = pitchRest * Quaternion.Euler(pitch, 0f, 0f);
@@ -181,10 +206,13 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
             recoilPivot.localPosition = recoilRest - Vector3.forward * recoil;
         }
         untilShot -= dt;
+        bool inRange = InRange(live);
+        float cue = shotCount > 0 ? Mathf.Min(chargeCueSeconds, secondsBetweenShells) : chargeCueSeconds;
+        SetCharge((inRange || shotCount > 0) && cue > 0f ? Mathf.SmoothStep(0f, 1f, 1f - untilShot / cue) : 0f);
         if (shotCount == 0)
         {
             Aim(live, dt, false);
-            if (untilShot > 0f || !InRange(live)) return;
+            if (untilShot > 0f || !inRange) return;
             shotCount = fireMode == FireMode.SingleShell ? 1 : Mathf.Clamp(shellsPerBarrage, 2, 12);
             shotIndex = 0; lockedCentre = PredictedCentre(); scatterAngle = Random.Range(0f, Mathf.PI * 2f);
         }
@@ -225,6 +253,7 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
             LaunchRange = launchAudibleDistance, IncomingRange = incomingAudibleDistance, ImpactRange = impactAudibleDistance, IncomingLead = incomingSoundLead
         };
         if (!field.Launch(shot)) { untilShot = .2f; return; }
+        SetCharge(0f);
         recoil = Mathf.Max(0f, recoilDistance);
         if (recoilPivot != null) recoilPivot.localPosition = recoilRest - Vector3.forward * recoil;
         if (++shotIndex >= shotCount)
