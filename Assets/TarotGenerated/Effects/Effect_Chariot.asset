@@ -13,4 +13,7 @@ MonoBehaviour:
   m_Name: Effect_Chariot
   m_EditorClassIdentifier: 
   patrolPrefab: {fileID: 2020, guid: fe094d9eb00b1737b35965457560b10a, type: 3}
+  addToSpawnPool: 1
+  spawnPoolWeight: 0.024
+  maxActivePoolPatrols: 2
   replacementDelay: {x: 50, y: 80}

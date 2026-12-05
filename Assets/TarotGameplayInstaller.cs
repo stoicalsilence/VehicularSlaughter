@@ -64,7 +64,7 @@ public sealed class TarotGameplayInstaller : EditorWindow
             }
             Connect<TarotDeathEffect>(deck,"death","DEATH","XIII",TarotCategory.Resources,"IMMEDIATE","Reduce current player health and vehicle durability to 1. One second of protection.");
             Connect<TarotEmpressEffect>(deck,"empress","THE EMPRESS","III",TarotCategory.Combat,"REST OF RUN","Elite spawn chance +15 percentage points for the rest of the run. Normal loot retained.");
-            Connect<TarotChariotEffect>(deck,"chariot","THE CHARIOT","VII",TarotCategory.Mobility,"RECURRING / REST OF RUN","An armed patrol hunts you. One vehicle at a time.");
+            Connect<TarotChariotEffect>(deck,"chariot","THE CHARIOT","VII",TarotCategory.Mobility,"RECURRING / REST OF RUN","Armed patrol cars hunt you with gunfire and ramming attacks.");
             Connect<TarotJudgementEffect>(deck,"judgement","JUDGEMENT","XX",TarotCategory.Objective,"TIMED TRIAL","Meet the kill quota before the deadline or face empowered hunters.");
             Connect<TarotEmperorEffect>(deck,"emperor","THE EMPEROR","IV",TarotCategory.Combat,"BOSS ENCOUNTER","Summon a powerful boss. It hunts you until destroyed.");
             Undo.RecordObject(director,"Connect Tarot effects");

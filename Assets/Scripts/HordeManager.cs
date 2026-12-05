@@ -457,6 +457,8 @@ public sealed class HordeManager : MonoBehaviour
         spawnCredit -= count;
         for (int i = 0; i < count; i++)
         {
+            if (TarotModifiers.HasSpawnOptions &&
+                TarotModifiers.TrySpawnOption(EligibleEnemySpawnWeight())) continue;
             if (TryGetSpawnPosition(out Vector3 position))
                 SpawnEnemy(position);
         }
@@ -767,9 +769,7 @@ public sealed class HordeManager : MonoBehaviour
         }
     }
 
-    // Weighted across eligible prefabs, with NO allocations at spawn time.
-    // The per-prefab active cap is checked BEFORE rolling the weight.
-    private EnemyPool ChooseEnemyPool()
+    private float EligibleEnemySpawnWeight()
     {
         float sum = 0f;
         bool projectileReady = rangedProjectilePool != null &&
@@ -783,8 +783,18 @@ public sealed class HordeManager : MonoBehaviour
                 (pool.isRanged && !projectileReady)) continue;
             sum += EffectiveSpawnWeight(pool);
         }
+        return sum;
+    }
+
+    // Weighted across eligible prefabs, with NO allocations at spawn time.
+    // The per-prefab active cap is checked BEFORE rolling the weight.
+    private EnemyPool ChooseEnemyPool()
+    {
+        float sum = EligibleEnemySpawnWeight();
         if (sum <= 0f) return null;
 
+        bool projectileReady = rangedProjectilePool != null &&
+            rangedProjectilePool.isActiveAndEnabled && rangedProjectilePool.IsReady;
         float roll = Random.value * sum;
         for (int i = 0; i < enemyPools.Count; i++)
         {

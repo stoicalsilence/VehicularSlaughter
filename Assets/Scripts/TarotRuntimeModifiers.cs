@@ -17,7 +17,15 @@ public sealed class TarotRuntimeModifiers
     }
     private readonly Dictionary<long, SpawnWeightEntry> spawnWeightLeases = new Dictionary<long, SpawnWeightEntry>();
     private readonly Dictionary<HordeEnemy, float> spawnWeightBonuses = new Dictionary<HordeEnemy, float>();
+    private sealed class SpawnOption
+    {
+        public float weight;
+        public Func<bool> canSpawn;
+        public Action spawn;
+    }
+    private readonly Dictionary<long, SpawnOption> spawnOptions = new Dictionary<long, SpawnOption>();
     private long nextId;
+    public bool HasSpawnOptions => spawnOptions.Count > 0;
 
     public float GetSpawnWeightBonus(HordeEnemy prefab)
     {
@@ -32,6 +40,39 @@ public sealed class TarotRuntimeModifiers
         spawnWeightLeases.Add(id, new SpawnWeightEntry { prefab = prefab, bonus = bonus });
         RecalculateSpawnWeights();
         return new Lease(this,id);
+    }
+
+    // Non-HordeEnemy threats can take an ordinary weighted spawn slot without
+    // being forced into the HordeEnemy pooling and movement code.
+    public IDisposable AddSpawnOption(float weight, Func<bool> canSpawn, Action spawn)
+    {
+        if (weight <= 0f || float.IsNaN(weight) || float.IsInfinity(weight) ||
+            canSpawn == null || spawn == null)
+            throw new ArgumentException("A positive finite weight and spawn callbacks are required.");
+        long id = ++nextId;
+        spawnOptions.Add(id, new SpawnOption { weight = weight, canSpawn = canSpawn, spawn = spawn });
+        return new Lease(this, id);
+    }
+
+    // Returns true only when an option took this spawn credit.
+    public bool TrySpawnOption(float normalWeight)
+    {
+        float normal = Mathf.Max(0f, normalWeight);
+        float total = normal;
+        foreach (SpawnOption option in spawnOptions.Values)
+            if (option.canSpawn()) total += option.weight;
+        if (total <= normal) return false;
+        float roll = UnityEngine.Random.value * total - normal;
+        if (roll < 0f) return false;
+        foreach (SpawnOption option in spawnOptions.Values)
+        {
+            if (!option.canSpawn()) continue;
+            roll -= option.weight;
+            if (roll > 0f) continue;
+            option.spawn();
+            return true;
+        }
+        return false;
     }
 
     private void RecalculateSpawnWeights()
@@ -61,6 +102,7 @@ public sealed class TarotRuntimeModifiers
     {
         eliteBonuses.Clear(); EliteChanceBonus = 0f;
         spawnWeightLeases.Clear(); spawnWeightBonuses.Clear();
+        spawnOptions.Clear();
     }
     private sealed class Lease : IDisposable
     {
@@ -72,6 +114,7 @@ public sealed class TarotRuntimeModifiers
             if (owner == null) return;
             if (owner.eliteBonuses.Remove(id)) owner.Recalculate();
             if (owner.spawnWeightLeases.Remove(id)) owner.RecalculateSpawnWeights();
+            owner.spawnOptions.Remove(id);
             owner=null;
         }
     }

@@ -270,6 +270,7 @@ public class CarController : MonoBehaviour
 
     public AudioClip damageSound;
     public ParticleSystem damageParticles;
+    [SerializeField] private CarDamageHitVfx damageHitVfx;
 
     // Contact damage is tracked independently for each enemy. This prevents one
     // enemy's cooldown from suppressing damage from the rest of the horde.
@@ -513,6 +514,11 @@ public class CarController : MonoBehaviour
         }
         if (fireTrail == null)
             fireTrail = GetComponent<CarFireTrail>();
+
+        if (damageHitVfx == null)
+            damageHitVfx = GetComponent<CarDamageHitVfx>();
+        if (damageHitVfx == null)
+            damageHitVfx = gameObject.AddComponent<CarDamageHitVfx>();
 
         // Cache these before the player is parented to the vehicle.
         if (vehicleTurret == null)
@@ -874,7 +880,7 @@ public class CarController : MonoBehaviour
 
         // Run-over damage has its own per-enemy cooldown in HordeEnemy.
         // Do not modify contact-damage timers here.
-        TakeVehicleDamage(vehicleDamage);
+        TakeVehicleDamage(vehicleDamage, null, impactPoint);
     }
 
 
@@ -919,7 +925,9 @@ public class CarController : MonoBehaviour
         float damage = enemy.contactDamage *
                        enemy.vehicleContactDamageMultiplier;
 
-        if (TakeVehicleDamage(damage, enemy))
+        Vector3? contactPoint = collision.contactCount > 0
+            ? (Vector3?)collision.GetContact(0).point : null;
+        if (TakeVehicleDamage(damage, enemy, contactPoint))
         {
             state.nextDamageTime =
                 now + Mathf.Max(0.05f, enemyContactDamageCooldown);
@@ -952,14 +960,14 @@ public class CarController : MonoBehaviour
     }
 
 
-    private void ApplyVehicleDamage(float damage)
+    private void ApplyVehicleDamage(float damage, Vector3? hitPoint = null, HordeEnemy attacker = null)
     {
         if (HasTarotProtection || !enableVehicleImpactSystem || vehicleWrecked || damage <= 0f)
             return;
 
         currentVehicleHealth = Mathf.Max(0f, currentVehicleHealth - damage);
 
-        PlayDamageFeedback();
+        PlayDamageFeedback(damage, hitPoint, attacker);
 
         if (currentVehicleHealth <= 0f)
             OnVehicleHealthDepleted();
@@ -2049,7 +2057,7 @@ public class CarController : MonoBehaviour
     /// Applies external damage to the vehicle.
     /// Returns false when the vehicle cannot accept any more damage.
     /// </summary>
-    public bool TakeVehicleDamage(float damage, HordeEnemy attacker = null)
+    public bool TakeVehicleDamage(float damage, HordeEnemy attacker = null, Vector3? hitPoint = null)
     {
         if (HasTarotProtection || !enableVehicleImpactSystem ||
             vehicleWrecked ||
@@ -2060,7 +2068,7 @@ public class CarController : MonoBehaviour
             return false;
         }
 
-        ApplyVehicleDamage(damage);
+        ApplyVehicleDamage(damage, hitPoint, attacker);
 
         // Car thorns: retaliate against the enemy that damaged the car.
         if (attacker != null &&
@@ -2073,18 +2081,27 @@ public class CarController : MonoBehaviour
         return true;
     }
 
-    private void PlayDamageFeedback()
+    private void PlayDamageFeedback(float damage = 0f, Vector3? hitPoint = null, HordeEnemy attacker = null)
     {
+        Vector3 point = ResolveDamagePoint(hitPoint, attacker);
+        Vector3 outward = point - transform.position;
+        if (outward.sqrMagnitude < .01f) outward = transform.right;
+
         // Play hit sound
         if (damageSound != null)
-            AudioManager.Play3D(damageSound, transform.position, 1, 1, 1, 100);
+            AudioManager.Play3D(damageSound, point, 1, 1, 1, 100);
 
-        // Play damage particles
+        // Keep the existing smoke as a secondary layer, located at the hit.
         if (damageParticles != null)
         {
-            damageParticles.Stop();
-            damageParticles.Play();
+            damageParticles.transform.position = point + Vector3.up * .15f;
+            damageParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            damageParticles.Play(true);
         }
+
+        if (damageHitVfx != null)
+            damageHitVfx.Burst(point, outward,
+                maxVehicleHealth > 0f ? damage / (maxVehicleHealth * .12f) : 0f);
 
         if (!severeDamageActive)
         {
@@ -2099,6 +2116,21 @@ public class CarController : MonoBehaviour
                 }
             }
         }
+    }
+
+    private Vector3 ResolveDamagePoint(Vector3? hitPoint, HordeEnemy attacker)
+    {
+        // Lift collision contacts slightly so the flash clears low bumpers and wheels.
+        if (hitPoint.HasValue) return hitPoint.Value + Vector3.up * .25f;
+
+        Camera camera = Camera.main;
+        Vector3 source = attacker != null ? attacker.transform.position
+            : camera != null ? camera.transform.position : transform.position + transform.right * 4f;
+        Collider hull = GetComponent<Collider>();
+        if (hull != null)
+            return hull.ClosestPoint(source) + Vector3.up * .2f;
+
+        return transform.position + (source - transform.position).normalized * 1.2f + Vector3.up * .8f;
     }
 
     private float GetSpeedTowardEnemyKmh(HordeEnemy enemy)

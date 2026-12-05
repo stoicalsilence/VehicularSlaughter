@@ -127,8 +127,8 @@ BoxCollider:
   m_IsTrigger: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Size: {x: 1.280355, y: 3.471425, z: 1.136488}
-  m_Center: {x: 0.015889566, y: 1.7357125, z: -0.000095009804}
+  m_Size: {x: 0.8102417, y: 3.471425, z: 0.8625488}
+  m_Center: {x: 0.0068868003, y: 1.7357125, z: 0.0015767416}
 --- !u!114 &737907472362104120
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -172,8 +172,10 @@ MonoBehaviour:
   impulseMultiplier: 0.5
   maximumTransferredImpulse: 2000
   spawnPickupOnUnearth: 0
+  pickupDropChance: 100
   healingPickupPrefab: {fileID: 9198379636494531641, guid: c3e94a55d81703d4eb4aa82039a50d32, type: 3}
   repairPickupPrefab: {fileID: 6143103744630202544, guid: d321f13b388b8c844ac91e0af7546aec, type: 3}
+  pickupSpawnSound: {fileID: 0}
   optionalSound: {fileID: 8300000, guid: e773a7e7882945143b0e64641c357e68, type: 3}
 --- !u!114 &961895391073552650
 MonoBehaviour:

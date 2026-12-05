@@ -194,11 +194,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eba72af76387da546a75d9e480ce3c4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 600
+  maxHealth: 350
   scaleHealthWithThreat: 1
   xpReward: 50
   rewardCratePrefab: {fileID: 6543534515570788339, guid: fcdae842353adc847af12a2d34941d4c, type: 3}
-  crateChance: 1
+  crateChance: 0.5
   aimPoint: {fileID: 3041}
   markPoint: {fileID: 0}
   markPadding: 1.2
