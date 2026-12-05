@@ -1440,6 +1440,7 @@ GameObject:
   - component: {fileID: 6011533399049925458}
   - component: {fileID: 694130760208004287}
   - component: {fileID: 4588660562690170590}
+  - component: {fileID: 735829741001001002}
   m_Layer: 0
   m_Name: CorruptedCrate
   m_TagString: Untagged
@@ -1545,6 +1546,23 @@ MonoBehaviour:
   minimumDistance: 0.5
   hideWhileDriving: 0
   visibleOnCompass: 1
+--- !u!114 &735829741001001002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6011533399049925454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d7b1cb1cf04437eb6d41b72e1fa5659, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  legacyBeam: {fileID: 6011533398998680519}
+  beaconMaterial: {fileID: 2100000, guid: 4b5fb17465ac4e689702e5361c48337e, type: 2}
+  tint: {r: 0.6313726, g: 0.23137257, b: 0.41960788, a: 0.7}
+  height: 52
+  width: 6
 --- !u!1 &6011533400551852587
 GameObject:
   m_ObjectHideFlags: 0

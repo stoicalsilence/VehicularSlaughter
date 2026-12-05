@@ -10,6 +10,8 @@ public sealed class RunStartSpawn : MonoBehaviour
     [SerializeField] private PlayerVehicleInteractor player;
     [Tooltip("The drivable car instance in this scene.")]
     [SerializeField] private CarController car;
+    [Tooltip("Optional display vehicle parked beside the car when the terrain is regenerated.")]
+    [SerializeField] private Transform comparisonVehicle;
 
     [Tooltip("Horizontal distance from the middle of the four wheels to the player, on the car's left.")]
     [SerializeField, Min(1f)] private float playerDistance = 4f;
@@ -115,6 +117,9 @@ public sealed class RunStartSpawn : MonoBehaviour
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             car.ParkForRunStart();
+
+            if (comparisonVehicle != null && TryGround(ground, centre.point + yaw * new Vector3(3.8f, 0f, 0.6f), 90f, out RaycastHit parking))
+                comparisonVehicle.SetPositionAndRotation(parking.point, Quaternion.FromToRotation(Vector3.up, parking.normal) * yaw);
 
             Camera carCamera = seat.VehicleCamera;
             if (carCamera != null && !carCamera.transform.IsChildOf(car.transform))

@@ -1190,6 +1190,10 @@ PrefabInstance:
       propertyPath: zones.Array.data[0].localSize.z
       value: 1.46
       objectReference: {fileID: 0}
+    - target: {fileID: 3644860777350377258, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
+      propertyPath: zones.Array.data[0].damageMultiplier
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
       propertyPath: shellScale
       value: 2

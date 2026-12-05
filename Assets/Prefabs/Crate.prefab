@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6543534515570788335}
   - component: {fileID: 6543534515570788336}
   - component: {fileID: 1304744032884529697}
+  - component: {fileID: 735829741001001001}
   m_Layer: 0
   m_Name: Crate
   m_TagString: Untagged
@@ -119,6 +120,23 @@ MonoBehaviour:
   minimumDistance: 0.5
   hideWhileDriving: 0
   visibleOnCompass: 1
+--- !u!114 &735829741001001001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6543534515570788339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d7b1cb1cf04437eb6d41b72e1fa5659, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  legacyBeam: {fileID: 6543534515693303674}
+  beaconMaterial: {fileID: 2100000, guid: 4b5fb17465ac4e689702e5361c48337e, type: 2}
+  tint: {r: 1, g: 0.68, b: 0.3, a: 0.7}
+  height: 52
+  width: 6
 --- !u!1 &6543534515693303674
 GameObject:
   m_ObjectHideFlags: 0
