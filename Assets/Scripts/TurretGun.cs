@@ -1011,6 +1011,8 @@ public class TurretGun : MonoBehaviour
 
         if (damageable != null)
         {
+            if (damageable is DestructibleEnemyStructure structure && structure.TryGetComponent(out ChariotPatrol patrol))
+                finalDamage *= patrol.Weakpoints.GetDamageMultiplier(hit.point);
             damageable.TakeDamage(
                 finalDamage,
                 hit.point,

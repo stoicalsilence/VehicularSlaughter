@@ -467,6 +467,7 @@ public sealed class HordeManager : MonoBehaviour
     public Transform Player => player;
     // Runtime world threats use the same terrain placement and XP pool as the horde.
     public TerrainGenerator TarotTerrain => terrainGenerator;
+    public HordeProjectilePool PatrolProjectiles => rangedProjectilePool;
     public XPBlobPool TarotXP => xpBlobPool;
 
     public int ActiveEnemyCount => activeEnemies.Count;

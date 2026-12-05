@@ -16,9 +16,10 @@ MonoBehaviour:
   displayName: THE CHARIOT
   numeral: VII
   consequenceType: 
-  description: Fast Hunter squads arrive periodically.
+  description: Gunner Cars begin appearing, pursuing you with gunfire and ramming
+    attacks.
   drawWeight: 1
-  enabledForDraw: 0
+  enabledForDraw: 1
   previewPrefab: {fileID: 7113717868204419710, guid: a6bd38116f75fab47a1c9a6f62c237d4, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
   frontMaterial: {fileID: 2100000, guid: b513ac5d79b64b3428a61a8569709dc8, type: 2}

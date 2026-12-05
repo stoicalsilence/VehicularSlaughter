@@ -12,11 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84184f23d219a4942a53833d69e1ef9d, type: 3}
   m_Name: Effect_Chariot
   m_EditorClassIdentifier: 
-  hunterPrefab: {fileID: 0}
-  squadSize: 3
-  waveInterval: 55
-  hunterSpeed: 3.5
-  hunterMotion: 2
-  hunterHealth: 1.5
-  recycleDistantHunters: 1
-  recycleDistance: 120
+  patrolPrefab: {fileID: 2020, guid: fe094d9eb00b1737b35965457560b10a, type: 3}
+  replacementDelay: {x: 50, y: 80}

@@ -10,7 +10,7 @@ public sealed class RunStartSpawn : MonoBehaviour
     [SerializeField] private PlayerVehicleInteractor player;
     [Tooltip("The drivable car instance in this scene.")]
     [SerializeField] private CarController car;
-    [Tooltip("Optional display vehicle parked beside the car when the terrain is regenerated.")]
+    [Tooltip("Editor comparison model. Live patrols are owned by The Chariot card.")]
     [SerializeField] private Transform comparisonVehicle;
 
     [Tooltip("Horizontal distance from the middle of the four wheels to the player, on the car's left.")]
@@ -23,6 +23,11 @@ public sealed class RunStartSpawn : MonoBehaviour
     [SerializeField, Range(0f, 35f)] private float maxSlope = 12f;
     [Tooltip("Number of candidate locations to try before reporting a placement error.")]
     [SerializeField, Min(1)] private int attempts = 200;
+
+    private void Awake()
+    {
+        if (comparisonVehicle != null) comparisonVehicle.gameObject.SetActive(false);
+    }
 
     internal void Place(TerrainGenerator map, IReadOnlyList<Vector3> scenery)
     {
@@ -117,9 +122,6 @@ public sealed class RunStartSpawn : MonoBehaviour
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             car.ParkForRunStart();
-
-            if (comparisonVehicle != null && TryGround(ground, centre.point + yaw * new Vector3(3.8f, 0f, 0.6f), 90f, out RaycastHit parking))
-                comparisonVehicle.SetPositionAndRotation(parking.point, Quaternion.FromToRotation(Vector3.up, parking.normal) * yaw);
 
             Camera carCamera = seat.VehicleCamera;
             if (carCamera != null && !carCamera.transform.IsChildOf(car.transform))
