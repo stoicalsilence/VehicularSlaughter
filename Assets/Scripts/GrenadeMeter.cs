@@ -171,11 +171,11 @@ public sealed class GrenadeMeter : MonoBehaviour
     {
         if (context == Context.Missing) return "UNAVAILABLE";
         if (context == Context.Disabled) return "DISABLED";
-        string prefix = context == Context.Vehicle ? "VEHICLE" : context == Context.Unavailable ? "UNAVAILABLE" : string.Empty;
+        string prefix = context == Context.Unavailable ? "UNAVAILABLE" : string.Empty;
         if (charging)
         {
             string next = seconds > 0 ? $"+1 IN {seconds}s" : "RECHARGING";
-            return prefix.Length == 0 ? next : prefix + " · " + next;
+            return prefix.Length == 0 ? next : prefix + "  " + next;
         }
         return prefix.Length != 0 ? prefix : showFullStatus ? "FULL" : string.Empty;
     }

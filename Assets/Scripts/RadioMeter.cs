@@ -200,8 +200,8 @@ public sealed class RadioMeter : MonoBehaviour
                 DrawCard(respawn, PlayerRadio.CallType.RespawnCar, preview, "RESPAWN", "");
                 DrawCard(airstrike, PlayerRadio.CallType.Airstrike, preview, "AIRSTRIKE", "");
                 SetText(selectorHint, state == PlayerRadio.RadioState.Opening ? "CONNECTING…" :
-                    preview == PlayerRadio.CallType.None ? "HOLD TAB TO CHARGE  ·  RELEASE TO CANCEL" :
-                    "RELEASE TAB TO SELECT  ·  C TO CANCEL");
+                    preview == PlayerRadio.CallType.None ? "HOLD TAB TO CHARGE    RELEASE TO CANCEL" :
+                    "RELEASE TAB TO SELECT    C TO CANCEL");
                 if (!first && lastSelector && preview != lastPreview && preview != PlayerRadio.CallType.None)
                 {
                     AbilityCard card = preview == PlayerRadio.CallType.RepositionCar ? reposition :

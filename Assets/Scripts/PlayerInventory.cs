@@ -130,7 +130,8 @@ public enum CarStatToModify
     TurretMagazineSize,
     TurretReloadTime,
     TurretDetectionRange,
-    TurretMaxShotDistance
+    TurretMaxShotDistance,
+    TurretPelletsPerShot
 }
 
 [Serializable]
@@ -1024,6 +1025,7 @@ public sealed class PlayerInventory : MonoBehaviour
             case CarStatToModify.CarExplosionDamageRange: return s.carExplosionDamageRange;
 
             case CarStatToModify.TurretDamagePerShot: return s.turretDamagePerShot;
+            case CarStatToModify.TurretPelletsPerShot: return s.turretPelletsPerShot;
             case CarStatToModify.TurretKnockbackForce: return s.turretKnockbackForce;
             case CarStatToModify.TurretFireRate: return s.turretFireRate;
             case CarStatToModify.TurretAccuracySpreadDegrees: return s.turretAccuracySpreadDegrees;
@@ -1114,6 +1116,9 @@ public sealed class PlayerInventory : MonoBehaviour
             // Mounted turret
             case CarStatToModify.TurretDamagePerShot:
                 s.turretDamagePerShot = Mathf.Max(0f, value);
+                break;
+            case CarStatToModify.TurretPelletsPerShot:
+                s.turretPelletsPerShot = Mathf.Max(1, Mathf.RoundToInt(value));
                 break;
             case CarStatToModify.TurretKnockbackForce:
                 s.turretKnockbackForce = Mathf.Max(0f, value);

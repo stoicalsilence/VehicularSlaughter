@@ -1,0 +1,343 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0a9b82a65df68542914c7476f590363, type: 3}
+  m_Name: HordeSpawnProfile
+  m_EditorClassIdentifier: 
+  settings:
+    adaptivePlacement: 1
+    groupSpawning: 1
+    pacing: 1
+    recycleDistantEnemies: 1
+    evolvingWeights: 1
+    roleStatScaling: 0
+    encounterCosts: 0
+    slowSpawnRange: {x: 40, y: 65}
+    fastSpawnRange: {x: 80, y: 120}
+    fullSpeedKmh: 100
+    velocitySmoothing: 5
+    teleportResetDistance: 35
+    fastForwardBias: 0.7
+    forwardHalfAngle: 85
+    minForwardTravelSeconds: 2
+    forwardSafetyHalfWidth: 6
+    unoccupiedCarClearance: 8
+    avoidCameraView: 1
+    allowDistantVisibleSpawns: 0
+    visibleSpawnMinimumDistance: 105
+    visibilityPadding: 1.5
+    requireCamera: 1
+    anchorCandidates: 10
+    memberAttempts: 6
+    maximumGroundSlope: 38
+    boundaryPadding: 2
+    terrainOnly: 1
+    blockerLayers:
+      serializedVersion: 2
+      m_Bits: 4294967295
+    extraBodyClearance: 0.15
+    minimumMemberSpacing: 1.8
+    densityRadius: 22
+    densityPenalty: 0.08
+    maxPlacementChecksPerFrame: 64
+    groupBudgetFraction: 0.65
+    maxGroupCredit: 32
+    maxIndividualCredit: 8
+    groupSizeAtEndMultiplier: 1.5
+    groupDeploymentTimeout: 2.5
+    groupAnchorMaxPlayerTravel: 18
+    groupMembersPerFrame: 6
+    groups:
+    - label: Chaff Horde
+      weight: 5
+      unlockSeconds: 0
+      minMembers: 6
+      maxMembers: 12
+      radius: 8
+      formation: 0
+      chaff: 3
+      ranged: 0.35
+      heavy: 0.25
+      flying: 0.15
+      support: 0.5
+      other: 0.5
+      requiredRole: 0
+      requireRole: 0
+      ensureRequiredRole: 1
+    - label: Firing Squad
+      weight: 2
+      unlockSeconds: 75
+      minMembers: 6
+      maxMembers: 12
+      radius: 8
+      formation: 1
+      chaff: 1
+      ranged: 4
+      heavy: 0.3
+      flying: 0.2
+      support: 0.7
+      other: 1
+      requiredRole: 1
+      requireRole: 1
+      ensureRequiredRole: 1
+    - label: Heavy Assault
+      weight: 1.5
+      unlockSeconds: 150
+      minMembers: 8
+      maxMembers: 14
+      radius: 10
+      formation: 2
+      chaff: 1.5
+      ranged: 0.5
+      heavy: 3.5
+      flying: 0.2
+      support: 0.8
+      other: 1
+      requiredRole: 2
+      requireRole: 1
+      ensureRequiredRole: 1
+    - label: Command Squad
+      weight: 2
+      unlockSeconds: 0
+      minMembers: 8
+      maxMembers: 14
+      radius: 8
+      formation: 0
+      chaff: 1.4
+      ranged: 1.3
+      heavy: 0.7
+      flying: 0.2
+      support: 5
+      other: 1
+      requiredRole: 4
+      requireRole: 1
+      ensureRequiredRole: 1
+    - label: Pursuit Squad
+      weight: 1.3
+      unlockSeconds: 90
+      minMembers: 5
+      maxMembers: 9
+      radius: 9
+      formation: 0
+      chaff: 0.7
+      ranged: 0.3
+      heavy: 0.2
+      flying: 5
+      support: 0.2
+      other: 1
+      requiredRole: 3
+      requireRole: 1
+      ensureRequiredRole: 1
+    phases:
+    - label: Buildup
+      duration: {x: 20, y: 35}
+      spawnMultiplier: 0.9
+    - label: Assault
+      duration: {x: 10, y: 20}
+      spawnMultiplier: 1.5
+    - label: Sustain
+      duration: {x: 15, y: 25}
+      spawnMultiplier: 1
+    - label: Relief
+      duration: {x: 8, y: 15}
+      spawnMultiplier: 0.45
+    overallSpawnRate: 1
+    roles:
+    - role: 0
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 1.8
+      endSpeed: 1.7
+      endDamage: 2.2
+      encounterCost: 1
+    - role: 1
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.75
+          inSlope: 0
+          outSlope: 0.75
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1.5
+          inSlope: 0.75
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.2
+      endSpeed: 1.5
+      endDamage: 2.5
+      encounterCost: 2
+    - role: 2
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.65
+          inSlope: 0
+          outSlope: 0.8000001
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1.45
+          inSlope: 0.8000001
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.8
+      endSpeed: 1.45
+      endDamage: 2.6
+      encounterCost: 4
+    - role: 3
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.7
+          inSlope: 0
+          outSlope: 0.7
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1.4
+          inSlope: 0.7
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.1
+      endSpeed: 1.35
+      endDamage: 2.2
+      encounterCost: 3
+    - role: 4
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.4
+      endSpeed: 1.45
+      endDamage: 1
+      encounterCost: 6
+    - role: 5
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.2
+      endSpeed: 1.5
+      endDamage: 2.2
+      encounterCost: 2
+    roleHealthDifficultyInfluence: 0.6
+    roleSpeedDifficultyInfluence: 0.25
+    roleDamageDifficultyInfluence: 0.5
+    empEndSpeedBeforeVariant: 1.3
+    retireDistance: 180
+    retireGraceSeconds: 12
+    populationScanInterval: 0.5
+    maxRetirementsPerScan: 12
+    protectElites: 0
+    protectEMP: 1
+    protectSupport: 0
+    specialistRetireDistance: 250
+    specialistRetireGraceSeconds: 30
+    parkedCarProtectionDistance: 25
+    protectWounded: 0
+    protectNearDecoyDistance: 30

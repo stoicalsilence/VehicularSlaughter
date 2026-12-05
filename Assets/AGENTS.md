@@ -27,3 +27,8 @@ The tarot card definitions and effects are `ScriptableObject` assets under `Asse
 - For a gameplay change, let Unity import and compile, check the Console, then play the affected scene and path. The project includes Unity Test Framework, but no dedicated first-party test assembly was found; use focused tests when a change warrants them.
 - Use direct project access and playtest in the Unity engine for verification. Do not ask to use or invoke the Computer Use skill for this project.
 - Do not commit generated `Library`, `Temp`, `Obj`, `Logs`, `UserSettings`, or IDE project files. The repository's `.gitignore` covers these.
+
+## Text and UI formatting
+
+- Never use the middle dot (`·`) as a separator in text or UI. Use a comma, slash, colon, or plain space as appropriate.
+- Never use the Unicode arrow (`→`). Use the ASCII arrow (`->`) instead.

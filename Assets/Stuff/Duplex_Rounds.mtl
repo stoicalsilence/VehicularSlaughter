@@ -1,0 +1,48 @@
+newmtl Brass
+Ka 0.12 0.12 0.12
+Kd 0.790 0.520 0.200
+Ks 0.320 0.230 0.100
+Ns 36
+d 1.0
+illum 2
+
+newmtl Brass_Bevel
+Ka 0.12 0.12 0.12
+Kd 0.950 0.700 0.320
+Ks 0.380 0.280 0.130
+Ns 42
+d 1.0
+illum 2
+
+newmtl Dark_Metal
+Ka 0.12 0.12 0.12
+Kd 0.230 0.190 0.170
+Ks 0.140 0.130 0.120
+Ns 22
+d 1.0
+illum 2
+
+newmtl Violet_Band
+Ka 0.12 0.12 0.12
+Kd 0.320 0.190 0.490
+Ks 0.160 0.100 0.250
+Ns 25
+d 1.0
+illum 2
+
+newmtl Copper
+Ka 0.12 0.12 0.12
+Kd 0.700 0.310 0.170
+Ks 0.320 0.160 0.090
+Ns 38
+d 1.0
+illum 2
+
+newmtl Copper_Tip
+Ka 0.12 0.12 0.12
+Kd 0.910 0.500 0.280
+Ks 0.370 0.190 0.100
+Ns 40
+d 1.0
+illum 2
+

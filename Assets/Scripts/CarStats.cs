@@ -36,6 +36,7 @@ public sealed class CarStats : MonoBehaviour
 
     [Header("Mounted Turret")]
     [SerializeField, Min(0f)] public float turretDamagePerShot = 10f;
+    [SerializeField, Min(1)] public int turretPelletsPerShot = 1;
     [SerializeField, Min(0f)] public float turretKnockbackForce = 5f;
     [SerializeField, Min(0.01f)] public float turretFireRate = 6f;
     [SerializeField, Range(0f, 20f)] public float turretAccuracySpreadDegrees = 1.25f;
@@ -95,6 +96,7 @@ public sealed class CarStats : MonoBehaviour
         vehicleThornsDamage = Mathf.Max(0f, vehicleThornsDamage);
 
         turretDamagePerShot = Mathf.Max(0f, turretDamagePerShot);
+        turretPelletsPerShot = Mathf.Max(1, turretPelletsPerShot);
         turretKnockbackForce = Mathf.Max(0f, turretKnockbackForce);
         turretFireRate = Mathf.Max(0.01f, turretFireRate);
         turretAccuracySpreadDegrees = Mathf.Clamp(turretAccuracySpreadDegrees, 0f, 20f);

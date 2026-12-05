@@ -303,24 +303,6 @@ public class CarController : MonoBehaviour
     // A reset is not ordinary healing; HUDs can snap instead of animating.
     public event Action VehicleHealthReset;
 
-    //CONTROLS
-
-    [Space(20)]
-    //[Header("CONTROLS")]
-    [Space(10)]
-    //The following variables lets you to set up touch controls for mobile devices.
-    public bool useTouchControls = false;
-    public GameObject throttleButton;
-    PrometeoTouchInput throttlePTI;
-    public GameObject reverseButton;
-    PrometeoTouchInput reversePTI;
-    public GameObject turnRightButton;
-    PrometeoTouchInput turnRightPTI;
-    public GameObject turnLeftButton;
-    PrometeoTouchInput turnLeftPTI;
-    public GameObject handbrakeButton;
-    PrometeoTouchInput handbrakePTI;
-
     //CAR DATA
 
     [HideInInspector]
@@ -370,11 +352,10 @@ public class CarController : MonoBehaviour
     float localVelocityZ;
     float localVelocityX;
     bool deceleratingCar;
-    bool touchControlsSetup = false;
 
     // The vehicle can remain active physically while player input is disabled (for example,
     // when the player exits it). VehicleSeat owns this switch.
-    [SerializeField, Tooltip("When false, keyboard/touch driving input is ignored. Vehicle physics and effects continue.")]
+    [SerializeField, Tooltip("When false, keyboard driving input is ignored. Vehicle physics and effects continue.")]
     private bool playerDrivingEnabled = true;
 
     [Header("Parking Brake")]
@@ -638,29 +619,6 @@ public class CarController : MonoBehaviour
             RLWTireSkid.enabled = false;
         if (RRWTireSkid != null)
             RRWTireSkid.enabled = false;
-
-        if (useTouchControls)
-        {
-            if (throttleButton != null && reverseButton != null &&
-            turnRightButton != null && turnLeftButton != null
-            && handbrakeButton != null)
-            {
-
-                throttlePTI = throttleButton.GetComponent<PrometeoTouchInput>();
-                reversePTI = reverseButton.GetComponent<PrometeoTouchInput>();
-                turnLeftPTI = turnLeftButton.GetComponent<PrometeoTouchInput>();
-                turnRightPTI = turnRightButton.GetComponent<PrometeoTouchInput>();
-                handbrakePTI = handbrakeButton.GetComponent<PrometeoTouchInput>();
-                touchControlsSetup = true;
-
-            }
-            else
-            {
-                String ex = "Touch controls are not completely set up. You must drag and drop your scene buttons in the" +
-                " PrometeoCarController component.";
-                Debug.LogWarning(ex);
-            }
-        }
 
         // Hide the old indicator once, if a legacy scene still assigns it.
         if (lastDamageTakenText != null)
@@ -1237,14 +1195,10 @@ public class CarController : MonoBehaviour
         // Save the local velocity of the car in the z axis. Used to know if the car is going forward or backwards.
         localVelocityZ = transform.InverseTransformDirection(carRigidbody.velocity).z;
 
-        // Resolve the driving inputs once so audio and visual effects work with both keyboard and touch controls.
-        bool useTouchInput = useTouchControls && touchControlsSetup;
-        bool forwardInput = playerDrivingEnabled &&
-                            (useTouchInput ? throttlePTI.buttonPressed : Input.GetKey(KeyCode.W));
-        bool reverseInput = playerDrivingEnabled &&
-                            (useTouchInput ? reversePTI.buttonPressed : Input.GetKey(KeyCode.S));
-        bool handbrakeInput = playerDrivingEnabled &&
-                              (useTouchInput ? handbrakePTI.buttonPressed : Input.GetKey(KeyCode.Space));
+        // Resolve driving input once for the drivetrain, audio and effects.
+        bool forwardInput = playerDrivingEnabled && Input.GetKey(KeyCode.W);
+        bool reverseInput = playerDrivingEnabled && Input.GetKey(KeyCode.S);
+        bool handbrakeInput = playerDrivingEnabled && Input.GetKey(KeyCode.Space);
 
         // Starting to drive automatically disengages the parking brake.
         // The seat check prevents input from controlling an unoccupied car.
@@ -1286,117 +1240,51 @@ public class CarController : MonoBehaviour
 
         //CAR PHYSICS
 
-        /*
-        The next part is regarding to the car controller. First, it checks if the user wants to use touch controls (for
-        mobile devices) or analog input controls (WASD + Space).
-
-        The following methods are called whenever a certain key is pressed. For example, in the first 'if' we call the
-        method GoForward() if the user has pressed W.
-
-        In this part of the code we specify what the car needs to do if the user presses W (throttle), S (reverse),
-        A (turn left), D (turn right) or Space bar (handbrake).
-        */
-        if (useTouchControls && touchControlsSetup)
+        // Keyboard controls: W/S drive, A/D steer, and Space applies the handbrake.
+        if (forwardInput)
         {
-
-            if (forwardInput)
-            {
-                CancelInvoke("DecelerateCar");
-                deceleratingCar = false;
-                GoForward();
-            }
-            if (reverseInput)
-            {
-                CancelInvoke("DecelerateCar");
-                deceleratingCar = false;
-                GoReverse();
-            }
-
-            if (playerDrivingEnabled && turnLeftPTI.buttonPressed)
-            {
-                TurnLeft();
-            }
-            if (playerDrivingEnabled && turnRightPTI.buttonPressed)
-            {
-                TurnRight();
-            }
-            if (handbrakeInput)
-            {
-                CancelInvoke("DecelerateCar");
-                deceleratingCar = false;
-                Handbrake();
-            }
-            // Start traction recovery once when the touch handbrake is released.
-            // RecoverTraction schedules any remaining recovery steps itself.
-            if (!handbrakeInput && isTractionLocked)
-            {
-                RecoverTraction();
-            }
-            if ((!forwardInput && !reverseInput))
-            {
-                ThrottleOff();
-            }
-            if ((!reverseInput && !forwardInput) && !handbrakeInput && !deceleratingCar)
-            {
-                InvokeRepeating("DecelerateCar", 0f, 0.1f);
-                deceleratingCar = true;
-            }
-            if (!turnLeftPTI.buttonPressed && !turnRightPTI.buttonPressed && steeringAxis != 0f)
-            {
-                ResetSteeringAngle();
-            }
-
+            CancelInvoke("DecelerateCar");
+            deceleratingCar = false;
+            GoForward();
         }
-        else
+        if (reverseInput)
         {
-
-            if (forwardInput)
-            {
-                CancelInvoke("DecelerateCar");
-                deceleratingCar = false;
-                GoForward();
-            }
-            if (reverseInput)
-            {
-                CancelInvoke("DecelerateCar");
-                deceleratingCar = false;
-                GoReverse();
-            }
-
-            if (playerDrivingEnabled && Input.GetKey(KeyCode.A))
-            {
-                TurnLeft();
-            }
-            if (playerDrivingEnabled && Input.GetKey(KeyCode.D))
-            {
-                TurnRight();
-            }
-            if (handbrakeInput)
-            {
-                CancelInvoke("DecelerateCar");
-                deceleratingCar = false;
-                Handbrake();
-            }
-            if (playerDrivingEnabled && Input.GetKeyUp(KeyCode.Space))
-            {
-                RecoverTraction();
-            }
-            if ((!reverseInput && !forwardInput))
-            {
-                ThrottleOff();
-            }
-            if ((!reverseInput && !forwardInput) && !handbrakeInput && !deceleratingCar)
-            {
-                InvokeRepeating("DecelerateCar", 0f, 0.1f);
-                deceleratingCar = true;
-            }
-            if (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D) && steeringAxis != 0f)
-            {
-                ResetSteeringAngle();
-            }
-
+            CancelInvoke("DecelerateCar");
+            deceleratingCar = false;
+            GoReverse();
         }
 
+        if (playerDrivingEnabled && Input.GetKey(KeyCode.A))
+        {
+            TurnLeft();
+        }
+        if (playerDrivingEnabled && Input.GetKey(KeyCode.D))
+        {
+            TurnRight();
+        }
+        if (handbrakeInput)
+        {
+            CancelInvoke("DecelerateCar");
+            deceleratingCar = false;
+            Handbrake();
+        }
+        if (playerDrivingEnabled && Input.GetKeyUp(KeyCode.Space))
+        {
+            RecoverTraction();
+        }
+        if (!reverseInput && !forwardInput)
+        {
+            ThrottleOff();
+        }
+        if (!reverseInput && !forwardInput && !handbrakeInput && !deceleratingCar)
+        {
+            InvokeRepeating("DecelerateCar", 0f, 0.1f);
+            deceleratingCar = true;
+        }
+        if (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D) && steeringAxis != 0f)
+        {
+            ResetSteeringAngle();
+        }
 
         // We call the method AnimateWheelMeshes() in order to match the wheel collider movements with the 3D meshes of the wheels.
         AnimateWheelMeshes();
@@ -1998,8 +1886,7 @@ public class CarController : MonoBehaviour
             RRwheelFriction.extremumSlip = RRWextremumSlip * driftMultiplier * driftingAxis;
             rearRightCollider.sidewaysFriction = RRwheelFriction;
 
-            // Schedule exactly one next step; the touch input does not call this
-            // continuously while the handbrake is released.
+            // Schedule exactly one next step until traction recovery completes.
             Invoke(nameof(RecoverTraction), Mathf.Max(Time.deltaTime, 0.01f));
         }
         else

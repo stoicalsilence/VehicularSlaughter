@@ -33,6 +33,7 @@ public class TurretGun : MonoBehaviour
     [SerializeField] private LineRenderer bulletTracer;
 
     [SerializeField] private float damagePerShot => carStats.turretDamagePerShot;
+    [SerializeField] private int pelletsPerShot => carStats.turretPelletsPerShot;
 
     [SerializeField] private float knockbackForce => carStats.turretKnockbackForce;
 
@@ -854,6 +855,39 @@ public class TurretGun : MonoBehaviour
 
         totalShotsFired++;
 
+        for (int pellet = 0; pellet < Mathf.Max(1, pelletsPerShot); pellet++)
+        {
+            FirePellet(shotOrigin, baseDirection, shotDistance);
+            if (!isActiveAndEnabled || empDisabled)
+                break;
+        }
+
+        if (!isActiveAndEnabled || empDisabled)
+        {
+            currentAmmo = Mathf.Max(0, currentAmmo - 1);
+            return;
+        }
+
+        PlayMuzzleFlash();
+        EjectCasing();
+
+        if (fireSound != null)
+            audioSource.PlayOneShot(fireSound);
+
+        currentAmmo = Mathf.Max(0, currentAmmo - 1);
+
+        if (currentAmmo <= 0)
+        {
+            BeginReload();
+            return;
+        }
+
+        nextShotTime =
+            Time.time + (1f / Mathf.Max(0.01f, EffectiveFireRate));
+    }
+
+    private void FirePellet(Vector3 shotOrigin, Vector3 baseDirection, float shotDistance)
+    {
         Vector3 shotDirection = ApplyAccuracySpread(baseDirection);
 
         // Use the effective range for both the ray and its visual tracer.
@@ -901,10 +935,7 @@ public class TurretGun : MonoBehaviour
 
             ApplyDamage(hit, finalDamage, criticalHits);
             if (!isActiveAndEnabled || empDisabled)
-            {
-                currentAmmo = Mathf.Max(0, currentAmmo - 1);
                 return;
-            }
 
             if (hit.collider.gameObject.layer == 7 || hit.collider.GetComponentInParent<DestructibleEnemyStructure>() != null)
             {
@@ -953,28 +984,6 @@ public class TurretGun : MonoBehaviour
         }
 
         ShowTracer(shotOrigin, tracerEnd);
-        PlayMuzzleFlash();
-        EjectCasing();
-
-        if (fireSound != null)
-        {
-            audioSource.PlayOneShot(fireSound);
-            //AudioManager.Play3D(
-            //    fireSound,
-            //    shotOrigin,
-            //    fireSoundVolume, 1, 1, 50);
-        }
-
-        currentAmmo = Mathf.Max(0, currentAmmo - 1);
-
-        if (currentAmmo <= 0)
-        {
-            BeginReload();
-            return;
-        }
-
-        nextShotTime =
-            Time.time + (1f / Mathf.Max(0.01f, EffectiveFireRate));
     }
 
 

@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
 
 [DefaultExecutionOrder(-100)]
 [DisallowMultipleComponent]
-public sealed class HordeManager : MonoBehaviour
+public sealed partial class HordeManager : MonoBehaviour
 {
     public static HordeManager Instance { get; private set; }
 
@@ -109,15 +110,7 @@ public sealed class HordeManager : MonoBehaviour
     private sealed class SwarmEvent
     {
         [Min(0f)] public float startSeconds;
-        [Min(0.1f)] public float duration = 30f;
-        [Min(1f)] public float spawnMultiplier = 3f;
-
-        public SwarmEvent(float start, float length, float multiplier)
-        {
-            startSeconds = start;
-            duration = length;
-            spawnMultiplier = multiplier;
-        }
+        // Only the old timestamp is needed for deserialization/migration.
     }
 
     [Header("Survival Run References")]
@@ -146,13 +139,12 @@ public sealed class HordeManager : MonoBehaviour
 
     [Header("Spawn performance budget")]
     [SerializeField, Min(1)] private int normalActiveEnemyLimit = 250;
-    [SerializeField, Min(1)] private int swarmActiveEnemyLimit = 350;
     [SerializeField, Min(1)] private int maxSpawnsPerFrame = 12;
     [SerializeField, Min(0.1f)] private float maxEnemiesPerSecond = 60f;
 
-    [Header("Tarot Encounters (optional swarm replacement)")]
-    [Tooltip("Reuse the existing swarm start times for Tarot encounters. Leave off until the deck and HUD are ready.")]
-    [SerializeField] private bool replaceSwarmsWithTarot;
+    [Header("Tarot Encounters")]
+    [FormerlySerializedAs("replaceSwarmsWithTarot")]
+    [SerializeField] private bool enableTarotSchedule = true;
     [SerializeField] private TarotEncounterDirector tarotDirector;
     [Tooltip("Debug: request one additional live Tarot draw when the run begins, independently of the normal schedule.")]
     [SerializeField] private bool debugTarotDrawOnStart;
@@ -209,19 +201,43 @@ public sealed class HordeManager : MonoBehaviour
         }
         return null;
     }
-    private bool UseTarotSchedule => replaceSwarmsWithTarot && tarotDirector != null && tarotDirector.IsReadyForSchedule;
+    private bool UseTarotSchedule => enableTarotSchedule && tarotDirector != null && tarotDirector.IsReadyForSchedule;
+    [Tooltip("Elapsed gameplay seconds. If legacy swarm schedule data exists, it is used until migrated via the component context menu.")]
+    [SerializeField] private float[] tarotSchedule = { 210f, 390f, 570f, 720f, 870f };
+    // Serialized compatibility only; no swarm gameplay remains.
+    [SerializeField, HideInInspector] private SwarmEvent[] swarms = new SwarmEvent[0];
 
-    [Header("Swarm Schedule (elapsed seconds)")]
-    [SerializeField, Min(0f)] private float swarmWarningSeconds = 8f;
-    [SerializeField]
-    private SwarmEvent[] swarms =
+    [ContextMenu("Migrate Old Swarm Times To Tarot Schedule")]
+    private void MigrateTarotSchedule()
     {
-        new SwarmEvent(210f, 25f, 3f),
-        new SwarmEvent(390f, 30f, 3.2f),
-        new SwarmEvent(570f, 35f, 3.4f),
-        new SwarmEvent(720f, 35f, 3.6f),
-        new SwarmEvent(870f, 30f, 4.5f)
-    };
+#if UNITY_EDITOR
+        if (!Application.isPlaying) UnityEditor.Undo.RecordObject(this, "Migrate Tarot schedule");
+#endif
+        if (swarms != null && swarms.Length > 0) tarotSchedule = GetAuthoredTarotTimes();
+        swarms = new SwarmEvent[0];
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+        }
+#endif
+    }
+
+    private float[] GetAuthoredTarotTimes()
+    {
+        var times = new List<float>();
+        if (swarms != null && swarms.Length > 0)
+        {
+            foreach (SwarmEvent entry in swarms)
+                if (entry != null && entry.startSeconds >= 0f && !float.IsInfinity(entry.startSeconds) && !float.IsNaN(entry.startSeconds)) times.Add(entry.startSeconds);
+        }
+        else if (tarotSchedule != null)
+            foreach (float time in tarotSchedule)
+                if (time >= 0f && !float.IsInfinity(time) && !float.IsNaN(time)) times.Add(time);
+        times.Sort();
+        return times.ToArray();
+    }
 
     [Header("Temporary XP Fountain")]
     [SerializeField] private GameObject xpFountainPrefab;
@@ -238,14 +254,12 @@ public sealed class HordeManager : MonoBehaviour
     [Header("HUD (TextMeshProUGUI)")]
     [SerializeField] private TextMeshProUGUI runTimerText;
     [SerializeField] private TextMeshProUGUI difficultyText;
-    [SerializeField] private TextMeshProUGUI swarmStatusText;
+    [SerializeField, HideInInspector] private TextMeshProUGUI swarmStatusText;
     [SerializeField] private TextMeshProUGUI fountainStatusText;
     [SerializeField] private TextMeshProUGUI announcementText;
 
     [Header("Announcements")]
-    [SerializeField] private Color swarmColor = new Color(1f, 0.3f, 0.2f);
     [SerializeField] private Color fountainColor = new Color(0.3f, 0.95f, 1f);
-    [SerializeField] private AudioClip swarmWarningSound;
     [SerializeField] private AudioClip fountainSpawnSound;
     [SerializeField] private AudioClip empExplosionSound;
     [SerializeField] private AudioClip eliteDropCrateSound;
@@ -268,8 +282,9 @@ public sealed class HordeManager : MonoBehaviour
     public float EnemyHealthMultiplier { get; private set; } = 1f;
     public float EnemySpeedMultiplier { get; private set; } = 1f;
     public float EnemyDamageMultiplier { get; private set; } = 1f;
-    public float CurrentSwarmMultiplier { get; private set; } = 1f;
-    public bool IsSwarmActive { get; private set; }
+    // Compatibility for older HUD consumers. The swarm mechanic is retired.
+    public float CurrentSwarmMultiplier => 1f;
+    public bool IsSwarmActive => false;
     public GameObject ActiveFountain { get; private set; }
     public float FountainSecondsRemaining => ActiveFountain != null
         ? Mathf.Max(0f, fountainExpiresAt - ElapsedSeconds) : 0f;
@@ -278,7 +293,6 @@ public sealed class HordeManager : MonoBehaviour
     public event Action FountainDespawned;
 
     private bool hasStarted;
-    private bool[] swarmWarned;
     private float[] sortedFountainTimes;
     private int nextFountainIndex;
     private float fountainExpiresAt;
@@ -293,8 +307,6 @@ public sealed class HordeManager : MonoBehaviour
     private int lastTimer = -1;
     private int lastDifficulty = -1;
     private int lastThreat = -1;
-    private int lastSwarmSeconds = -1;
-    private int lastSwarmMode = -1;
     private int lastFountainSeconds = -1;
     private int lastFountainMode = -1;
 
@@ -529,8 +541,7 @@ public sealed class HordeManager : MonoBehaviour
         TarotModifiers.Clear();
         spawnCredit = 0f;
         fountainPending = false;
-        IsSwarmActive = false;
-        CurrentSwarmMultiplier = 1f;
+        ResetDirectedSpawning();
         RemoveFountain();
         KillAnnouncement();
     }
@@ -687,7 +698,10 @@ public sealed class HordeManager : MonoBehaviour
             enemyIndices[last] = index;
 
         if (!object.ReferenceEquals(removed, null))
+        {
             enemyIndices.Remove(removed);
+            ForgetRetirementCandidate(removed);
+        }
 
         // Killing or despawning a banner revokes its buffs immediately, even
         // between periodic aura passes. Other overlapping sources remain valid.
@@ -840,7 +854,7 @@ public sealed class HordeManager : MonoBehaviour
 
     private HordeEnemy SpawnFromPool(EnemyPool pool, Vector3 position, Quaternion rotation,
         HordeEnemyVariant? forcedVariant = null, float extraHealth = 1f, float extraSpeed = 1f,
-        float extraDamage = 1f, float extraMotion = 1f, float extraScale = 1f, bool tarotEvent = false)
+        float extraDamage = 1f, float extraMotion = 1f, float extraScale = 1f, bool tarotEvent = false, bool directed = false)
     {
         HordeEnemy enemy = null;
         while (pool.inactive.Count > 0 && enemy == null)
@@ -863,6 +877,7 @@ public sealed class HordeManager : MonoBehaviour
         float health = EnemyHealthMultiplier;
         float speed = EnemySpeedMultiplier;
         float damage = EnemyDamageMultiplier;
+        if (directed) ApplyDirectedStats(pool, modifier, ref health, ref speed, ref damage);
         float scale = 1f;
         float motion = 1f;
         if (modifier == HordeEnemyVariant.Elite)
@@ -1043,7 +1058,7 @@ public sealed class HordeManager : MonoBehaviour
     }
 
     // ==================================================
-    // RUN CLOCK, DIFFICULTY, SWARMS, FOUNTAINS AND HUD
+    // RUN CLOCK, DIFFICULTY, TAROT, FOUNTAINS AND HUD
     // ==================================================
 
     private void Start()
@@ -1073,7 +1088,7 @@ public sealed class HordeManager : MonoBehaviour
                 break;
             }
         if (startAutomatically) BeginRun();
-        else RefreshHUD(0f, 0f);
+        else RefreshHUD();
 
         InvokeRepeating(nameof(SpawnCrates), 3, crateSpawnInterval);
     }
@@ -1083,6 +1098,7 @@ public sealed class HordeManager : MonoBehaviour
     internal void EndRun()
     {
         IsRunning = false;
+        ResetDirectedSpawning();
         CancelInvoke(nameof(SpawnCrates));
     }
 
@@ -1113,16 +1129,9 @@ public sealed class HordeManager : MonoBehaviour
         IsRunning = true;
         var lighting = GetComponentInChildren<RunLighting>();
         if (lighting != null && lighting.isActiveAndEnabled) lighting.OnRunStarted();
-        swarmWarned = new bool[swarms != null ? swarms.Length : 0];
-        // Reuse authored swarm start times without modifying the original schedule.
-        var tarotTimes = new List<float>();
-        if (swarms != null)
-            foreach (SwarmEvent swarm in swarms)
-                if (swarm != null && swarm.startSeconds >= 0f &&
-                    !float.IsNaN(swarm.startSeconds) && !float.IsInfinity(swarm.startSeconds))
-                    tarotTimes.Add(swarm.startSeconds);
-        tarotTimes.Sort();
-        tarotEventTimes = tarotTimes.ToArray();
+        tarotEventTimes = GetAuthoredTarotTimes();
+        ResetDirectedSpawning();
+        if (swarmStatusText != null) swarmStatusText.text = "";
         nextTarotEvent = 0;
         startupTarotPending = debugTarotDrawOnStart;
         sortedFountainTimes = fountainSpawnTimes != null ? (float[])fountainSpawnTimes.Clone() : new float[0];
@@ -1131,7 +1140,7 @@ public sealed class HordeManager : MonoBehaviour
         spawnCredit = 0f;
         runActiveLimit = Mathf.Max(1, normalActiveEnemyLimit);
         CalculateThreat();
-        RefreshHUD(0f, 0f);
+        RefreshHUD();
     }
 
     private void Update()
@@ -1144,23 +1153,13 @@ public sealed class HordeManager : MonoBehaviour
         ElapsedSeconds += dt;
 
         CalculateThreat();
-        float swarmRemaining = 0f, warningRemaining = 0f;
-        if (UseTarotSchedule)
-        {
-            IsSwarmActive = false;
-            CurrentSwarmMultiplier = 1f;
-        }
-        else UpdateSwarms(out swarmRemaining, out warningRemaining);
         UpdateFountains();
-        if (!IsRunning) return; // a fountain event listener may have disabled this manager
-        float rate = SpawnRateMultiplier * CurrentSwarmMultiplier;
+        if (!IsRunning) return;
+        float rate = SpawnRateMultiplier;
         if (BaseEnemiesPerSecond > 0f)
             rate = Mathf.Min(rate, Mathf.Max(0.1f, maxEnemiesPerSecond) / BaseEnemiesPerSecond);
-        TickRunSpawning(dt, rate,
-            IsSwarmActive ? Mathf.Max(normalActiveEnemyLimit, swarmActiveEnemyLimit) : normalActiveEnemyLimit,
-            maxSpawnsPerFrame);
-
-        RefreshHUD(swarmRemaining, warningRemaining);
+        TickSpawnMode(dt, rate);
+        RefreshHUD();
     }
 
     // After ordinary Updates, so a crate/fountain/pause menu opened this frame wins.
@@ -1217,49 +1216,6 @@ public sealed class HordeManager : MonoBehaviour
         return Mathf.Lerp(1f, Mathf.Max(1f, end), ramp) * (1f + extra * Mathf.Max(0f, influence));
     }
 
-    private void UpdateSwarms(out float activeRemaining, out float warningRemaining)
-    {
-        bool wasActive = IsSwarmActive;
-        IsSwarmActive = false;
-        CurrentSwarmMultiplier = 1f;
-        activeRemaining = 0f;
-        warningRemaining = 0f;
-        bool newWarning = false;
-        bool startedWithoutWarning = false;
-        if (swarms != null)
-        {
-            if (swarmWarned.Length != swarms.Length)
-                Array.Resize(ref swarmWarned, swarms.Length);
-            for (int i = 0; i < swarms.Length; i++)
-            {
-                SwarmEvent swarm = swarms[i];
-                if (swarm == null || swarm.startSeconds < 0f) continue;
-                float end = swarm.startSeconds + Mathf.Max(0.1f, swarm.duration);
-                if (ElapsedSeconds >= end) continue;
-                if (ElapsedSeconds >= swarm.startSeconds)
-                {
-                    if (!swarmWarned[i]) startedWithoutWarning = true;
-                    swarmWarned[i] = true;
-                    IsSwarmActive = true;
-                    CurrentSwarmMultiplier = Mathf.Max(CurrentSwarmMultiplier, swarm.spawnMultiplier);
-                    activeRemaining = Mathf.Max(activeRemaining, end - ElapsedSeconds);
-                }
-                else if (ElapsedSeconds >= swarm.startSeconds - Mathf.Max(0f, swarmWarningSeconds))
-                {
-                    float until = swarm.startSeconds - ElapsedSeconds;
-                    warningRemaining = warningRemaining <= 0f ? until : Mathf.Min(warningRemaining, until);
-                    if (!swarmWarned[i]) { swarmWarned[i] = true; newWarning = true; }
-                }
-            }
-        }
-        if (IsSwarmActive && !wasActive)
-            Announce("HORDE INCOMING!", swarmColor, (newWarning || startedWithoutWarning) ? swarmWarningSound : null, 4);
-        else if (newWarning)
-            Announce("HORDE INCOMING", swarmColor, swarmWarningSound, 4);
-        else if (wasActive && !IsSwarmActive)
-            Announce("HORDE SUBSIDING", fountainColor, null, 1);
-    }
-
     private void UpdateFountains()
     {
         if (terrainGenerator == null || xpFountainPrefab == null) return;
@@ -1296,12 +1252,20 @@ public sealed class HordeManager : MonoBehaviour
             if (anchor != null)
             {
                 ActiveFountain = terrainGenerator.SpawnRuntimePOI(xpFountainPrefab, anchor.position, fountainMinDistance, fountainMaxDistance);
-                XPFountain xpFountainScript = ActiveFountain.GetComponent<XPFountain>();
-                xpFountainScript.levelSystem = playerLevelSystem;
-                xpFountainScript.rewardSystem = playerLevelRewardSystem;
-                xpFountainScript.SpawnIn();
                 if (ActiveFountain != null)
                 {
+                    XPFountain xpFountainScript = ActiveFountain.GetComponent<XPFountain>();
+                    if (xpFountainScript == null)
+                    {
+                        Debug.LogWarning("HordeManager: XP fountain prefab is missing XPFountain.", this);
+                        Destroy(ActiveFountain);
+                        ActiveFountain = null;
+                        fountainPending = false;
+                        return;
+                    }
+                    xpFountainScript.levelSystem = playerLevelSystem;
+                    xpFountainScript.rewardSystem = playerLevelRewardSystem;
+                    xpFountainScript.SpawnIn();
                     fountainPending = false;
                     fountainWasActive = true;
                     BindFountainDisplay();
@@ -1383,7 +1347,7 @@ public sealed class HordeManager : MonoBehaviour
             TarotModifiers.GetSpawnWeightBonus(pool.prefab);
     }
 
-    private void RefreshHUD(float swarmRemaining, float warningRemaining)
+    private void RefreshHUD()
     {
         int seconds = Mathf.CeilToInt(RemainingSeconds);
         if (runTimerText != null && seconds != lastTimer)
@@ -1397,15 +1361,6 @@ public sealed class HordeManager : MonoBehaviour
         {
             lastDifficulty = difficulty; lastThreat = threat;
             difficultyText.text = $"DIFFICULTY {difficulty}%  |  THREAT {threat}%";
-        }
-
-        int swarmMode = !IsRunning ? 0 : IsSwarmActive ? 2 : warningRemaining > 0f ? 1 : 0;
-        int swarmSeconds = Mathf.CeilToInt(IsSwarmActive ? swarmRemaining : warningRemaining);
-        if (swarmStatusText != null && (swarmMode != lastSwarmMode || swarmSeconds != lastSwarmSeconds))
-        {
-            lastSwarmMode = swarmMode; lastSwarmSeconds = swarmSeconds;
-            swarmStatusText.text = swarmMode == 2 ? $"HORDE ACTIVE  {FormatTime(swarmSeconds)}" :
-                swarmMode == 1 ? $"HORDE INCOMING  {FormatTime(swarmSeconds)}" : "";
         }
 
         int fountainMode = IsRunning && ActiveFountain != null ? 1 : 0;
@@ -1476,6 +1431,7 @@ public sealed class HordeManager : MonoBehaviour
                 $"Base: {pool.weight:F3} | " +
                 $"Tarot Bonus: {bonus:F3} | " +
                 $"Effective: {EffectiveSpawnWeight(pool):F3} | " +
+                $"Directed: {DirectedWeight(pool, null):F3} | " +
                 $"Active: {pool.activeCount}/{pool.maxActive} | " +
                 $"Unlocked: {ElapsedSeconds >= pool.unlockSeconds}"
             );

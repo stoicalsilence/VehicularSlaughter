@@ -79137,6 +79137,349 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a2168a3747c52947b62f97323153405, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  spawnMode: 1
+  spawnProfile: {fileID: 0}
+  directorSettings:
+    adaptivePlacement: 0
+    groupSpawning: 1
+    pacing: 1
+    recycleDistantEnemies: 1
+    evolvingWeights: 0
+    roleStatScaling: 0
+    encounterCosts: 0
+    slowSpawnRange: {x: 40, y: 65}
+    fastSpawnRange: {x: 80, y: 120}
+    fullSpeedKmh: 100
+    velocitySmoothing: 5
+    teleportResetDistance: 35
+    fastForwardBias: 0.7
+    forwardHalfAngle: 85
+    minForwardTravelSeconds: 2
+    forwardSafetyHalfWidth: 6
+    unoccupiedCarClearance: 8
+    avoidCameraView: 1
+    allowDistantVisibleSpawns: 0
+    visibleSpawnMinimumDistance: 105
+    visibilityPadding: 1.5
+    requireCamera: 1
+    anchorCandidates: 10
+    memberAttempts: 6
+    maximumGroundSlope: 38
+    boundaryPadding: 2
+    terrainOnly: 1
+    blockerLayers:
+      serializedVersion: 2
+      m_Bits: 4294967295
+    extraBodyClearance: 0.15
+    minimumMemberSpacing: 2.8
+    densityRadius: 30
+    densityPenalty: 0.15
+    maxPlacementChecksPerFrame: 64
+    useWeightedGroups: 1
+    weightedGroupMinMembers: 6
+    weightedGroupMaxMembers: 10
+    weightedGroupRadius: 10
+    groupBudgetFraction: 0.5
+    maxGroupCredit: 32
+    maxIndividualCredit: 8
+    groupSizeAtEndMultiplier: 1.3
+    groupDeploymentTimeout: 2.5
+    groupAnchorMaxPlayerTravel: 18
+    groupMembersPerFrame: 6
+    groups:
+    - label: Chaff Horde
+      weight: 5
+      unlockSeconds: 0
+      minMembers: 6
+      maxMembers: 12
+      radius: 8
+      formation: 0
+      chaff: 3
+      ranged: 0.35
+      heavy: 0.25
+      flying: 0.15
+      support: 0.5
+      other: 0.5
+      requiredRole: 0
+      requireRole: 0
+      ensureRequiredRole: 1
+    - label: Firing Squad
+      weight: 2
+      unlockSeconds: 75
+      minMembers: 6
+      maxMembers: 12
+      radius: 8
+      formation: 1
+      chaff: 1
+      ranged: 4
+      heavy: 0.3
+      flying: 0.2
+      support: 0.7
+      other: 1
+      requiredRole: 1
+      requireRole: 1
+      ensureRequiredRole: 1
+    - label: Heavy Assault
+      weight: 1.5
+      unlockSeconds: 150
+      minMembers: 8
+      maxMembers: 14
+      radius: 10
+      formation: 2
+      chaff: 1.5
+      ranged: 0.5
+      heavy: 3.5
+      flying: 0.2
+      support: 0.8
+      other: 1
+      requiredRole: 2
+      requireRole: 1
+      ensureRequiredRole: 1
+    - label: Command Squad
+      weight: 2
+      unlockSeconds: 0
+      minMembers: 8
+      maxMembers: 14
+      radius: 8
+      formation: 0
+      chaff: 1.4
+      ranged: 1.3
+      heavy: 0.7
+      flying: 0.2
+      support: 5
+      other: 1
+      requiredRole: 4
+      requireRole: 1
+      ensureRequiredRole: 1
+    - label: Pursuit Squad
+      weight: 1.3
+      unlockSeconds: 90
+      minMembers: 5
+      maxMembers: 9
+      radius: 9
+      formation: 0
+      chaff: 0.7
+      ranged: 0.3
+      heavy: 0.2
+      flying: 5
+      support: 0.2
+      other: 1
+      requiredRole: 3
+      requireRole: 1
+      ensureRequiredRole: 1
+    phases:
+    - label: Buildup
+      duration: {x: 20, y: 35}
+      spawnMultiplier: 0.9
+    - label: Assault
+      duration: {x: 10, y: 20}
+      spawnMultiplier: 1.5
+    - label: Sustain
+      duration: {x: 15, y: 25}
+      spawnMultiplier: 1
+    - label: Relief
+      duration: {x: 12, y: 20}
+      spawnMultiplier: 0.25
+    overallSpawnRate: 1
+    roles:
+    - role: 0
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 1.8
+      endSpeed: 1.7
+      endDamage: 2.2
+      encounterCost: 1
+    - role: 1
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.75
+          inSlope: 0
+          outSlope: 0.75
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1.5
+          inSlope: 0.75
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.2
+      endSpeed: 1.5
+      endDamage: 2.5
+      encounterCost: 2
+    - role: 2
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.65
+          inSlope: 0
+          outSlope: 0.8000001
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1.45
+          inSlope: 0.8000001
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.8
+      endSpeed: 1.45
+      endDamage: 2.6
+      encounterCost: 4
+    - role: 3
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.7
+          inSlope: 0
+          outSlope: 0.7
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1.4
+          inSlope: 0.7
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.1
+      endSpeed: 1.35
+      endDamage: 2.2
+      encounterCost: 3
+    - role: 4
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.4
+      endSpeed: 1.45
+      endDamage: 1
+      encounterCost: 6
+    - role: 5
+      weightOverRun:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      endHealth: 2.2
+      endSpeed: 1.5
+      endDamage: 2.2
+      encounterCost: 2
+    roleHealthDifficultyInfluence: 0.6
+    roleSpeedDifficultyInfluence: 0.25
+    roleDamageDifficultyInfluence: 0.5
+    empEndSpeedBeforeVariant: 1.3
+    retireDistance: 180
+    retireGraceSeconds: 12
+    populationScanInterval: 0.5
+    maxRetirementsPerScan: 12
+    protectElites: 0
+    protectEMP: 1
+    protectSupport: 0
+    specialistRetireDistance: 250
+    specialistRetireGraceSeconds: 30
+    parkedCarProtectionDistance: 25
+    protectWounded: 0
+    protectNearDecoyDistance: 30
+  supportBannersIndividualOnly: 1
+  showDirectorDebug: 0
+  showDirectorGizmos: 1
+  throttleLegacySpawning: 1
+  throttleDirectedSpawning: 0
+  populationThrottleStart: 0.6
+  populationThrottleFull: 0.9
+  populationMinimumSpawnRate: 0.5
   player: {fileID: 1794892677}
   enemyPrefab: {fileID: 7329631289160143485, guid: 858e2df9d9c44594db609dd233e0c94a, type: 3}
   footstepAudio: {fileID: 0}
@@ -79148,7 +79491,7 @@ MonoBehaviour:
     maxActive: 20
     prewarm: 10
   - prefab: {fileID: 2236483402978118960, guid: f505913527128fa4295b5742a15feef6, type: 3}
-    spawnWeight: 0.14
+    spawnWeight: 0.1
     unlockSeconds: 0
     maxActive: 20
     prewarm: 10
@@ -79170,7 +79513,7 @@ MonoBehaviour:
   playerLevelRewardSystem: {fileID: 1794892685}
   eliteSpawnChance: 0.04
   eliteScale: 1.45
-  eliteHealthMultiplier: 2.5
+  eliteHealthMultiplier: 3
   eliteSpeedMultiplier: 1.25
   eliteDamageMultiplier: 1.75
   eliteCrateDropChance: 0.34
@@ -79211,40 +79554,30 @@ MonoBehaviour:
   fountainSpawnAnchor: {fileID: 1794892677}
   startAutomatically: 1
   runDuration: 900
-  endSpawnMultiplier: 4.4
-  endHealthMultiplier: 3.3
-  endSpeedMultiplier: 2.3
-  endDamageMultiplier: 4
-  timeScalingExponent: 1.35
+  endSpawnMultiplier: 3.3
+  endHealthMultiplier: 3
+  endSpeedMultiplier: 2
+  endDamageMultiplier: 3
+  timeScalingExponent: 1.2
   difficultySpawnInfluence: 1
   difficultyHealthInfluence: 1
   difficultySpeedInfluence: 0.6
   difficultyDamageInfluence: 0.65
   normalActiveEnemyLimit: 250
-  swarmActiveEnemyLimit: 350
   maxSpawnsPerFrame: 12
   maxEnemiesPerSecond: 60
-  replaceSwarmsWithTarot: 1
+  enableTarotSchedule: 1
   tarotDirector: {fileID: 828688657}
-  debugTarotDrawOnStart: 1
+  debugTarotDrawOnStart: 0
   tarotEventReserve: 8
-  swarmWarningSeconds: 0
-  swarms:
-  - startSeconds: 210
-    duration: 12.5
-    spawnMultiplier: 6
-  - startSeconds: 390
-    duration: 15
-    spawnMultiplier: 6.4
-  - startSeconds: 570
-    duration: 17.5
-    spawnMultiplier: 6.8
-  - startSeconds: 720
-    duration: 17.5
-    spawnMultiplier: 7.2
-  - startSeconds: 870
-    duration: 15
-    spawnMultiplier: 9
+  tarotSchedule:
+  - 145
+  - 340
+  - 550
+  - 720
+  - 1040
+  - 1250
+  swarms: []
   xpFountainPrefab: {fileID: 5895606024162874672, guid: 8089708051430f443be8b7ff39dc02f4, type: 3}
   fountainSpawnTimes:
   - 80
@@ -79269,9 +79602,7 @@ MonoBehaviour:
   swarmStatusText: {fileID: 1540092697}
   fountainStatusText: {fileID: 329744387}
   announcementText: {fileID: 607118103}
-  swarmColor: {r: 1, g: 0.3, b: 0.2, a: 1}
   fountainColor: {r: 0.3, g: 0.95, b: 1, a: 1}
-  swarmWarningSound: {fileID: 8300000, guid: 9b0cf85f6e31ec84f814ebec8c124c45, type: 3}
   fountainSpawnSound: {fileID: 8300000, guid: 9b0cf85f6e31ec84f814ebec8c124c45, type: 3}
   empExplosionSound: {fileID: 8300000, guid: a2274bb0934aa4e46b5b131738ec2368, type: 3}
   eliteDropCrateSound: {fileID: 8300000, guid: cf85ded2fad2da246874b7eb9e44d012, type: 3}
@@ -99308,12 +99639,6 @@ MonoBehaviour:
   damageSound: {fileID: 8300000, guid: eeaf41c14064dcc4b80312a5ce895483, type: 3}
   damageParticles: {fileID: 2145631054}
   damageHitVfx: {fileID: 7905216321}
-  useTouchControls: 0
-  throttleButton: {fileID: 0}
-  reverseButton: {fileID: 0}
-  turnRightButton: {fileID: 0}
-  turnLeftButton: {fileID: 0}
-  handbrakeButton: {fileID: 0}
   carSpeed: 0
   isDrifting: 0
   isTractionLocked: 0
@@ -99323,23 +99648,6 @@ MonoBehaviour:
   parkingLockSpeed: 0.3
   parkingBrakeToggleSound: {fileID: 8300000, guid: cc81b8f5296880d4dbe277baeff1c1e2, type: 3}
   parkingBrakeToggleCooldown: 1
---- !u!114 &7905216321
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1085912312}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f29a7db728c4a24922c9a9b50f871d6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  flashScale: 1.35
-  sparkBurstCount: 30
-  sparkSpeed: 6
-  hitLightIntensity: 6
-  hitLightRange: 6
 --- !u!54 &1085912315
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -100275,6 +100583,7 @@ MonoBehaviour:
   carExplosionDamage: 70
   carExplosionDamageRange: 8
   turretDamagePerShot: 10
+  turretPelletsPerShot: 1
   turretKnockbackForce: 5
   turretFireRate: 6
   turretAccuracySpreadDegrees: 1.25
@@ -146147,31 +146456,31 @@ MonoBehaviour:
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
-  - displayName: Antenna
+  - displayName: Radar Dish
+    description: 'Car Turret: +5 meters to Detection Range'
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 3295662577375106750, guid: 9d3f97f3d0f99ba4da5456200f34c98f, type: 3}
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 30
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Latest Model Walkie Talkie
     description: Reduce Airstrike Cooldown by 5 seconds
     rarity: 0
     allowDuplicates: 1
     maxStacks: 8
-    previewPrefab: {fileID: 3295662577375106750, guid: 9d3f97f3d0f99ba4da5456200f34c98f, type: 3}
+    previewPrefab: {fileID: 919132149155446097, guid: 466c56d384085d84ca2d10d069ff79d6, type: 3}
     statModifiers:
     - target: 0
       playerStat: 34
       carStat: 0
       flatPerStack: -5
       percentPerStack: 0
-      stackingMode: 0
-  - displayName: Radio
-    description: Increases Radio Call-In Speed by 10%
-    rarity: 0
-    allowDuplicates: 1
-    maxStacks: 15
-    previewPrefab: {fileID: 7444726360668600892, guid: 16c2838579568684f94cdd3a2a8094d5, type: 3}
-    statModifiers:
-    - target: 0
-      playerStat: 31
-      carStat: 0
-      flatPerStack: 0
-      percentPerStack: 0.1
       stackingMode: 0
   - displayName: Pokey boi
     description: +15 Player Thorns & Car Thorns
@@ -146478,7 +146787,7 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
   - displayName: Ghoul Figurine
-    description: Increase Player Jump Height & Move Speed
+    description: Increase Player Jump Height
     rarity: 1
     allowDuplicates: 1
     maxStacks: 30
@@ -146487,19 +146796,7 @@ MonoBehaviour:
     - target: 0
       playerStat: 18
       carStat: 0
-      flatPerStack: 2
-      percentPerStack: 0
-      stackingMode: 0
-    - target: 0
-      playerStat: 10
-      carStat: 20
-      flatPerStack: 2
-      percentPerStack: 0
-      stackingMode: 0
-    - target: 0
-      playerStat: 7
-      carStat: 20
-      flatPerStack: 2
+      flatPerStack: 2.5
       percentPerStack: 0
       stackingMode: 0
   - displayName: Bow
@@ -146753,6 +147050,25 @@ MonoBehaviour:
       flatPerStack: 3
       percentPerStack: 0
       stackingMode: 0
+  - displayName: Duplex Rounds
+    description: 'Player Gun & Car Turret: +1 Projectile per shot.'
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 919132149155446097, guid: 958e7af3a3cb8964ca3ea9cbd0ee2c87, type: 3}
+    statModifiers:
+    - target: 0
+      playerStat: 21
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 32
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
   commonWeight: 55
   rareWeight: 25
   epicWeight: 15
@@ -146886,7 +147202,7 @@ MonoBehaviour:
   - enabled: 1
     playerStat: 3
     carStat: 0
-    displayName: Maximum Health
+    displayName: Health
     percentagePointsDisplayScale: 1
     selectionWeight: 1
     magnitudeMode: 0
@@ -147299,7 +147615,7 @@ MonoBehaviour:
       rare: {x: 1, y: 1}
       epic: {x: 1, y: 2}
       legendary: {x: 2, y: 3}
-  - enabled: 1
+  - enabled: 0
     playerStat: 26
     carStat: 0
     displayName: Critical Damage Multiplier
@@ -147395,7 +147711,7 @@ MonoBehaviour:
       rare: {x: 1, y: 1}
       epic: {x: 1, y: 2}
       legendary: {x: 2, y: 3}
-  - enabled: 1
+  - enabled: 0
     playerStat: 31
     carStat: 0
     displayName: Radio Call-In Speed
@@ -147507,7 +147823,7 @@ MonoBehaviour:
     minimumValue: 3
     useMaximumValue: 0
     maximumValue: 100
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
@@ -147519,11 +147835,11 @@ MonoBehaviour:
       epic: {x: 3, y: 4}
       legendary: {x: 4, y: 6}
     customIntegerRanges:
-      common: {x: 1, y: 1}
-      rare: {x: 1, y: 1}
-      epic: {x: 1, y: 2}
-      legendary: {x: 2, y: 3}
-  - enabled: 1
+      common: {x: 2, y: 2}
+      rare: {x: 4, y: 4}
+      epic: {x: 6, y: 6}
+      legendary: {x: 8, y: 8}
+  - enabled: 0
     playerStat: 35
     carStat: 0
     displayName: Airstrike Delay
@@ -147587,7 +147903,7 @@ MonoBehaviour:
       rare: {x: 1, y: 1}
       epic: {x: 1, y: 2}
       legendary: {x: 2, y: 3}
-  - enabled: 1
+  - enabled: 0
     playerStat: 37
     carStat: 0
     displayName: Airstrike Damage
@@ -147725,7 +148041,7 @@ MonoBehaviour:
     lowerIsBetter: 0
     roundToInteger: 0
     displayMode: 0
-    flatScale: 2
+    flatScale: 4
     zeroValueFallback: 0
     useMinimumValue: 0
     minimumValue: 5
@@ -147815,7 +148131,7 @@ MonoBehaviour:
   - enabled: 1
     playerStat: 0
     carStat: 9
-    displayName: Maximum Durability
+    displayName: Durability
     percentagePointsDisplayScale: 1
     selectionWeight: 1
     magnitudeMode: 0
@@ -148164,7 +148480,7 @@ MonoBehaviour:
       rare: {x: 1, y: 1}
       epic: {x: 1, y: 2}
       legendary: {x: 2, y: 3}
-  - enabled: 1
+  - enabled: 0
     playerStat: 0
     carStat: 27
     displayName: Critical Damage Multiplier
@@ -150889,6 +151205,10 @@ PrefabInstance:
     - target: {fileID: 4759623493003436584, guid: 7e2fc2dd3559bc44aa305ea49db96c1a, type: 3}
       propertyPath: m_Name
       value: AirStrikeExplosion
+      objectReference: {fileID: 0}
+    - target: {fileID: 4759623493003436584, guid: 7e2fc2dd3559bc44aa305ea49db96c1a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7e2fc2dd3559bc44aa305ea49db96c1a, type: 3}
@@ -154401,7 +154721,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh39784
+  m_Name: pb_Mesh121720
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -165705,8 +166025,8 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2094879450}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -85.14445, y: -17.205826, z: -31.250141}
+  m_LocalRotation: {x: 0.17643948, y: 0.5019015, z: -0.10540033, w: 0.8401516}
+  m_LocalPosition: {x: 48.589592, y: 26.214626, z: 126.60777}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 2026003202}
@@ -168981,6 +169301,23 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4777701302679384, guid: 21461e6c060baf044ac3e717ed4170cb, type: 3}
   m_PrefabInstance: {fileID: 2145631053}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7905216321
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1085912312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f29a7db728c4a24922c9a9b50f871d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flashScale: 1.35
+  sparkBurstCount: 30
+  sparkSpeed: 6
+  hitLightIntensity: 6
+  hitLightRange: 6
 --- !u!1001 &7943207611140
 PrefabInstance:
   m_ObjectHideFlags: 0
