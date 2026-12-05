@@ -9,6 +9,8 @@ internal struct MoonMortarShot
     public float Height, Flight, Warning, WarningOffset, WarningFill, Radius, VerticalReach;
     public Color WarningColor;
     public float PlayerDamage, VehicleDamage, HordeDamage, Knockback, StructureDamage, Edge;
+    public Vector2 PlayerLaunch;
+    public Vector3 VehicleLaunch;
     public bool Parked, Structures, Falloff;
     public LayerMask Layers;
     public DestructibleEnemyStructure Owner;
@@ -196,6 +198,21 @@ internal sealed class MoonMortarField
         if (dist > s.Radius) return -1f;
         return s.Falloff ? Mathf.Lerp(1f,Mathf.Clamp01(s.Edge),dist/s.Radius) : 1f;
     }
+    private static Vector3 BlastDirection(Vector3 target, Vector3 landing)
+    {
+        Vector3 direction = target - landing;
+        direction.y = 0f;
+        return direction.sqrMagnitude > .0001f ? direction.normalized : Vector3.forward;
+    }
+    private static void LaunchVehicle(CarController car, MoonMortarShot shot, float fraction)
+    {
+        if (car == null || car.IsVehicleWrecked || fraction <= 0f) return;
+        Vector3 direction = BlastDirection(car.transform.position, shot.Landing);
+        float strength = Mathf.Clamp01(fraction);
+        Vector3 velocity = (direction * shot.VehicleLaunch.x + Vector3.up * shot.VehicleLaunch.y) * strength;
+        Vector3 roll = Vector3.Cross(Vector3.up, direction) * (shot.VehicleLaunch.z * strength);
+        car.TryApplyChunkyLaunch(velocity, roll);
+    }
     private void Damage(MoonMortarShot s)
     {
         if (!Running) return;
@@ -237,11 +254,23 @@ internal sealed class MoonMortarField
         }
         // Use the canonical environmental damage path: player cooldown, occupied-car routing and Tarot grace.
         // Never damage driver and car in the same shell. An unoccupied car is a separate optional recipient.
-        if (occupied != null && carHit > 0f && s.VehicleDamage > 0f) player.TakeDamage(s.VehicleDamage * carHit);
-        else if (occupied == null && playerHit > 0f && s.PlayerDamage > 0f) player.TakeDamage(s.PlayerDamage * playerHit);
+        if (occupied != null && carHit > 0f)
+        {
+            LaunchVehicle(occupied, s, carHit);
+            if (s.VehicleDamage > 0f) player.TakeDamage(s.VehicleDamage * carHit);
+        }
+        else if (occupied == null && playerHit > 0f)
+        {
+            Vector3 direction = BlastDirection(player.transform.position, s.Landing);
+            player.TryApplyChunkyLaunch((direction * s.PlayerLaunch.x + Vector3.up * s.PlayerLaunch.y) * Mathf.Clamp01(playerHit));
+            if (s.PlayerDamage > 0f) player.TakeDamage(s.PlayerDamage * playerHit);
+        }
         if (!Running) return;
-        if (parkedHit > 0f && s.VehicleDamage > 0f && persistent != null && !persistent.IsVehicleWrecked && persistent != occupied)
-            persistent.TakeVehicleDamage(s.VehicleDamage * parkedHit);
+        if (parkedHit > 0f && persistent != null && persistent != occupied)
+        {
+            LaunchVehicle(persistent, s, parkedHit);
+            if (s.VehicleDamage > 0f) persistent.TakeVehicleDamage(s.VehicleDamage * parkedHit);
+        }
         // Capture pool generations before damage: enemy kills may cause nested item explosions and pool reuse.
         foreach (var pair in enemies)
         {

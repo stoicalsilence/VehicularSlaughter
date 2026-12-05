@@ -1191,13 +1191,25 @@ PrefabInstance:
       value: 1.46
       objectReference: {fileID: 0}
     - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
+      propertyPath: shellScale
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
       propertyPath: hordeDamage
       value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
+      propertyPath: impactScale
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
       propertyPath: impactSound
       value: 
       objectReference: {fileID: 8300000, guid: 81f92c127e5ac28409d89153a2786c36, type: 3}
+    - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
+      propertyPath: launchScale
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
       propertyPath: launchSound
       value: 
@@ -1285,6 +1297,10 @@ PrefabInstance:
     - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
       propertyPath: minimumSecondaryScatter
       value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
+      propertyPath: scaleHordeDamageWithThreat
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3997391875623690782, guid: f03a01879ac32d84d9b783bc26be53a0, type: 3}
       propertyPath: scalePlayerAndVehicleDamageWithThreat

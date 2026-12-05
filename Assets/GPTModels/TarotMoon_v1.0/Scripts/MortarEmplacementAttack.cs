@@ -5,7 +5,7 @@ using UnityEngine;
 public sealed class MortarEmplacementAttack : MonoBehaviour
 {
     public enum FireMode { SingleShell, Barrage }
-    public enum BarrageTargeting { LockEntireBarrage, ResampleBeforeEachShot }
+    public enum BarrageTargeting { LockEntireBarrage, ResampleBeforeEachShot, PredictFollowUpShots }
     [Header("Model (+Z forward; pitch rest horizontal)")]
     [SerializeField] private Transform yawPivot, pitchPivot, shellOrigin;
     [SerializeField] private Transform recoilPivot;
@@ -24,7 +24,7 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
 
     [Header("Fire pattern")]
     [SerializeField] private FireMode fireMode = FireMode.Barrage;
-    [SerializeField] private BarrageTargeting barrageTargeting = BarrageTargeting.LockEntireBarrage;
+    [SerializeField] private BarrageTargeting barrageTargeting = BarrageTargeting.PredictFollowUpShots;
     [SerializeField, Range(2, 12)] private int shellsPerBarrage = 3;
     [SerializeField, Min(.05f)] private float secondsBetweenShells = .6f;
     [Tooltip("Random cooldown AFTER the final launch, not after impact.")]
@@ -47,7 +47,11 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
     [Tooltip("Lead sampled physical velocity at lock time only. Zero = current position.")]
     [SerializeField, Min(0f)] private float onFootLeadSeconds = .15f;
     [SerializeField, Min(0f)] private float vehicleLeadSeconds = .1f;
-    [SerializeField, Min(0f)] private float maximumLeadDistance = 8f;
+    [SerializeField, Min(0f)] private float maximumLeadDistance = 20f;
+    [Tooltip("Additional vehicle lead as a fraction of the shell flight time. Applied only while the car is moving.")]
+    [SerializeField, Range(0f, 1f)] private float vehicleFlightLeadFraction = .65f;
+    [Tooltip("Fraction of the usual secondary scatter when predicting follow-up shots.")]
+    [SerializeField, Range(0f, 1f)] private float predictedFollowUpScatter = .55f;
     [SerializeField, Min(0f)] private float landingBoundaryPadding = 1f;
     [Header("Flight / warning")]
     [SerializeField, Min(.25f)] private float minimumFlightSeconds = 3f;
@@ -69,8 +73,15 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
     [SerializeField, Min(0f)] private float vehicleDamage = 20f;
     [SerializeField, Min(0f)] private float hordeDamage = 100f;
     [SerializeField, Min(0f)] private float hordeKnockback = 8f;
+    [Header("Blast launch (metres/second)")]
+    [SerializeField, Min(0f)] private float playerHorizontalLaunch = 12f;
+    [SerializeField, Min(0f)] private float playerUpwardLaunch = 8f;
+    [SerializeField, Min(0f)] private float vehicleHorizontalLaunch = 14f;
+    [SerializeField, Min(0f)] private float vehicleUpwardLaunch = 5f;
+    [Tooltip("Roll added to the vehicle around the sideways push axis, in radians/second.")]
+    [SerializeField, Min(0f)] private float vehicleRollLaunch = 1.2f;
     [SerializeField] private bool damageUnoccupiedVehicle;
-    [SerializeField] private bool damageOtherStructures;
+    [SerializeField] private bool damageOtherStructures = true;
     [SerializeField, Min(0f)] private float structureDamage = 60f;
     [SerializeField] private bool distanceFalloff = true;
     [SerializeField, Range(0f, 1f)] private float edgeDamageFraction = .5f;
@@ -155,7 +166,7 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
         var car = OccupiedCar;
         return car != null && !car.IsVehicleWrecked ? car.transform.position : player.transform.position;
     }
-    private Vector3 PredictedCentre()
+    private Vector3 PredictedCentre(float flight)
     {
         var car = OccupiedCar;
         Vector3 velocity = Vector3.zero; float lead = onFootLeadSeconds;
@@ -163,7 +174,7 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
         {
             if (car != cachedCar) { cachedCar = car; carBody = car.GetComponent<Rigidbody>(); }
             if (carBody != null) velocity = carBody.velocity;
-            lead = vehicleLeadSeconds;
+            lead = vehicleLeadSeconds + Mathf.Max(0f, flight) * Mathf.Clamp01(vehicleFlightLeadFraction);
         }
         else if (playerCollider != null && playerCollider.enabled) velocity = playerCollider.velocity;
         velocity.y = 0f;
@@ -214,24 +225,28 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
             Aim(live, dt, false);
             if (untilShot > 0f || !inRange) return;
             shotCount = fireMode == FireMode.SingleShell ? 1 : Mathf.Clamp(shellsPerBarrage, 2, 12);
-            shotIndex = 0; lockedCentre = PredictedCentre(); scatterAngle = Random.Range(0f, Mathf.PI * 2f);
+            shotIndex = 0; scatterAngle = Random.Range(0f, Mathf.PI * 2f);
         }
         if (untilShot > 0f) return;
         if (!field.HasCapacity) { untilShot = .2f; return; }
-        Vector3 centre = barrageTargeting == BarrageTargeting.ResampleBeforeEachShot ? PredictedCentre() : lockedCentre;
+        float flight = Random.Range(Mathf.Max(.25f, minimumFlightSeconds), Mathf.Max(Mathf.Max(.25f, minimumFlightSeconds), maximumFlightSeconds));
+        Vector3 centre = shotIndex == 0 || barrageTargeting != BarrageTargeting.LockEntireBarrage
+            ? PredictedCentre(flight) : lockedCentre;
+        if (shotIndex == 0) lockedCentre = centre;
         Vector2 offset;
         if (shotIndex == 0) offset = Random.insideUnitCircle * Mathf.Max(0f, firstShellScatter);
         else
         {
             float angle = scatterAngle + (shotIndex - 1) * Mathf.PI * 2f / Mathf.Max(1, shotCount - 1);
             float min = Mathf.Max(0f, minimumSecondaryScatter), max = Mathf.Max(min, maximumSecondaryScatter);
-            offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(min, max);
+            float scatter = barrageTargeting == BarrageTargeting.PredictFollowUpShots
+                ? Mathf.Clamp01(predictedFollowUpScatter) : 1f;
+            offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (Random.Range(min, max) * scatter);
         }
         Vector3 desired = centre + new Vector3(offset.x, 0f, offset.y);
         if (!field.TryGround(desired, landingBoundaryPadding, out Vector3 landing))
         { shotCount = 0; untilShot = Mathf.Max(.1f, failedTargetRetrySeconds); return; }
         Aim(landing, dt, snapAimOnLaunch);
-        float flight = Random.Range(Mathf.Max(.25f, minimumFlightSeconds), Mathf.Max(Mathf.Max(.25f, minimumFlightSeconds), maximumFlightSeconds));
         float hostileScale = Mathf.Clamp(horde.EnemyDamageMultiplier, 1f, Mathf.Max(1f, maximumThreatDamageMultiplier));
         float friendlyScale = Mathf.Clamp(horde.EnemyHealthMultiplier, 1f, Mathf.Max(1f, maximumThreatDamageMultiplier));
         var shot = new MoonMortarShot
@@ -242,7 +257,9 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
             PlayerDamage = playerDamage * (scalePlayerAndVehicleDamageWithThreat ? hostileScale : 1f),
             VehicleDamage = vehicleDamage * (scalePlayerAndVehicleDamageWithThreat ? hostileScale : 1f),
             HordeDamage = hordeDamage * (scaleHordeDamageWithThreat ? friendlyScale : 1f),
-            Knockback = hordeKnockback, Parked = damageUnoccupiedVehicle, Structures = damageOtherStructures,
+            Knockback = hordeKnockback, PlayerLaunch = new Vector2(playerHorizontalLaunch, playerUpwardLaunch),
+            VehicleLaunch = new Vector3(vehicleHorizontalLaunch, vehicleUpwardLaunch, vehicleRollLaunch),
+            Parked = damageUnoccupiedVehicle, Structures = damageOtherStructures,
             StructureDamage = structureDamage, Falloff = distanceFalloff, Edge = edgeDamageFraction, Layers = damageLayers,
             Owner = owner, Shell = shellPrefab, Launch = launchPrefab, Impact = impactPrefab, Marker = groundMarkerMaterial,
             ShellScale = shellScale, LaunchScale = launchScale, ImpactScale = impactScale,

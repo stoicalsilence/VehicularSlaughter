@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: DEATH
   numeral: XIII
   consequenceType: 
-  description: Reduce player health and vehicle durability to 1.
+  description: Player max health and car max durability are reduced by 50%.
   drawWeight: 1
   enabledForDraw: 1
   previewPrefab: {fileID: 3849232211458641343, guid: b226ed34a065aab4e8311af7c1e7dc71, type: 3}

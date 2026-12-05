@@ -18,8 +18,9 @@ public sealed class TarotMoonEffect : TarotEffect
     [Header("First deployment / additional slots / replacements")]
     [SerializeField, Min(0f)] private float minimumFirstSpawnDelay = 10f;
     [SerializeField, Min(0f)] private float maximumFirstSpawnDelay = 25f;
-    [SerializeField, Min(0f)] private float minimumAdditionalSpawnDelay = 75f;
-    [SerializeField, Min(0f)] private float maximumAdditionalSpawnDelay = 120f;
+    [Tooltip("Set both to zero to deploy all initial emplacements together.")]
+    [SerializeField, Min(0f)] private float minimumAdditionalSpawnDelay = 5f;
+    [SerializeField, Min(0f)] private float maximumAdditionalSpawnDelay = 15f;
     [SerializeField, Min(1f)] private float minimumReplacementDelay = 90f;
     [SerializeField, Min(1f)] private float maximumReplacementDelay = 150f;
     [SerializeField, Min(.25f)] private float failedPlacementRetry = 3f;

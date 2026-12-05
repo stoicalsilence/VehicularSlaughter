@@ -5823,7 +5823,7 @@ MonoBehaviour:
   chargeCueSeconds: 1.4
   chargedEmission: {r: 0.8, g: 1.9, b: 3, a: 1}
   fireMode: 1
-  barrageTargeting: 0
+  barrageTargeting: 2
   shellsPerBarrage: 3
   secondsBetweenShells: 0.6
   minimumBarrageCooldown: 10
@@ -5840,7 +5840,9 @@ MonoBehaviour:
   maximumSecondaryScatter: 10
   onFootLeadSeconds: 0.15
   vehicleLeadSeconds: 0.1
-  maximumLeadDistance: 8
+  maximumLeadDistance: 20
+  vehicleFlightLeadFraction: 0.65
+  predictedFollowUpScatter: 0.55
   landingBoundaryPadding: 1
   minimumFlightSeconds: 3
   maximumFlightSeconds: 3
@@ -5857,8 +5859,13 @@ MonoBehaviour:
   vehicleDamage: 20
   hordeDamage: 100
   hordeKnockback: 8
+  playerHorizontalLaunch: 12
+  playerUpwardLaunch: 8
+  vehicleHorizontalLaunch: 14
+  vehicleUpwardLaunch: 5
+  vehicleRollLaunch: 1.2
   damageUnoccupiedVehicle: 0
-  damageOtherStructures: 0
+  damageOtherStructures: 1
   structureDamage: 60
   distanceFalloff: 1
   edgeDamageFraction: 0.5

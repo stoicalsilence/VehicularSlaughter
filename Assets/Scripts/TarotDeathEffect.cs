@@ -14,7 +14,7 @@ public sealed class TarotDeathEffect : TarotEffect
         var player=TarotGameplayUtility.FindHealth(c);
         if(player==null || !player.gameObject.activeInHierarchy || player.CurrentHealth<=0f)return false;
         var car=TarotGameplayUtility.FindVehicle(c,player);
-        return player.CurrentHealth>1f || (car!=null && car.CanReceiveDeathTarot && car.currentVehicleHealth>1f);
+        return player.MaxHealth>1f || (car!=null && car.CanReceiveDeathTarot && car.MaxVehicleHealth>1f);
     }
     public override ITarotEffectRuntime Activate(TarotEffectContext c)
     {

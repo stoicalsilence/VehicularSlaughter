@@ -29,15 +29,22 @@ public sealed class PlayerHealth : MonoBehaviour
     // enemy (for example, environmental damage) uses the fallback cooldown.
     private float nextDamageTime;
     private float tarotProtectionUntil;
+    private bool applyingDeathTarot;
     public bool HasTarotProtection => Time.time < tarotProtectionUntil;
 
-    // Direct fate consequence: no damage redirection, thorns or contact cooldown.
+    // Scale current health with the maximum without the normal maximum-loss damage.
     public void ApplyDeathTarot(float graceSeconds)
     {
-        if (currentHealth <= 0f) return;
+        if (playerStats == null || currentHealth <= 0f) return;
         tarotProtectionUntil = Mathf.Max(tarotProtectionUntil, Time.time + Mathf.Max(0f, graceSeconds));
-        if (currentHealth <= 1f) return;
-        currentHealth = 1f;
+        float oldMaximum = MaxHealth;
+        float newMaximum = Mathf.Max(1f, oldMaximum * 0.5f);
+        if (Mathf.Approximately(oldMaximum, newMaximum)) return;
+        float newCurrent = Mathf.Clamp(currentHealth * (newMaximum / oldMaximum), 1f, newMaximum);
+        applyingDeathTarot = true;
+        try { playerStats.MaxHealth = newMaximum; }
+        finally { applyingDeathTarot = false; }
+        currentHealth = newCurrent;
         HealthChanged?.Invoke(currentHealth, MaxHealth);
         PlayDamageFeedback();
     }
@@ -504,6 +511,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     private void OnMaxHealthChanged(float oldMax, float newMax)
     {
+        if (applyingDeathTarot) return;
         float increase = newMax - oldMax;
         if (increase > 0f && Heal(increase) > 0f)
             return;

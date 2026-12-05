@@ -203,15 +203,22 @@ public class CarController : MonoBehaviour
     public float currentVehicleHealth;
     public bool vehicleWrecked;
     private float tarotProtectionUntil;
+    private bool applyingDeathTarot;
     public bool HasTarotProtection => Time.time < tarotProtectionUntil;
     public bool CanReceiveDeathTarot => enableVehicleImpactSystem && vehicleHealthInitialized && !vehicleWrecked && currentVehicleHealth > 0f;
 
     public void ApplyDeathTarot(float graceSeconds)
     {
-        if (!CanReceiveDeathTarot) return;
+        if (!CanReceiveDeathTarot || carStats == null) return;
         tarotProtectionUntil = Mathf.Max(tarotProtectionUntil, Time.time + Mathf.Max(0f, graceSeconds));
-        if (currentVehicleHealth <= 1f) return;
-        currentVehicleHealth = 1f;
+        float oldMaximum = MaxVehicleHealth;
+        float newMaximum = Mathf.Max(1f, oldMaximum * 0.5f);
+        if (Mathf.Approximately(oldMaximum, newMaximum)) return;
+        float newCurrent = Mathf.Clamp(currentVehicleHealth * (newMaximum / oldMaximum), 1f, newMaximum);
+        applyingDeathTarot = true;
+        try { carStats.MaxVehicleHealth = newMaximum; }
+        finally { applyingDeathTarot = false; }
+        currentVehicleHealth = newCurrent;
         VehicleHealthChanged?.Invoke(currentVehicleHealth, maxVehicleHealth);
         PlayDamageFeedback();
     }
@@ -2148,6 +2155,7 @@ public class CarController : MonoBehaviour
 
     private void OnMaxVehicleHealthChanged(float oldMax, float newMax)
     {
+        if (applyingDeathTarot) return;
         // Ignore changes before Start initializes the vehicle's health.
         if (!vehicleHealthInitialized)
             return;

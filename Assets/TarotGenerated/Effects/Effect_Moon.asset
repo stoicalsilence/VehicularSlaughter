@@ -19,8 +19,8 @@ MonoBehaviour:
   maximumSpawnDistance: 220
   minimumFirstSpawnDelay: 10
   maximumFirstSpawnDelay: 25
-  minimumAdditionalSpawnDelay: 75
-  maximumAdditionalSpawnDelay: 120
+  minimumAdditionalSpawnDelay: 5
+  maximumAdditionalSpawnDelay: 15
   minimumReplacementDelay: 90
   maximumReplacementDelay: 150
   failedPlacementRetry: 3
