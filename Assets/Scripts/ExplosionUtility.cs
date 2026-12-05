@@ -49,6 +49,6 @@ public static class ExplosionUtility
                 target.Key.TakeDamage(damage, centre, Mathf.Max(0f, knockback), 0);
         foreach (var structure in structures)
             if (structure != null && structure.IsTargetable)
-                structure.TakeDamage(damage, centre, 0f, 0);
+                structure.TakeDamage(damage, centre, Mathf.Max(0f, knockback), 0);
     }
 }

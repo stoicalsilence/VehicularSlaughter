@@ -39,6 +39,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     private HordeManager horde;
     private StructureHealthBar healthBar;
     private PlayerVehicleInteractor damageNumberView;
+    private ChariotPatrol chariot;
     public float CurrentHealth => currentHealth;
     public float MaxHealth => initialized ? effectiveHealth : Mathf.Max(1f, maxHealth);
     public bool IsDead => dead;
@@ -59,6 +60,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     }
     private void Awake()
     {
+        chariot = GetComponent<ChariotPatrol>();
         solidColliders = GetComponentsInChildren<Collider>(true);
         effectiveHealth = Mathf.Max(1f, maxHealth);
         currentHealth = effectiveHealth;
@@ -116,7 +118,13 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         return result;
     }
     public void TakeDamage(float damage, int criticalHits) => ApplyDamage(damage, GetAimPosition(transform.position), criticalHits);
-    public void TakeDamage(float damage, Vector3 impactPosition, float knockbackForce, int criticalHits) => ApplyDamage(damage, impactPosition, criticalHits);
+    public void TakeDamage(float damage, Vector3 impactPosition, float knockbackForce, int criticalHits)
+    {
+        if (!IsTargetable || damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
+        ApplyDamage(damage, impactPosition, criticalHits);
+        if (chariot != null && IsTargetable && knockbackForce > 0f)
+            chariot.ReceiveKnockback(impactPosition, knockbackForce);
+    }
     private void ApplyDamage(float damage, Vector3 point, int criticalHits)
     {
         if (!IsTargetable || damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;

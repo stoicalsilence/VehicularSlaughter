@@ -60,7 +60,7 @@ public sealed class TarotChariotEffect : TarotEffect
                 deployed = false;
             }
             if (context.ElapsedSeconds < nextSpawn) return true;
-            GameObject instance = context.Horde.TarotTerrain.SpawnRuntimePOI(settings.patrolPrefab.gameObject, anchor, 32f, 52f);
+            GameObject instance = context.Horde.TarotTerrain.SpawnRuntimePOI(settings.patrolPrefab.gameObject, anchor, 60f, 100f);
             if (instance == null) { nextSpawn = context.ElapsedSeconds + 3f; return true; }
             patrol = instance.GetComponent<ChariotPatrol>();
             patrol.Initialize(context.Horde, player);

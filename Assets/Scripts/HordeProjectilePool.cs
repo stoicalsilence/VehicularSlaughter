@@ -29,9 +29,11 @@ public sealed class HordeProjectilePool : MonoBehaviour
         internal TrailRenderer trail;
         internal Vector3 direction;
         internal float damage;
+        internal float carDamageMultiplier;
         internal float lifetimeLeft;
         internal HordeEnemy owner;
         internal uint ownerGeneration;
+        internal ChariotPatrol patrolOwner;
     }
 
     private readonly List<Flight> active = new List<Flight>(64);
@@ -93,15 +95,15 @@ public sealed class HordeProjectilePool : MonoBehaviour
 
     public bool TryFire(Vector3 origin, Vector3 direction, float damage, HordeEnemy shooter)
     {
-        return shooter != null && Launch(origin, direction, damage, shooter);
+        return shooter != null && Launch(origin, direction, damage, shooter, null);
     }
 
-    public bool TryFirePatrolShot(Vector3 origin, Vector3 direction, float damage)
+    public bool TryFirePatrolShot(Vector3 origin, Vector3 direction, float damage, ChariotPatrol patrol)
     {
-        return Launch(origin, direction, damage, null);
+        return patrol != null && Launch(origin, direction, damage, null, patrol);
     }
 
-    private bool Launch(Vector3 origin, Vector3 direction, float damage, HordeEnemy shooter)
+    private bool Launch(Vector3 origin, Vector3 direction, float damage, HordeEnemy shooter, ChariotPatrol patrol)
     {
         if (!isActiveAndEnabled || !IsReady || damage <= 0f ||
             active.Count >= Mathf.Max(1, maxActiveProjectiles) ||
@@ -111,9 +113,11 @@ public sealed class HordeProjectilePool : MonoBehaviour
         Flight shot = inactive.Count > 0 ? inactive.Pop() : CreateFlight();
         shot.direction = direction.normalized;
         shot.damage = damage;
+        shot.carDamageMultiplier = patrol != null ? patrol.CarShotDamageMultiplier : 1f;
         shot.lifetimeLeft = Mathf.Max(0.05f, projectileLifetime);
         shot.owner = shooter;
         shot.ownerGeneration = shooter != null ? shooter.SpawnGeneration : 0;
+        shot.patrolOwner = patrol;
         shot.visual.SetPositionAndRotation(origin, Quaternion.LookRotation(shot.direction));
         shot.visual.gameObject.SetActive(true);
         if (shot.trail != null) shot.trail.Clear();
@@ -143,17 +147,27 @@ public sealed class HordeProjectilePool : MonoBehaviour
                 if (attacker == null || !attacker.isActiveAndEnabled ||
                     attacker.IsDead || attacker.SpawnGeneration != shot.ownerGeneration)
                     attacker = null;
+                ChariotPatrol patrol = shot.patrolOwner;
+                if (patrol == null || !patrol.isActiveAndEnabled || !patrol.IsAlive)
+                    patrol = null;
 
                 // Car colliders are NOT children of the player root. Detect them
                 // independently, including child body-panel colliders.
                 CarController car = hit.collider.GetComponentInParent<CarController>();
                 if (car != null)
                 {
-                    car.TakeVehicleDamage(shot.damage, attacker);
+                    if (car.TakeVehicleDamage(shot.damage * shot.carDamageMultiplier, attacker) && patrol != null)
+                        patrol.ReceiveThornsDamage(car.VehicleThornsDamage);
                 }
                 else if (playerRoot != null && hit.collider.transform.IsChildOf(playerRoot))
                 {
-                    playerHealth.TakeDamage(shot.damage, attacker);
+                    if (playerHealth.TakeDamage(shot.damage, attacker) && patrol != null)
+                    {
+                        CarController occupiedCar = vehicleInteractor != null && vehicleInteractor.IsInVehicle
+                            ? vehicleInteractor.currentCarController : null;
+                        patrol.ReceiveThornsDamage(occupiedCar != null
+                            ? occupiedCar.VehicleThornsDamage : playerHealth.thornsDamage);
+                    }
                 }
                 else if (hit.collider is TerrainCollider)
                 {
@@ -178,6 +192,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
         active[index] = active[lastIndex];
         active.RemoveAt(lastIndex);
         shot.owner = null;
+        shot.patrolOwner = null;
         shot.visual.gameObject.SetActive(false);
         inactive.Push(shot);
     }
@@ -188,6 +203,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
         {
             Flight shot = active[i];
             shot.owner = null;
+            shot.patrolOwner = null;
             shot.visual.gameObject.SetActive(false);
             inactive.Push(shot);
         }

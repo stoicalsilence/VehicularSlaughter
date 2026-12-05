@@ -8,7 +8,13 @@ public sealed class ChariotPatrol : MonoBehaviour
     [SerializeField] private Transform[] tires;
     [SerializeField, Min(1f)] private float pursuitSpeed = 23f;
     [SerializeField, Min(1f)] private float wheelTorque = 780f;
+    [SerializeField, Min(1f)] private float onFootPursuitSpeed = 15f;
+    [SerializeField, Min(1f)] private float reverseSpeed = 5.5f;
+    [SerializeField, Min(.1f)] private float reverseDuration = 1.95f;
     [SerializeField] private AudioClip engineLoop;
+    [SerializeField, Range(0f, 1f)] private float engineVolume = .95f;
+    [SerializeField, Min(0f)] private float engineMinDistance = 6f;
+    [SerializeField, Min(0f)] private float engineMaxDistance = 60f;
 
     [Header("Gunner")]
     [SerializeField] private Transform yaw;
@@ -18,7 +24,35 @@ public sealed class ChariotPatrol : MonoBehaviour
     [SerializeField] private Material smokeMaterial;
     [SerializeField] private Material dirtMaterial;
     [SerializeField, Min(1f)] private float shotDamage = 4f;
+    [SerializeField, Range(0f, 1f)] private float carShotDamageMultiplier = .75f;
     [SerializeField, Range(0f, 15f)] private float spreadDegrees = 4f;
+    [SerializeField, Min(1f)] private float attackRange = 52f;
+    [SerializeField, Range(1f, 45f)] private float aimTolerance = 16f;
+    [SerializeField, Min(1)] private int burstMinShots = 3;
+    [SerializeField, Min(1)] private int burstMaxShots = 4;
+    [SerializeField, Min(.05f)] private float burstShotInterval = .15f;
+    [SerializeField, Min(.1f)] private float burstPauseMin = 3f;
+    [SerializeField, Min(.1f)] private float burstPauseMax = 5.2f;
+    [SerializeField, Range(0f, 1f)] private float shotVolume = 1f;
+    [SerializeField, Min(0f)] private float shotMinDistance = 6f;
+    [SerializeField, Min(0f)] private float shotMaxDistance = 60f;
+
+    [Header("Impacts")]
+    [SerializeField, Min(0f)] private float ramDamagePerSpeed = .4f;
+    [SerializeField, Min(0f)] private float ramDamageMinimum = 2f;
+    [SerializeField, Min(0f)] private float ramDamageMaximum = 9f;
+    [SerializeField, Min(0f)] private float footRamDamagePerSpeed = .55f;
+    [SerializeField, Min(0f)] private float footRamDamageMinimum = 3f;
+    [SerializeField, Min(0f)] private float footRamDamageMaximum = 12f;
+    [SerializeField, Min(0f)] private float enemyRamDamageMinimum = 5f;
+    [SerializeField, Min(0f)] private float enemyRamDamageMaximum = 10f;
+    [SerializeField, Min(0f)] private float knockbackResponse = .35f;
+    [SerializeField, Min(0f)] private float maxKnockbackVelocity = 4f;
+
+    [Header("Death blast")]
+    [SerializeField, Min(0f)] private float deathBlastRadius = 5.5f;
+    [SerializeField, Min(0f)] private float deathBlastDamage = 32f;
+    [SerializeField, Min(0f)] private float deathBlastKnockback = 7f;
 
     private Rigidbody body;
     private HordeManager horde;
@@ -30,10 +64,16 @@ public sealed class ChariotPatrol : MonoBehaviour
     private ParticleSystem muzzleFlash, rearSmoke, wheelDirt;
     private Vector3 gunRest, courseOffset;
     private float nextCourse, leadTime, nextShot, recoil, stuckTime, reverseUntil, steer, nextPlayerImpact;
-    private float nextProbe, avoidance, overturnedTime, impactSpeed;
+    private float nextProbe, detourUntil, overturnedTime, impactSpeed;
+    private float detourSide = 1f;
+    private Vector3 progressOrigin;
+    private float recoveryDeadline;
+    private readonly RaycastHit[] obstacleHits = new RaycastHit[32];
     private int burst;
     private bool ready;
     public WeakpointZones Weakpoints { get; private set; }
+    public bool IsAlive => health != null && health.IsTargetable;
+    public float CarShotDamageMultiplier => carShotDamageMultiplier;
 
     private void Awake()
     {
@@ -58,14 +98,15 @@ public sealed class ChariotPatrol : MonoBehaviour
         engine.loop = true;
         engine.spatialBlend = 1f;
         engine.rolloffMode = AudioRolloffMode.Linear;
-        engine.minDistance = 6f;
-        engine.maxDistance = 60f;
-        engine.volume = .75f;
+        engine.minDistance = engineMinDistance;
+        engine.maxDistance = Mathf.Max(engineMinDistance, engineMaxDistance);
+        engine.volume = engineVolume;
         if (engineLoop != null) engine.Play();
         muzzleFlash = CreateParticles("Muzzle flash", .09f, .18f, new Color(1f, .72f, .25f, .95f), flashMaterial);
         rearSmoke = CreateParticles("Rear tire smoke", .6f, .14f, new Color(.37f, .35f, .32f, .42f), smokeMaterial);
         wheelDirt = CreateParticles("Wheel dirt", .42f, .095f, new Color(.52f, .41f, .29f, .65f), dirtMaterial);
         ready = true;
+        progressOrigin = body.position;
     }
 
     private void FixedUpdate()
@@ -90,31 +131,53 @@ public sealed class ChariotPatrol : MonoBehaviour
             leadTime = Random.Range(.1f, 1.25f);
         }
 
-        Vector3 delta = target + courseOffset + Vector3.ClampMagnitude(velocity * leadTime, 20f) - body.position;
+        Vector3 toTarget = target - body.position;
+        float approach = Mathf.InverseLerp(5f, 24f, toTarget.magnitude);
+        Vector3 delta = toTarget + courseOffset * approach
+            + Vector3.ClampMagnitude(velocity * leadTime, Mathf.Lerp(2f, 16f, approach));
         Vector3 local = transform.InverseTransformDirection(delta);
         float angle = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
         float speed = Vector3.Dot(body.velocity, transform.forward);
         impactSpeed = body.velocity.magnitude;
-        // A short probe handles scenery. The car and enemy layers remain valid pursuit paths.
+        // Check a chassis-wide corridor from inside the hood, before the bumper can clip a wall.
         if (Time.time >= nextProbe)
         {
             nextProbe = Time.time + .16f;
-            Vector3 nose = transform.TransformPoint(new Vector3(0f, .93f, 2.12f));
-            avoidance = 0f;
-            if (Physics.SphereCast(nose, .38f, transform.forward, out RaycastHit hit,
-                Mathf.Clamp(impactSpeed * .4f, 2f, 7f), 1, QueryTriggerInteraction.Ignore))
-                avoidance = Vector3.Dot(hit.normal, transform.right) >= 0f ? 31f : -31f;
+            float lookAhead = Mathf.Min(toTarget.magnitude, Mathf.Clamp(3f + impactSpeed * .48f, 4f, 12f));
+            Vector3 origin = transform.TransformPoint(new Vector3(0f, 1.16f, .85f));
+            if (Clearance(origin, transform.forward, lookAhead) < lookAhead)
+            {
+                float left = Clearance(origin, transform.forward - transform.right, lookAhead);
+                float right = Clearance(origin, transform.forward + transform.right, lookAhead);
+                if (Mathf.Abs(right - left) > 1f) detourSide = Mathf.Sign(right - left);
+                detourUntil = Mathf.Max(detourUntil, Time.time + .28f);
+            }
         }
 
         if (Time.time >= reverseUntil)
         {
-            stuckTime = impactSpeed < 1.5f && delta.sqrMagnitude > 9f ? stuckTime + Time.fixedDeltaTime : 0f;
-            if (stuckTime > 1.8f) { reverseUntil = Time.time + 1.95f; stuckTime = 0f; }
+            if (Vector3.ProjectOnPlane(body.position - progressOrigin, Vector3.up).sqrMagnitude > 4f)
+            {
+                progressOrigin = body.position;
+                stuckTime = 0f;
+            }
+            stuckTime += Time.fixedDeltaTime;
+            if (stuckTime > 1.8f && (delta.sqrMagnitude > 9f || Time.time < detourUntil))
+            {
+                if (Time.time < recoveryDeadline) detourSide = -detourSide;
+                reverseUntil = Time.time + reverseDuration;
+                detourUntil = reverseUntil + 1.1f;
+                recoveryDeadline = detourUntil + 4f;
+                progressOrigin = body.position;
+                stuckTime = 0f;
+            }
         }
         bool backing = Time.time < reverseUntil;
-        float turn = Mathf.Clamp(angle + avoidance, -33f, 33f);
+        bool detouring = backing || Time.time < detourUntil;
+        float turn = detouring ? detourSide * 33f : Mathf.Clamp(angle, -33f, 33f);
         steer = Mathf.MoveTowards(steer, backing ? -turn : turn, 90f * Time.fixedDeltaTime);
-        float desired = backing ? -5.5f : Mathf.Lerp(mounted ? pursuitSpeed : 15f, 6f, Mathf.InverseLerp(12f, 115f, Mathf.Abs(angle)));
+        float desired = backing ? -reverseSpeed : Mathf.Lerp(mounted ? pursuitSpeed : onFootPursuitSpeed, 6f, Mathf.InverseLerp(12f, 115f, Mathf.Abs(angle)));
+        if (detouring && !backing) desired = Mathf.Min(desired, 10f);
         float drive = Mathf.Clamp((desired - speed) * .23f, -1f, 1f);
         bool braking = speed * drive < -1f;
         for (int i = 0; i < axles.Length; i++)
@@ -132,6 +195,34 @@ public sealed class ChariotPatrol : MonoBehaviour
             body.angularVelocity = Vector3.zero;
             overturnedTime = 0f;
         }
+    }
+
+    private float Clearance(Vector3 origin, Vector3 direction, float distance)
+    {
+        Ray ray = new Ray(origin, direction.normalized);
+        int count = Physics.SphereCastNonAlloc(ray, .92f, obstacleHits, distance,
+            1 << 0, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = obstacleHits;
+        if (count == obstacleHits.Length)
+        {
+            hits = Physics.SphereCastAll(ray, .92f, distance, 1 << 0,
+                QueryTriggerInteraction.Ignore);
+            count = hits.Length;
+        }
+        float clear = distance;
+        for (int i = 0; i < count; i++)
+        {
+            Collider collider = hits[i].collider;
+            // A broad wheel-height probe can touch ordinary uphill ground.
+            if (collider == null || (collider is TerrainCollider && hits[i].normal.y > .78f) ||
+                collider.GetComponentInParent<CarController>() != null ||
+                collider.GetComponentInParent<HordeEnemy>() != null ||
+                collider.GetComponentInParent<ChariotPatrol>() != null ||
+                (player != null && collider.transform.IsChildOf(player.transform)))
+                continue;
+            clear = Mathf.Min(clear, hits[i].distance);
+        }
+        return clear;
     }
 
     private void TrackGun(Vector3 aim, Vector3 velocity)
@@ -161,7 +252,7 @@ public sealed class ChariotPatrol : MonoBehaviour
         recoil = Mathf.MoveTowards(recoil, 0f, .65f * Time.fixedDeltaTime);
         pitch.localPosition = gunRest - pitch.localRotation * Vector3.forward * recoil;
 
-        if (offset.sqrMagnitude > 52f * 52f || Vector3.Angle(pitch.forward, predictedAim - pitch.position) > 16f)
+        if (offset.sqrMagnitude > attackRange * attackRange || Vector3.Angle(pitch.forward, predictedAim - pitch.position) > aimTolerance)
         {
             burst = 0;
             nextShot = Mathf.Max(nextShot, Time.time + .45f);
@@ -171,15 +262,15 @@ public sealed class ChariotPatrol : MonoBehaviour
         Vector2 jitter = Random.insideUnitCircle * Mathf.Tan(spreadDegrees * Mathf.Deg2Rad);
         Vector3 muzzle = pitch.TransformPoint(Vector3.forward * 1.05f);
         Vector3 direction = ((predictedAim - muzzle).normalized + pitch.TransformDirection(new Vector3(jitter.x, jitter.y, 0f))).normalized;
-        if (bullets.TryFirePatrolShot(muzzle, direction, shotDamage))
+        if (bullets.TryFirePatrolShot(muzzle, direction, shotDamage, this))
         {
             recoil = .068f;
             muzzleFlash.transform.SetPositionAndRotation(muzzle, Quaternion.LookRotation(direction));
             muzzleFlash.Emit(5);
-            if (shotSound != null) AudioManager.Play3D(shotSound, muzzle, .78f, 1, 6, 60);
+            if (shotSound != null) AudioManager.Play3D(shotSound, muzzle, shotVolume, 1, shotMinDistance, Mathf.Max(shotMinDistance, shotMaxDistance));
         }
-        if (burst == 0) burst = Random.Range(3, 5);
-        nextShot = Time.time + (--burst > 0 ? .15f : Random.Range(3.0f, 5.2f));
+        if (burst == 0) burst = Random.Range(burstMinShots, Mathf.Max(burstMinShots, burstMaxShots) + 1);
+        nextShot = Time.time + (--burst > 0 ? burstShotInterval : Random.Range(burstPauseMin, Mathf.Max(burstPauseMin, burstPauseMax)));
     }
 
     private void LateUpdate()
@@ -190,6 +281,9 @@ public sealed class ChariotPatrol : MonoBehaviour
             axles[i].GetWorldPose(out Vector3 position, out Quaternion rotation);
             tires[i].SetPositionAndRotation(position, rotation);
         }
+        engine.volume = engineVolume;
+        engine.minDistance = engineMinDistance;
+        engine.maxDistance = Mathf.Max(engineMinDistance, engineMaxDistance);
         engine.pitch = Mathf.Lerp(.78f, 1.52f, Mathf.Clamp01(impactSpeed / pursuitSpeed));
         if (impactSpeed > 3f && Random.value < Time.deltaTime * Mathf.Min(12f, impactSpeed * .55f))
         {
@@ -238,7 +332,8 @@ public sealed class ChariotPatrol : MonoBehaviour
         {
             Vector3 away = Vector3.ProjectOnPlane(car.transform.position - transform.position, Vector3.up).normalized;
             car.TryApplyChunkyLaunch(away * Mathf.Clamp(speed * .22f, 1f, 5f) + Vector3.up * 1.4f, Vector3.Cross(Vector3.up, away) * .38f);
-            car.TakeVehicleDamage(Mathf.Clamp(speed * .4f, 2f, 9f));
+            if (car.TakeVehicleDamage(Mathf.Clamp(speed * ramDamagePerSpeed, ramDamageMinimum, Mathf.Max(ramDamageMinimum, ramDamageMaximum))))
+                ReceiveThornsDamage(car.VehicleThornsDamage);
             nextPlayerImpact = Time.time + .85f;
             return;
         }
@@ -254,17 +349,33 @@ public sealed class ChariotPatrol : MonoBehaviour
         {
             if (interactor.IsInVehicle || Time.time < nextPlayerImpact) return;
             nextPlayerImpact = Time.time + 1.1f;
-            player.TakeDamage(Mathf.Clamp(impactSpeed * .55f, 3f, 12f));
+            if (player.TakeDamage(Mathf.Clamp(impactSpeed * footRamDamagePerSpeed, footRamDamageMinimum, Mathf.Max(footRamDamageMinimum, footRamDamageMaximum))))
+                ReceiveThornsDamage(player.thornsDamage);
             player.TryApplyChunkyLaunch(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(body.velocity, Vector3.up) * .65f, 11f) + Vector3.up * 6f);
             return;
         }
         var enemy = other.GetComponentInParent<HordeEnemy>();
-        if (enemy != null) enemy.ReceiveVehicleImpact(Mathf.Clamp(impactSpeed * .55f, 5f, 10f), body.worldCenterOfMass, 5f);
+        if (enemy != null) enemy.ReceiveVehicleImpact(Mathf.Clamp(impactSpeed * .55f, enemyRamDamageMinimum, Mathf.Max(enemyRamDamageMinimum, enemyRamDamageMaximum)), body.worldCenterOfMass, 5f);
     }
 
     private void Detonate(DestructibleEnemyStructure destroyed)
     {
         horde.RecordTarotLethalKill();
-        ExplosionUtility.DamageEnemies(transform.position + Vector3.up, 5.5f, 32f, 7f, destroyed);
+        ExplosionUtility.DamageEnemies(transform.position + Vector3.up, deathBlastRadius, deathBlastDamage, deathBlastKnockback, destroyed);
+    }
+
+    public void ReceiveThornsDamage(float damage)
+    {
+        if (IsAlive && damage > 0f) health.TakeDamage(damage, 0);
+    }
+
+    public void ReceiveKnockback(Vector3 source, float force)
+    {
+        if (!IsAlive || body == null || force <= 0f) return;
+        float shove = Mathf.Min(maxKnockbackVelocity, force * knockbackResponse);
+        if (shove <= 0f) return;
+        Vector3 away = Vector3.ProjectOnPlane(body.worldCenterOfMass - source, Vector3.up);
+        if (away.sqrMagnitude < .001f) away = -transform.forward;
+        body.AddForce(away.normalized * shove + Vector3.up * (shove * .08f), ForceMode.VelocityChange);
     }
 }

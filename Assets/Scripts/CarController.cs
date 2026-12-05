@@ -266,6 +266,7 @@ public class CarController : MonoBehaviour
     private float enemyContactDamageCooldown => carStats.enemyContactDamageCooldown;
 
     private float vehicleThornsDamage => carStats.vehicleThornsDamage;
+    public float VehicleThornsDamage => vehicleThornsDamage;
 
     public AudioClip damageSound;
     public ParticleSystem damageParticles;

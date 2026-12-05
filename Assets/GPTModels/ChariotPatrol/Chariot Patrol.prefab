@@ -143,7 +143,13 @@ MonoBehaviour:
   - {fileID: 1091}
   pursuitSpeed: 23
   wheelTorque: 780
+  onFootPursuitSpeed: 15
+  reverseSpeed: 5.5
+  reverseDuration: 1.95
   engineLoop: {fileID: 8300000, guid: 11681bf72af60fe418f35e1efffa32ad, type: 3}
+  engineVolume: 0.95
+  engineMinDistance: 6
+  engineMaxDistance: 80
   yaw: {fileID: 1031}
   pitch: {fileID: 1051}
   shotSound: {fileID: 8300000, guid: 4e4114c91389f3541a22fd879203a3f8, type: 3}
@@ -151,7 +157,31 @@ MonoBehaviour:
   smokeMaterial: {fileID: 2100000, guid: e42b9a74d8ed2b145910da97d1a56979, type: 2}
   dirtMaterial: {fileID: 2100000, guid: 73c6bd8cf1747a1418ecd940d7f2c4b8, type: 2}
   shotDamage: 4
+  carShotDamageMultiplier: 0.5
   spreadDegrees: 4
+  attackRange: 52
+  aimTolerance: 16
+  burstMinShots: 3
+  burstMaxShots: 6
+  burstShotInterval: 0.15
+  burstPauseMin: 3
+  burstPauseMax: 5.2
+  shotVolume: 1
+  shotMinDistance: 6
+  shotMaxDistance: 80
+  ramDamagePerSpeed: 0.4
+  ramDamageMinimum: 2
+  ramDamageMaximum: 9
+  footRamDamagePerSpeed: 0.55
+  footRamDamageMinimum: 3
+  footRamDamageMaximum: 12
+  enemyRamDamageMinimum: 5
+  enemyRamDamageMaximum: 10
+  knockbackResponse: 0.35
+  maxKnockbackVelocity: 4
+  deathBlastRadius: 5.5
+  deathBlastDamage: 32
+  deathBlastKnockback: 7
 --- !u!114 &2021
 MonoBehaviour:
   m_ObjectHideFlags: 0
