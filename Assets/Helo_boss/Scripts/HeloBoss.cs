@@ -30,23 +30,23 @@ public sealed class HeloBoss : RunBoss
     [SerializeField, Min(1f)] private float strafeSpeed = 15f, ascentSpeed = 22f, descentSpeed = 13f;
     [SerializeField, Min(0f)] private float terrainLookaheadSeconds = 1.1f;
     [SerializeField, Min(0f)] private float orbitDegreesPerSecond = 18f;
-    [SerializeField, Min(0f)] private float yawDegreesPerSecond = 180f;
-    [SerializeField, Range(0f,20f)] private float maximumBank = 10f;
+    [SerializeField, Min(0f)] private float yawDegreesPerSecond = 60f;
+    [SerializeField, Range(0f,20f)] private float maximumBank = 15f;
     [Header("Cycle timing (scaled gameplay seconds)")]
     [SerializeField, Min(0f)] private float introSeconds=3f;
-    [SerializeField, Min(2f)] private float highSeconds=10f, descendSeconds=2.5f, strafeSeconds=5f, recoverySeconds=6f, climbSeconds=2.5f;
+    [SerializeField, Min(2f)] private float highSeconds=10f, descendSeconds=2.5f, strafeSeconds=3.3f, recoverySeconds=4.5f, climbSeconds=2.5f;
     [SerializeField, Min(.1f)] private float gunWindupSeconds=.9f;
     [Tooltip("Extra descent time to find an accessible low position before retrying from above.")]
     [SerializeField, Min(0f)] private float extraDescentSeconds=4f;
     [Header("Rocket salvos")]
     [SerializeField] private bool singleRocketMode;
-    [SerializeField, Range(1,4)] private int phaseOneRockets=2, phaseTwoRockets=3, phaseThreeRockets=4;
+    [SerializeField, Range(1,4)] private int phaseOneRockets=3, phaseTwoRockets=3, phaseThreeRockets=4;
     [SerializeField, Range(1,3)] private int salvosPerHighPhase=2;
     [SerializeField, Min(.05f)] private float rocketInterval=.7f;
-    [SerializeField] private Vector2 rocketFlightSeconds=new Vector2(2.4f,3.2f);
+    [SerializeField] private Vector2 rocketFlightSeconds=new Vector2(1.9f,2.4f);
     [SerializeField, Min(0f)] private float rocketLoft=1.5f;
-    [SerializeField, Min(0f)] private float rocketOnFootLead=.35f, rocketVehicleLeadFraction=.6f, rocketMaxLead=22f;
-    [SerializeField] private Vector2 rocketScatter=new Vector2(5f,9f);
+    [SerializeField, Min(0f)] private float rocketOnFootLead=1.65f, rocketVehicleLeadFraction=.91f, rocketMaxLead=48f;
+    [SerializeField] private Vector2 rocketScatter=new Vector2(2.5f,4.5f);
     [SerializeField, Min(.1f)] private float rocketRadius=5f, rocketVerticalReach=5f;
     [SerializeField, Min(0f)] private float rocketPlayerDamage=22f, rocketVehicleDamage=18f, rocketHordeDamage=100f;
     [SerializeField, Range(0f,1f)] private float rocketEdgeDamage=.5f;
@@ -66,11 +66,11 @@ public sealed class HeloBoss : RunBoss
     [SerializeField] private Color warningColor=new Color(1f,.29f,.16f,.85f);
     [SerializeField, Range(0f,1f)] private float warningFill=.12f;
     [Header("Gun attack")]
-    [SerializeField, Range(1,32)] private int gunProjectiles=12;
-    [SerializeField, Min(.1f)] private float gunFireRate=8f, gunProjectileSpeed=55f;
+    [SerializeField, Range(1,32)] private int gunProjectiles=22;
+    [SerializeField, Min(.1f)] private float gunFireRate=9f, gunProjectileSpeed=55f;
     [SerializeField, Min(0f)] private float gunPlayerDamage=4f, gunCarDamage=3f, gunHordeDamage=12f;
-    [SerializeField, Range(0f,15f)] private float gunSpreadDegrees=3f;
-    [SerializeField, Min(0f)] private float gunSweepHalfWidth=7f;
+    [SerializeField, Range(0f,15f)] private float gunSpreadDegrees=1.2f;
+    [SerializeField, Min(0f)] private float gunSweepHalfWidth=3.2f;
     [SerializeField, Min(0f)] private float gunTargetLead=.45f;
     [SerializeField] private bool gunFriendlyFire=true;
     [SerializeField] private LayerMask gunHitLayers=~0;
@@ -102,6 +102,9 @@ public sealed class HeloBoss : RunBoss
     private State state;
     private float age, orbitAngle, rocketDue, rocketSalvoDue, lowPlanDue, gunDue;
     private int firedInSalvo, salvosFired, firedGun, phase=1, launchSide;
+    private Vector3 flightVelocity, approachRadial;
+    private float verticalSpeed;
+    private bool returnPass;
     private Vector3 lowPoint, strafeFrom, strafeTo, sweepFrom, sweepTo, crashFrom, crashTo, lastGoal;
     private bool initialized, aborted, defeated, finished;
     private Quaternion rigRest;
@@ -195,8 +198,8 @@ public sealed class HeloBoss : RunBoss
     }
     private Vector3 PlanLow()
     {
-        Vector3 live=LivePosition(), lead=Vector3.ClampMagnitude(TargetVelocity()*.22f,5f), reference=live+lead;
-        Vector3 radial=transform.position-live;radial.y=0f;if(radial.sqrMagnitude<.01f)radial=Vector3.forward;radial.Normalize();
+        Vector3 live=LivePosition(), lead=Vector3.ClampMagnitude(TargetVelocity()*.75f,22f), reference=live+lead;
+        Vector3 radial=approachRadial;
         Vector3 best=AtAltitude(reference+radial*lowDistance,lowAltitude);float bestScore=float.PositiveInfinity;
         // Sample multiple approach directions. Prefer positions actually within the base turret's 20m range.
         for(int i=0;i<8;i++)
@@ -226,30 +229,42 @@ public sealed class HeloBoss : RunBoss
     }
     private Vector3 FollowLow(float dt)
     {
-        lowPlanDue-=dt;if(lowPlanDue<=0f){lowPlanDue=.25f;lowPoint=PlanLow();}return lowPoint;
+        lowPlanDue-=dt;if(lowPlanDue<=0f){lowPlanDue=.65f;lowPoint=PlanLow();}return lowPoint;
     }
     private static Quaternion LookHorizontal(Vector3 direction){direction.y=0f;return direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):Quaternion.identity;}
     private void Fly(Vector3 goal,float altitude,float speed,float dt,bool anticipate)
     {
         lastGoal=goal;Vector3 p=transform.position;Vector3 flat=goal-p;flat.y=0f;
-        Vector3 step=Vector3.ClampMagnitude(flat,Mathf.Max(1f,speed)*dt), next=ClampMap(p+step,Mathf.Max(boundaryPadding,rotorClearanceRadius));
-        float nextSafe=SafeHeight(next), currentSafe=SafeHeight(p);
-        float ahead=nextSafe;
-        if(flat.sqrMagnitude>.01f && anticipate)
-        {
-            float look=Mathf.Min(flat.magnitude,speed*Mathf.Max(0f,terrainLookaheadSeconds));
-            ahead=Mathf.Max(ahead,SafeHeight(p+flat.normalized*look*.5f));ahead=Mathf.Max(ahead,SafeHeight(p+flat.normalized*look));
-        }
-        float desired=Mathf.Max(Mathf.Max(nextSafe,ahead),Ground(next)+altitude);
-        float y=Mathf.MoveTowards(p.y,desired,(desired>p.y?Mathf.Max(1f,ascentSpeed):Mathf.Max(1f,descentSpeed))*dt);
-        y=Mathf.Max(y,currentSafe);
-        // Do not fly horizontally into a hill or tall obstacle while still climbing.
-        if(y+.01f<nextSafe){next.x=p.x;next.z=p.z;}
-        next.y=y;transform.position=next;
-        Vector3 face=LivePosition()-next;if(face.x*face.x+face.z*face.z>.01f)transform.rotation=Quaternion.RotateTowards(transform.rotation,LookHorizontal(face),yawDegreesPerSecond*dt);
-        Vector3 local=transform.InverseTransformDirection(step/Mathf.Max(.001f,dt));
-        Quaternion bank=rigRest*Quaternion.Euler(Mathf.Clamp(local.z/Mathf.Max(1f,speed)*-5f,-5f,5f),0f,Mathf.Clamp(-local.x/Mathf.Max(1f,speed)*maximumBank,-maximumBank,maximumBank));
-        visualRig.localRotation=Quaternion.Slerp(visualRig.localRotation,bank,1f-Mathf.Exp(-5f*dt));
+        // Brake over distance, carrying momentum through changes of attack state.
+        const float acceleration = 12f;
+        float brakingSpeed = Mathf.Sqrt(2f * acceleration * flat.magnitude);
+        Vector3 desiredVelocity = flat.normalized * Mathf.Min(speed, Mathf.Min(flat.magnitude * 1.5f, brakingSpeed));
+        Vector3 oldVelocity = flightVelocity;
+        flightVelocity = Vector3.MoveTowards(flightVelocity, desiredVelocity, acceleration * dt);
+        Vector3 next = ClampMap(p + flightVelocity * dt, Mathf.Max(boundaryPadding, rotorClearanceRadius));
+        float currentSafe = SafeHeight(p), nextSafe = SafeHeight(next);
+        Vector3 look = flightVelocity * terrainLookaheadSeconds * (anticipate ? 1f : .65f);
+        float desiredHeight = Mathf.Max(nextSafe + .6f, Ground(next) + altitude);
+        if (look.sqrMagnitude > .25f)
+            desiredHeight = Mathf.Max(desiredHeight, Mathf.Max(SafeHeight(next + look * .5f), SafeHeight(next + look)));
+        float climb = Mathf.Clamp((desiredHeight - p.y) * 1.6f, -descentSpeed, ascentSpeed);
+        verticalSpeed = Mathf.MoveTowards(verticalSpeed, climb, 14f * dt);
+        next.y = Mathf.Max(currentSafe, p.y + verticalSpeed * dt);
+        bool blocked = next.y < nextSafe;
+        if (blocked) { next.x = p.x; next.z = p.z; }
+        transform.position = next;
+        // Keep looking ahead while climbing past a ridge. Resume motion from rest once clear.
+        if (blocked) flightVelocity = Vector3.ClampMagnitude(flightVelocity, 1f);
+        else flightVelocity = Vector3.ProjectOnPlane(next - p, Vector3.up) / dt;
+        Vector3 face = LivePosition() - next;
+        if (state == State.Strafe || state == State.GunWindup) face = strafeTo - strafeFrom;
+        else if (flightVelocity.sqrMagnitude > 4f)
+            face = Vector3.Lerp(Vector3.ProjectOnPlane(face, Vector3.up).normalized, flightVelocity.normalized, .65f);
+        if (face.sqrMagnitude > .01f)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, LookHorizontal(face), yawDegreesPerSecond * dt);
+        Vector3 thrust = transform.InverseTransformDirection(Vector3.ClampMagnitude((flightVelocity - oldVelocity) / dt, acceleration));
+        Quaternion tilt = rigRest * Quaternion.Euler(thrust.z * .8f, 0f, -thrust.x / acceleration * maximumBank);
+        visualRig.localRotation = Quaternion.Slerp(visualRig.localRotation, tilt, 1f - Mathf.Exp(-2.8f * dt));
     }
     private float FollowSpeed()=>Mathf.Min(Mathf.Max(pursuitSpeed,maximumPursuitSpeed),Mathf.Max(pursuitSpeed,TargetVelocity().magnitude+7f));
     private void Enter(State next)
@@ -258,7 +273,14 @@ public sealed class HeloBoss : RunBoss
         if(recoveryWeakpoint!=null)recoveryWeakpoint.SetActive(next==State.Recovery);
         if(recoveryGlow!=null)recoveryGlow.SetActive(next==State.Recovery);
         if(next==State.HighAttack){salvosFired=firedInSalvo=0;rocketDue=1.1f;rocketSalvoDue=0f;}
-        if(next==State.Descend || next==State.Recovery)lowPlanDue=0f;
+        if (next == State.Descend || next == State.Recovery || next == State.Climb)
+        {
+            approachRadial = Vector3.ProjectOnPlane(transform.position - LivePosition(), Vector3.up).normalized;
+            if (approachRadial.sqrMagnitude < .01f) approachRadial = Vector3.forward;
+            orbitAngle = Mathf.Atan2(approachRadial.x, approachRadial.z) * Mathf.Rad2Deg;
+            lowPlanDue = 0f;
+            if (next == State.Descend) returnPass = false;
+        }
         if(next==State.GunWindup){CommitGunRun();ShowCue(true);Play(windupSound,transform.position,.85f,100f);}
         if(next==State.Strafe){ShowCue(false);firedGun=0;gunDue=.15f;strafeFrom=transform.position;}
         if(next==State.Crash || next==State.Finished)ShowCue(false);
@@ -294,12 +316,21 @@ public sealed class HeloBoss : RunBoss
                 Fly(strafeFrom,lowAltitude,strafeSpeed,dt,false);AimGun((sweepFrom+sweepTo)*.5f);UpdateCue();
                 if(age>=gunWindupSeconds)Enter(State.Strafe);break;
             case State.Strafe:
-                Vector3 goal=Vector3.Lerp(strafeFrom,strafeTo,Mathf.Clamp01(age/Mathf.Max(.1f,strafeSeconds)));
-                Fly(goal,strafeAltitude,strafeSpeed,dt,false);TickGun(dt);
-                if(age>=strafeSeconds)Enter(State.Recovery);break;
+                Fly(strafeTo,strafeAltitude,strafeSpeed,dt,true);TickGun(dt);
+                if (age >= strafeSeconds)
+                {
+                    if (phase >= 2 && !returnPass && Vector3.Distance(transform.position, LivePosition()) < 36f
+                        && FlightLineClear(transform.position, LivePosition() + Vector3.up))
+                    {
+                        returnPass = true;
+                        Enter(State.GunWindup);
+                    }
+                    else Enter(State.Recovery);
+                }
+                break;
             case State.Recovery:
-                Fly(FollowLow(dt),lowAltitude,speed,dt,false);
-                if(age>=Mathf.Max(4f,recoverySeconds-(phase-1)*.5f))Enter(State.Climb);break;
+                Fly(FollowLow(dt),lowAltitude,Mathf.Min(speed, TargetVelocity().magnitude + 6f),dt,false);
+                if(age>=Mathf.Max(3.2f,recoverySeconds-(phase-1)*.5f))Enter(State.Climb);break;
             case State.Climb:
                 orbitAngle+=orbitDegreesPerSecond*dt;Fly(HighGoal(),highAltitude,speed,dt,true);
                 if(age>=climbSeconds && transform.position.y>=Ground(transform.position)+Mathf.Max(minimumClearance,highAltitude-3f))Enter(State.HighAttack);
@@ -315,7 +346,11 @@ public sealed class HeloBoss : RunBoss
         Vector3 p=LivePosition()+Vector3.ClampMagnitude(TargetVelocity()*(OccupiedCar!=null?flight*Mathf.Clamp01(rocketVehicleLeadFraction):rocketOnFootLead),rocketMaxLead);
         if(firedInSalvo>0)
         {
-            Vector2 scatter=Random.insideUnitCircle.normalized*Random.Range(Mathf.Max(0f,rocketScatter.x),Mathf.Max(rocketScatter.x,rocketScatter.y));p+=new Vector3(scatter.x,0f,scatter.y);
+            Vector3 course = TargetVelocity();
+            if (course.sqrMagnitude < 1f) course = transform.forward;
+            Vector3 across = Vector3.Cross(Vector3.up, course.normalized);
+            float offset = Mathf.Lerp(rocketScatter.x, rocketScatter.y, Random.value);
+            p += across * (((firedInSalvo + salvosFired) % 2 == 0) ? offset : -offset);
         }
         if(!rockets.TryGround(p,1f,out Vector3 landing)){rocketDue=.3f;return;}
         Transform origin=(launchSide++%2==0?rocketLeft:rocketRight);Vector3 start=origin.position;
@@ -335,11 +370,27 @@ public sealed class HeloBoss : RunBoss
     }
     private void CommitGunRun()
     {
-        Vector3 live=LivePosition(), lead=Vector3.ClampMagnitude(TargetVelocity()*gunTargetLead,8f), target=live+lead;
+        Vector3 velocity = TargetVelocity();
+        Vector3 target = LivePosition() + Vector3.ClampMagnitude(velocity * (gunWindupSeconds + gunTargetLead), 32f);
         Vector3 radial=transform.position-target;radial.y=0f;if(radial.sqrMagnitude<.01f)radial=Vector3.forward;radial.Normalize();
         Vector3 tangent=Vector3.Cross(Vector3.up,radial);if(Random.value<.5f)tangent=-tangent;
-        strafeFrom=transform.position;strafeTo=AtAltitude(strafeFrom+tangent*12f-radial*3f,strafeAltitude);
-        sweepFrom=ClampMap(target-tangent*gunSweepHalfWidth,1f);sweepTo=ClampMap(target+tangent*gunSweepHalfWidth,1f);
+        strafeFrom = transform.position;
+        // Cross the target and peel away on whichever side has room inside the map.
+        Vector3 left = AtAltitude(target - radial * 12f + tangent * 10f, strafeAltitude);
+        Vector3 right = AtAltitude(target - radial * 12f - tangent * 10f, strafeAltitude);
+        strafeTo = (left - strafeFrom).sqrMagnitude >= (right - strafeFrom).sqrMagnitude ? left : right;
+        // At a corner both exits can collapse onto the same wall. Peel along its inside edge.
+        if (Vector3.ProjectOnPlane(strafeTo - strafeFrom, Vector3.up).sqrMagnitude < 12f * 12f)
+        {
+            left = AtAltitude(strafeFrom + tangent * 20f, strafeAltitude);
+            right = AtAltitude(strafeFrom - tangent * 20f, strafeAltitude);
+            strafeTo = (left - strafeFrom).sqrMagnitude >= (right - strafeFrom).sqrMagnitude ? left : right;
+        }
+        // Paint the whole predicted lane at windup. A turn after the cue evades the burst.
+        float burstTime = Mathf.Min(strafeSeconds, (gunProjectiles - 1) / Mathf.Max(.1f, gunFireRate));
+        Vector3 projectedTravel = Vector3.ClampMagnitude(velocity * burstTime, 30f);
+        sweepFrom=ClampMap(target-tangent*gunSweepHalfWidth,1f);
+        sweepTo=ClampMap(target+projectedTravel+tangent*gunSweepHalfWidth,1f);
         sweepFrom.y=Ground(sweepFrom)+.85f;sweepTo.y=Ground(sweepTo)+.85f;
     }
     private void AimGun(Vector3 p){Vector3 d=p-gunPivot.position;if(d.sqrMagnitude>.001f)gunPivot.rotation=Quaternion.LookRotation(d,Vector3.up);}
@@ -354,7 +405,7 @@ public sealed class HeloBoss : RunBoss
             direction=Quaternion.LookRotation(direction)*Quaternion.Euler(Random.Range(-gunSpreadDegrees,gunSpreadDegrees),Random.Range(-gunSpreadDegrees,gunSpreadDegrees),0f)*Vector3.forward;
             gunFire.Launch(gunMuzzle.position,direction);SpawnFX(gunMuzzleFX,gunMuzzle.position,gunMuzzle.rotation,1f,.4f);Play(gunSound,gunMuzzle.position,gunVolume,85f);
         }
-        firedGun++;gunDue=1f/Mathf.Max(.1f,gunFireRate);
+        firedGun++;gunDue+=1f/Mathf.Max(.1f,gunFireRate);
     }
     private void ShowCue(bool show)
     {

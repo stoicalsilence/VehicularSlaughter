@@ -160,6 +160,32 @@ public static class HeloPrefabBuilder
         FX(t,"Smoke",smoke,Vector3.zero,Vector3.zero,false,0,16,new Vector2(.8f,1.6f),new Vector2(1f,2.7f),new Vector2(.6f,1.2f)*scale,new Color(.25f,.26f,.26f,.75f),180,.15f,-.15f);
         return Save(go,name);
     }
+    private static void FitFairings(Transform model, Material canopy)
+    {
+        var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Helo_boss/Art/HELOFairings.obj");
+        var finishes = new Dictionary<string, Material>
+        {
+            { "Paint", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ambientcg/MetalPlates/GreenMetalPlates.mat") },
+            { "Steel", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ambientcg/metalblack/metalblack.mat") },
+            { "Trim", AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ambientcg/metalwhite/metalwhitedarker.mat") },
+            { "Glass", canopy }
+        };
+        foreach (var group in source.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh mesh = group.sharedMesh;
+            Transform panel = Node("Airframe " + mesh.name, model, Vector3.zero);
+            panel.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            panel.gameObject.AddComponent<MeshRenderer>().sharedMaterial = finishes[mesh.name];
+        }
+        foreach (Transform part in model)
+        {
+            if (part.name != "Angled sensor glass") continue;
+            float side = Mathf.Sign(part.localPosition.x);
+            part.localPosition = new Vector3(side * .38f, .22f, 2.53f);
+            part.localScale = new Vector3(.57f, .17f, .12f);
+            part.localRotation = Quaternion.Euler(12f, side * 12f, 0f);
+        }
+    }
     private static void Solid(GameObject go,Vector3 center,Vector3 size){var c=go.AddComponent<BoxCollider>();c.center=center;c.size=size;}
     private static SerializedProperty Property(SerializedObject so,string field){var p=so.FindProperty(field);if(p==null)throw new InvalidOperationException("HELO installer: missing field "+field+" on "+so.targetObject.GetType().Name+".");return p;}
     private static void Ref(SerializedObject so,string field,Object value){Property(so,field).objectReferenceValue=value;}
@@ -220,6 +246,7 @@ public static class HeloPrefabBuilder
             var gunOrigin=Node("Gun muzzle",gun,new Vector3(0,0,1.14f));var rocketL=Node("Rocket left",model,new Vector3(-1.98f,-.34f,1.37f));var rocketR=Node("Rocket right",model,new Vector3(1.98f,-.34f,1.37f));
             var smokePS=FX(model,"Hull breach smoke",smoke,new Vector3(-.89f,.72f,-1.42f),new Vector3(-55,180,0),true,22,0,new Vector2(1.2f,2.5f),new Vector2(1.1f,2.5f),new Vector2(.65f,1.25f),new Color(.15f,.17f,.17f,.82f),25,.28f,-.15f);
             var firePS=FX(model,"Critical engine fire",hot,new Vector3(.95f,.55f,-1.36f),new Vector3(-50,180,0),true,35,0,new Vector2(.35f,.7f),new Vector2(1.3f,3f),new Vector2(.35f,.8f),new Color(1f,.44f,.13f,.9f),26,.18f,-.15f);
+            FitFairings(model, Opaque(Shader.Find("Standard"), "Canopy", new Color(.115f,.245f,.265f), .48f));
             // Damage target is a child, NOT the visual root. Its deactivation/Destroy does not erase the crash model.
             Transform damage=Node("Damage target",rig,Vector3.zero);damage.gameObject.layer=7;
             foreach(string tag in UnityEditorInternal.InternalEditorUtility.tags)if(tag=="Enemy"){damage.tag="Enemy";break;}
