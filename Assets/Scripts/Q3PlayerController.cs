@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Q3Movement
 {
@@ -35,6 +35,22 @@ namespace Q3Movement
         [SerializeField, Range(0.1f, 0.95f)] private float m_GroundProbeRadius = 0.8f;
         [Tooltip("Briefly prevents a ground probe from cancelling a jump immediately after take-off.")]
         [SerializeField, Min(0f)] private float m_JumpGroundLockTime = 0.12f;
+
+        [Header("Moving Platforms / Roof Riding")]
+        [SerializeField] private bool m_EnableMovingPlatforms = true;
+        [Tooltip("Additional layers to probe for vehicle and opt-in moving platform colliders. Normal terrain grounding still uses Ground Mask.")]
+        [SerializeField] private LayerMask m_MovingPlatformMask = ~0;
+        [Tooltip("Automatically recognize a Rigidbody with CarController on its root. Other bodies require MovingPlatform.")]
+        [SerializeField] private bool m_AutoDetectCars = true;
+        [SerializeField, Range(0f, 85f)] private float m_MaxPlatformSlope = 50f;
+        [Tooltip("Fraction of the support's point velocity inherited when jumping or walking off.")]
+        [SerializeField, Range(0f, 1f)] private float m_PlatformMomentumInheritance = 1f;
+        [Tooltip("Cap inherited velocity (m/s), not ordinary player movement. Zero disables the cap.")]
+        [SerializeField, Min(0f)] private float m_MaxInheritedPlatformSpeed = 45f;
+        [Tooltip("Minimum position discontinuity threshold; expected physical travel raises this threshold during fast movement or a long frame.")]
+        [SerializeField, Min(0.5f)] private float m_PlatformTeleportDistance = 5f;
+        [Tooltip("A blocked carry detaches instead of forcing the player through world geometry.")]
+        [SerializeField, Min(0.05f)] private float m_PlatformBlockedTolerance = 0.3f;
 
         [Header("Jump Forgiveness")]
         [Tooltip("Time after leaving a walkable surface during which a jump can still be started.")]
@@ -112,6 +128,19 @@ namespace Q3Movement
         private float m_FootstepDistanceTravelled;
         private int m_LastFootstepClipIndex = -1;
 
+        // The player remains unparented. Store the feet in the support body's
+        // physics frame, not the rotating gun turret or the visual roof mesh.
+        private Rigidbody m_PlatformBody;
+        private Collider m_PlatformCollider;
+        private Vector3 m_PlatformLocalFeet;
+        private Vector3 m_PlatformLastPosition;
+        private Quaternion m_PlatformLastRotation;
+        private Vector3 m_PlatformPointVelocity;
+        private Vector3 m_PlatformLastPlayerPosition;
+        private float m_PlatformReattachTimer;
+        public bool IsRidingMovingPlatform => m_PlatformBody != null;
+        public Rigidbody RidingPlatform => m_PlatformBody;
+
         private void Start()
         {
             if (playerStats == null)
@@ -143,8 +172,11 @@ namespace Q3Movement
             if (Time.timeScale <= 0f)
                 return;
 
-            if (m_Character == null)
+            if (m_Character == null || !m_Character.enabled)
+            {
+                ClearPlatformState();
                 return;
+            }
 
             float dt = Time.deltaTime;
             if (dt <= 0f)
@@ -157,7 +189,13 @@ namespace Q3Movement
                 m_MouseLook.LookRotation(m_Tran, m_CamTran);
 
             UpdateJumpBuffer(dt);
+            m_PlatformReattachTimer = Mathf.Max(0f, m_PlatformReattachTimer - dt);
             bool previouslyGrounded = m_IsGrounded;
+            // Carry BEFORE probing the ground: otherwise the car may already have
+            // moved out from under last frame's feet before we look for support.
+            CarryWithPlatform(dt);
+            if (!isActiveAndEnabled || !m_Character.enabled || Time.timeScale <= 0f)
+                return;
             UpdateGrounding(dt);
             if (!previouslyGrounded && m_IsGrounded && m_LastAirborneFallSpeed > 0f)
                 Landed?.Invoke(m_LastAirborneFallSpeed);
@@ -190,7 +228,7 @@ namespace Q3Movement
 
             // If descending over a small terrain dip, add a bounded downward correction.
             // Do not apply it during take-off; the jump lock also protects the next few frames.
-            if (!jumpThisFrame && m_IsGrounded && !m_Character.isGrounded &&
+            if (!jumpThisFrame && m_IsGrounded && (!m_Character.isGrounded || m_PlatformBody != null) &&
                 m_JumpGroundLockTimer <= 0f && m_GroundGap > m_Character.skinWidth)
             {
                 float snapAmount = Mathf.Min(
@@ -200,9 +238,16 @@ namespace Q3Movement
                     displacement += Vector3.down * snapAmount;
             }
 
+            // Maintain actual downward contact on a flat moving roof even when
+            // standing still. This is not part of player velocity or jump momentum.
+            if (!jumpThisFrame && m_IsGrounded && m_PlatformBody != null)
+                displacement += Vector3.down * Mathf.Max(0.015f, m_Character.skinWidth * 0.25f);
+
             bool wasAirborne = !m_IsGrounded && !m_OnSteepSlope;
             m_LastAirborneFallSpeed = wasAirborne ? Mathf.Max(0f, -m_PlayerVelocity.y) : 0f;
             CollisionFlags flags = m_Character.Move(displacement);
+            if (!isActiveAndEnabled || !m_Character.enabled)
+                return;
 
             // Only cancel vertical velocity for airborne ceiling/floor impacts. Ground movement
             // can legitimately have a vertical component while following a slope.
@@ -213,6 +258,9 @@ namespace Q3Movement
                 m_PlayerVelocity.y = 0f;
 
             UpdateFootstepSounds(dt);
+            // Refresh the local anchor AFTER the player's own movement, so walking
+            // along the roof does not get undone by the next frame's carry.
+            FinishPlatformMove();
         }
 
         private void ReadMovementInput()
@@ -256,11 +304,17 @@ namespace Q3Movement
                 m_GroundNormal = Vector3.up;
                 m_GroundGap = float.PositiveInfinity;
                 m_TimeSinceGrounded += dt;
+                ClearPlatformState();
                 return;
             }
             bool controllerGrounded = m_Character.isGrounded;
             RaycastHit hit;
             bool foundGround = ProbeGround(out hit);
+            // A previous platform Move may report stale Below contact after
+            // stepping off the roof. Require a fresh, nearby surface instead.
+            bool hadPlatform = m_PlatformBody != null;
+            if (hadPlatform) controllerGrounded = false;
+            bool platformSupport = false;
 
             m_OnSteepSlope = false;
             m_GroundNormal = Vector3.up;
@@ -299,6 +353,13 @@ namespace Q3Movement
                                               descendingOrTouching;
 
                         m_IsGrounded = controllerGrounded || probeCanGround;
+                        // A platform must be a real walkable contact, not just a
+                        // Rigidbody somewhere under the player within probe range.
+                        if (m_IsGrounded && m_JumpGroundLockTimer <= 0f &&
+                            m_PlatformReattachTimer <= 0f &&
+                            slopeAngle <= Mathf.Min(m_MaxPlatformSlope, m_Character.slopeLimit) &&
+                            gap <= Mathf.Max(m_GroundSnapDistance, m_Character.skinWidth * 1.5f))
+                            platformSupport = TryAttachPlatform(hit.collider);
                     }
                 }
                 else
@@ -311,6 +372,14 @@ namespace Q3Movement
                 // The controller contact is a useful fallback on steps and tight geometry where
                 // a downward probe may miss the exact contact point.
                 m_IsGrounded = controllerGrounded;
+            }
+
+            if (!platformSupport && hadPlatform)
+            {
+                // On an ordinary floor, don't add vehicle speed to ground movement.
+                // On leaving an edge, transfer the point velocity exactly once.
+                if (!m_IsGrounded) InheritPlatformVelocity();
+                ClearPlatformState();
             }
 
             if (m_IsGrounded)
@@ -328,22 +397,33 @@ namespace Q3Movement
 
             // NonAlloc avoids a per-frame garbage allocation. Filter the player's own colliders
             // explicitly instead of excluding its whole layer (ground may share that layer).
+            int probeMask = m_GroundMask.value;
+            if (m_EnableMovingPlatforms) probeMask |= m_MovingPlatformMask.value;
             int hitCount = Physics.SphereCastNonAlloc(
                 origin,
                 radius,
                 Vector3.down,
                 m_GroundHits,
                 castDistance,
-                m_GroundMask,
+                probeMask,
                 QueryTriggerInteraction.Ignore);
 
             hit = new RaycastHit();
             bool found = false;
             float nearestDistance = float.PositiveInfinity;
+            // NonAlloc results are unordered, and a saturated buffer may omit
+            // the actual support. Allocate only in this unusual case.
+            RaycastHit[] hits = m_GroundHits;
+            if (hitCount == m_GroundHits.Length && m_EnableMovingPlatforms)
+            {
+                hits = Physics.SphereCastAll(origin, radius, Vector3.down, castDistance,
+                    probeMask, QueryTriggerInteraction.Ignore);
+                hitCount = hits.Length;
+            }
 
             for (int i = 0; i < hitCount; i++)
             {
-                RaycastHit candidate = m_GroundHits[i];
+                RaycastHit candidate = hits[i];
                 if (candidate.collider == null ||
                     candidate.collider == m_Character ||
                     candidate.collider.transform == m_Tran ||
@@ -352,6 +432,12 @@ namespace Q3Movement
                     continue;
                 }
 
+                // Extra platform layers must not turn arbitrary enemies, triggers,
+                // scenery or other rigidbodies into new walkable ground.
+                int layerBit = 1 << candidate.collider.gameObject.layer;
+                bool normalGround = (m_GroundMask.value & layerBit) != 0;
+                if (!normalGround && !TryResolvePlatform(candidate.collider, out _))
+                    continue;
                 if (candidate.distance < nearestDistance)
                 {
                     nearestDistance = candidate.distance;
@@ -361,6 +447,202 @@ namespace Q3Movement
             }
 
             return found;
+        }
+
+        private Vector3 PlatformFeet()
+        {
+            Bounds bounds = m_Character.bounds;
+            return new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        }
+
+        private bool TryResolvePlatform(Collider col, out Rigidbody body)
+        {
+            body = null;
+            if (!m_EnableMovingPlatforms || col == null || !col.enabled || col.isTrigger ||
+                (m_MovingPlatformMask.value & (1 << col.gameObject.layer)) == 0 ||
+                Physics.GetIgnoreLayerCollision(gameObject.layer, col.gameObject.layer) ||
+                Physics.GetIgnoreCollision(m_Character, col)) return false;
+
+            body = col.attachedRigidbody;
+            if (body == null || !body.gameObject.activeInHierarchy ||
+                body.transform == m_Tran || body.transform.IsChildOf(m_Tran) ||
+                m_Tran.IsChildOf(body.transform)) return false;
+
+            // CarController and the chassis Rigidbody share a GameObject in this project.
+            CarController car = body.GetComponent<CarController>();
+            if (car != null && (!car.isActiveAndEnabled || car.IsVehicleWrecked)) return false;
+            MovingPlatform marker = body.GetComponent<MovingPlatform>();
+            if (marker != null && !marker.isActiveAndEnabled) return false;
+            return (m_AutoDetectCars && car != null) || marker != null;
+        }
+
+        private bool TryAttachPlatform(Collider col)
+        {
+            if (!TryResolvePlatform(col, out Rigidbody body)) return false;
+
+            if (Vector3.Angle(body.rotation * Vector3.up, Vector3.up) > m_MaxPlatformSlope)
+                return false;
+
+            if (body != m_PlatformBody)
+            {
+                ClearPlatformState();
+                m_PlatformBody = body;
+                // Forgiving landing: remove excessive world-space approach momentum
+                // and settle onto the roof. Keep normal input-driven relative motion.
+                Vector3 wish = Vector3.ProjectOnPlane(GetHorizontalWishDirection(), m_GroundNormal);
+                float speed = Mathf.Min(Vector3.ProjectOnPlane(m_PlayerVelocity, m_GroundNormal).magnitude,
+                    groundMoveSpeed * m_MoveInput.magnitude);
+                m_PlayerVelocity = wish.sqrMagnitude > 0.0001f ? wish.normalized * speed : Vector3.zero;
+                m_PlatformPointVelocity = body.GetPointVelocity(PlatformFeet());
+            }
+            m_PlatformCollider = col;
+            RefreshPlatformAnchor();
+            return true;
+        }
+
+        private void RefreshPlatformAnchor()
+        {
+            if (m_PlatformBody == null) return;
+            m_PlatformLastPosition = m_PlatformBody.position;
+            m_PlatformLastRotation = m_PlatformBody.rotation;
+            m_PlatformLocalFeet = Quaternion.Inverse(m_PlatformLastRotation) *
+                (PlatformFeet() - m_PlatformLastPosition);
+            m_PlatformLastPlayerPosition = m_Tran.position;
+            m_PlatformPointVelocity = m_PlatformBody.GetPointVelocity(PlatformFeet());
+        }
+
+        private void FinishPlatformMove()
+        {
+            if (m_PlatformBody == null) return;
+
+            // A second probe is only needed while riding. Check the NEW foot
+            // position so walking off an edge cannot carry us another frame.
+            bool nearbyWalkable = false;
+            if (ProbeGround(out RaycastHit hit) && hit.normal.y > 0.01f)
+            {
+                float gap = Vector3.Dot(PlatformFeet() - hit.point, hit.normal);
+                float angle = Vector3.Angle(hit.normal, Vector3.up);
+                nearbyWalkable = gap >= -Mathf.Max(0.15f, m_Character.skinWidth * 2f) &&
+                    gap <= Mathf.Max(m_GroundSnapDistance, m_Character.skinWidth * 1.5f) &&
+                    angle <= m_Character.slopeLimit;
+                if (nearbyWalkable && angle <= m_MaxPlatformSlope &&
+                    TryResolvePlatform(hit.collider, out Rigidbody body) &&
+                    body == m_PlatformBody)
+                {
+                    m_PlatformCollider = hit.collider;
+                    RefreshPlatformAnchor();
+                    return;
+                }
+                // A disallowed face of this same platform is not an ordinary floor.
+                if (hit.collider.attachedRigidbody == m_PlatformBody) nearbyWalkable = false;
+            }
+
+            // Transfer momentum only into the air, not onto a nearby static floor.
+            if (!nearbyWalkable)
+            {
+                m_PlatformPointVelocity = m_PlatformBody.GetPointVelocity(PlatformFeet());
+                InheritPlatformVelocity();
+            }
+            ClearPlatformState();
+            m_IsGrounded = nearbyWalkable;
+            m_OnSteepSlope = false;
+            m_TimeSinceGrounded = 0f; // preserve the existing coyote jump after walking off
+        }
+
+        private void CarryWithPlatform(float dt)
+        {
+            if (m_PlatformBody == null)
+            {
+                ClearPlatformState();
+                return;
+            }
+            Rigidbody body = m_PlatformBody;
+            if (!TryResolvePlatform(m_PlatformCollider, out Rigidbody resolved) ||
+                resolved != body)
+            {
+                DetachMovingPlatform();
+                return;
+            }
+
+            Vector3 position = body.position;
+            Quaternion rotation = body.rotation;
+            // A large discontinuity is a teleport, not velocity to pass to the rider.
+            float expectedTravel = body.velocity.magnitude * (dt + Time.fixedDeltaTime);
+            float distanceLimit = Mathf.Max(m_PlatformTeleportDistance, expectedTravel * 1.5f + 0.5f);
+            float angleLimit = Mathf.Max(65f, body.angularVelocity.magnitude * Mathf.Rad2Deg *
+                (dt + Time.fixedDeltaTime) * 1.5f + 10f);
+            if ((position - m_PlatformLastPosition).sqrMagnitude > distanceLimit * distanceLimit ||
+                Quaternion.Angle(rotation, m_PlatformLastRotation) > angleLimit ||
+                (m_Tran.position - m_PlatformLastPlayerPosition).sqrMagnitude > 1f)
+            {
+                DetachMovingPlatform();
+                return;
+            }
+
+            Vector3 targetFeet = position + rotation * m_PlatformLocalFeet;
+            m_PlatformPointVelocity = body.GetPointVelocity(targetFeet);
+            Vector3 newUp = rotation * Vector3.up;
+            // Do not glue the rider onto an overturned chassis. Ground probing below
+            // also applies the actual collider normal / walkable slope requirement.
+            if (Vector3.Angle(newUp, Vector3.up) > m_MaxPlatformSlope)
+            {
+                InheritPlatformVelocity();
+                DetachMovingPlatform();
+                return;
+            }
+
+            Vector3 displacement = targetFeet - PlatformFeet();
+            if (displacement.sqrMagnitude > 0.00000001f)
+            {
+                Vector3 before = m_Tran.position;
+                // Do not use transform.position or parent to the body: Move retains
+                // CharacterController collision resolution against the world.
+                m_Character.Move(displacement);
+                if (!isActiveAndEnabled || !m_Character.enabled || m_PlatformBody != body) return;
+                Vector3 actual = m_Tran.position - before;
+                if ((actual - displacement).sqrMagnitude > m_PlatformBlockedTolerance * m_PlatformBlockedTolerance)
+                {
+                    DetachMovingPlatform();
+                    return;
+                }
+            }
+            // Preserve the character's own yaw and camera pitch/roll completely.
+            // Relative movement remains world-space, so movement input always follows aim.
+            RefreshPlatformAnchor();
+        }
+
+        private void InheritPlatformVelocity(bool jumping = false)
+        {
+            if (m_PlatformBody == null) return;
+            Vector3 velocity = m_PlatformPointVelocity * m_PlatformMomentumInheritance;
+            if (m_MaxInheritedPlatformSpeed > 0f)
+                velocity = Vector3.ClampMagnitude(velocity, m_MaxInheritedPlatformSpeed);
+            // A falling car should not cancel an intentional upward jump.
+            if (jumping) velocity.y = Mathf.Max(0f, velocity.y);
+            m_PlayerVelocity += velocity;
+        }
+
+        private void ClearPlatformState()
+        {
+            m_PlatformBody = null;
+            m_PlatformCollider = null;
+            m_PlatformPointVelocity = Vector3.zero;
+        }
+
+        /// <summary>Call before an intentional teleport of this player or their support.</summary>
+        public void DetachMovingPlatform()
+        {
+            ClearPlatformState();
+            m_PlatformReattachTimer = 0.15f;
+            m_IsGrounded = false;
+            m_OnSteepSlope = false;
+            m_TimeSinceGrounded = m_CoyoteTime + 1f;
+        }
+
+        private void OnDisable()
+        {
+            ClearPlatformState();
+            m_PlatformReattachTimer = 0f;
         }
 
         private void GroundMove(bool jumpQueued, float dt)
@@ -482,8 +764,14 @@ namespace Q3Movement
             Jumped?.Invoke();
             PlayJumpSound();
 
-            // Preserve horizontal momentum but replace the slope-following vertical component.
+            // Preserve relative horizontal movement, then inherit carrier momentum
+            // once. Do not tilt the player or the mouse-look target with the car.
             m_PlayerVelocity.y = jumpForce;
+            if (m_PlatformBody != null)
+            {
+                InheritPlatformVelocity(true);
+                ClearPlatformState();
+            }
             m_IsGrounded = false;
             m_OnSteepSlope = false;
             m_TimeSinceGrounded = m_CoyoteTime + 1f;
@@ -585,6 +873,8 @@ namespace Q3Movement
 
         public void ResetMovementState()
         {
+            ClearPlatformState();
+            m_PlatformReattachTimer = 0f;
             m_LastAirborneFallSpeed = 0f;
             m_PlayerVelocity = Vector3.zero;
             m_MoveDirectionNorm = Vector3.zero;

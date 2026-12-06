@@ -14,7 +14,7 @@ public sealed partial class HordeManager
     [SerializeField] private Canvas bossHudCanvas;
     [SerializeField] private Vector2 bossHudOffset = new Vector2(0f,-120f);
     [SerializeField] private Vector2 bossHudSize = new Vector2(440f,46f);
-    [Tooltip("Future victory screen hook, invoked once after the boss destruction animation. No listener is required.")]
+    [Tooltip("Invoked once after the boss destruction animation, at the start of the last stand.")]
     [SerializeField] private UnityEvent onBossDefeated = new UnityEvent();
     // Immediate kill registration, and a separate presentation-complete hook.
     public event Action<RunBoss> BossKilled;
@@ -23,6 +23,29 @@ public sealed partial class HordeManager
     public bool IsBossFightActive => activeBoss != null && !bossFinished;
     public bool HasDefeatedBoss { get; private set; }
     public RunBoss ActiveBoss => activeBoss;
+    public bool LastStandActive => bossFinished && IsRunning;
+    private float lastStandStarted;
+    // Each fill represents another doubling of incoming enemy health and damage.
+    private const float SwarmWaveDuration = 22f;
+    internal float SwarmWaves => Mathf.Max(0f, ElapsedSeconds - lastStandStarted) / SwarmWaveDuration;
+    private float swarmPower = 1f, swarmSpeed = 1f;
+    private int swarmSecond;
+
+    private void UpdateSwarmStrength()
+    {
+        int second = Mathf.FloorToInt(ElapsedSeconds - lastStandStarted);
+        if (second == swarmSecond) return;
+        swarmSecond = second;
+        float waves = second / SwarmWaveDuration;
+        float power = Mathf.Pow(2f, Mathf.Min(waves, 24f));
+        float speed = 1f + Mathf.Min(1.5f, waves * .22f);
+        foreach (var enemy in activeEnemies)
+            if (enemy != null && !enemy.IsDead)
+                enemy.IncreaseSwarmStrength(power / swarmPower, speed / swarmSpeed);
+        swarmPower = power;
+        swarmSpeed = speed;
+    }
+
     private RunBoss activeBoss;
     private bool bossAttempted, bossFinished;
     private BossHealthHud bossHud;
@@ -89,6 +112,8 @@ public sealed partial class HordeManager
     {
         if (activeBoss != boss || HasDefeatedBoss) return;
         HasDefeatedBoss = true;
+        RecordTarotLethalKill();
+        VSTokens.Credit(VSTokens.VictoryBonus);
         try { BossKilled?.Invoke(boss); }
         catch (Exception ex) { Debug.LogException(ex,this); }
     }
@@ -97,9 +122,9 @@ public sealed partial class HordeManager
         if (bossFinished) return;
         bossFinished = HasDefeatedBoss = true;
         activeBoss = null;
-        if (bossHud != null) { bossHud.Dispose(); bossHud = null; }
-        // Intentional placeholder: no victory menu, time pause, scene load or automatic restart.
-        // Keep ordinary reinforcements and future scheduled encounters suspended until a future run-end handler.
+        lastStandStarted = ElapsedSeconds;
+        ResetDirectedSpawning();
+        if (bossHud != null) bossHud.BeginSwarm(this);
         try { BossDefeated?.Invoke(boss); }
         catch (Exception ex) { Debug.LogException(ex,this); }
         try { onBossDefeated?.Invoke(); }

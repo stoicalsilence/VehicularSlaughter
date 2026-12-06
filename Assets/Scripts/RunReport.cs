@@ -27,10 +27,16 @@ internal sealed class RunReport
     internal readonly List<Entry> Tarot = new List<Entry>();
     internal readonly float Elapsed, Duration;
     internal readonly long Kills;
+    internal readonly bool Won;
+    internal readonly long BalanceBefore;
+    internal long KillTokens => Kills / 100;
+    internal long BalanceAfter => BalanceBefore + KillTokens + (Won ? VSTokens.VictoryBonus : 0);
     internal readonly int Level, TotalStacks;
 
     internal RunReport(PlayerHealth player, HordeManager horde)
     {
+        Won = horde != null && horde.HasDefeatedBoss;
+        BalanceBefore = VSTokens.Balance - (Won ? VSTokens.VictoryBonus : 0);
         if (horde != null)
         {
             Elapsed = horde.ElapsedSeconds;

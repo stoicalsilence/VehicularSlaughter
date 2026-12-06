@@ -152,6 +152,7 @@ public sealed class XPFountain : MonoBehaviour
             return;
 
         isBanking = true;
+        FirstRunHints.FountainUsed(levelSystem);
 
         PlayBankingSound();
 

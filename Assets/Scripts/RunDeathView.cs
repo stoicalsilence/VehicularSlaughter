@@ -42,6 +42,19 @@ internal sealed class RunDeathView
         progress.sizeDelta = new Vector2(844f * Fraction * (1f - Mathf.Pow(1f - reveal, 3f)), 8);
     }
 
+    private RunTokenPayout payout;
+    internal void BeginCashOut(AudioSource sound, AudioClip victory)
+    {
+        signal.Finish();
+        payout = new RunTokenPayout(ui, report, sound, victory);
+    }
+
+    internal bool CashOutFrame(float dt)
+    {
+        ui.Animate(dt);
+        return payout.Advance(dt);
+    }
+
     internal void Overview()
     {
         signal.Finish();
@@ -55,7 +68,7 @@ internal sealed class RunDeathView
         var r = Plate(ui.Sheet, "Death report", 0, 0, 912, 518, Ink, Edge, Rust, 21).rectTransform;
         Block(r, "Signal", 34, 32, 27, 3, Rust);
         ui.Label(r, "RUN REPORT", 73, 16, 300, 34, 17, Rust, true).characterSpacing = 9;
-        var title = ui.Label(r, "You died", 30, 50, 447, 85, 69, Paper, true);
+        var title = ui.Label(r, report.Won ? "Last stand" : "You died", 30, 50, 447, 85, 69, Paper, true);
         title.fontStyle = FontStyles.Italic;
         ui.Label(r, "TIME SURVIVED", 487, 19, 391, 30, 17, Muted, true, TextAlignmentOptions.MidlineRight);
         ui.Label(r, RunReport.Clock(report.Elapsed), 490, 47, 389, 86, 62, Gold, true, TextAlignmentOptions.MidlineRight);
@@ -75,7 +88,11 @@ internal sealed class RunDeathView
         Stat(r, 291, 171, "LEVEL", report.Level.ToString());
         Stat(r, 473, 194, "ITEMS COLLECTED", report.TotalStacks.ToString());
         Stat(r, 678, 200, "TAROT DRAWN", report.Tarot.Count.ToString());
-        Block(r, "Divider", 34, 374, 844, 1, Edge);
+        VSTokens.Icon(r, 36, 357, 33);
+        ui.Label(r, "VS Tokens    " + report.BalanceBefore.ToString("N0") + "  ->  " + report.BalanceAfter.ToString("N0"),
+            82, 350, 488, 47, 24, Gold, true);
+        ui.Label(r, report.Won ? "+" + report.KillTokens + " from kills   /   +10 boss" : "+" + report.KillTokens + " from kills",
+            510, 350, 366, 47, 20, Muted, false, TextAlignmentOptions.MidlineRight);
         var retry = ui.Key(r, "Retry", 34, 408, 323, 61, () => owner.Leave(false), Brass, Gold);
         var details = ui.Key(r, "Build Details", 369, 408, 293, 61, OpenBuild, Surface, Edge);
         ui.Key(r, "Main Menu", 674, 408, 204, 61, () => owner.Leave(true), Surface, Edge);

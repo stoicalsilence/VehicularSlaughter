@@ -8,6 +8,8 @@ using static SalvageMenuLayout;
 [DisallowMultipleComponent]
 public sealed class MainMenuStart : MonoBehaviour
 {
+    private const string OtherGamesUrl = "https://stoicalsilence.itch.io/";
+
     [SerializeField] private MainMenuStunt stunt;
     [SerializeField] private TextMeshProUGUI title;
     [SerializeField] private TMP_FontAsset font;
@@ -17,16 +19,16 @@ public sealed class MainMenuStart : MonoBehaviour
     [SerializeField] private AudioClip introCameraFlash;
     [SerializeField] private AudioClip introDirtTakeoff;
 
-    private enum Phase { Quiet, Drive, Reveal, Title, Options, Leaving }
+    private enum Phase { Quiet, Drive, Reveal, Title, Options, Unlocks, Leaving }
     private Phase phase;
     private static bool seenIntro;
     private float elapsed, musicLevel;
     private int inputFrame;
-    private SalvageMenuLayout home;
+    private SalvageMenuLayout home, unlockScreen;
     private PauseMenuView options;
     private CanvasGroup face;
     private RectTransform rail;
-    private SalvageMenuButton start, settings;
+    private SalvageMenuButton start, settings, unlocks;
     private Image flash;
     private AudioSource clicks;
 
@@ -93,8 +95,15 @@ public sealed class MainMenuStart : MonoBehaviour
         Block(rail, "Title rule", 43, 278, 282, 1, new Color32(155, 151, 129, 165));
         Block(rail, "Brass inlay", 43, 277, 49, 3, Gold);
         start = home.Key(rail, "Start run", 42, 309, 282, 56, StartRun, Brass, Gold);
-        settings = home.Key(rail, "Options", 42, 376, 282, 49, OpenOptions, Ink, Edge);
-        home.Key(rail, "Quit to Desktop", 42, 510, 282, 45, PauseMenu.QuitApplication, Ink, Edge);
+        if (VSTokens.HasEarned)
+        {
+            VSTokens.Icon(rail, 43, 69, 34);
+            home.Label(rail, VSTokens.Balance.ToString("N0") + " VS Tokens", 88, 65, 265, 44, 23, Gold, true);
+        }
+        unlocks = home.Key(rail, "Unlocks", 42, 376, 282, 49, OpenUnlocks, Ink, Edge);
+        settings = home.Key(rail, "Options", 42, 436, 282, 49, OpenOptions, Ink, Edge);
+        home.Key(rail, "My other games on Itch.io", 42, 510, 282, 49, OpenOtherGames, Ink, Edge);
+        home.Key(rail, "Quit to Desktop", 42, 583, 282, 45, PauseMenu.QuitApplication, Ink, Edge);
     }
 
     private void BeginIntro()
@@ -149,6 +158,10 @@ public sealed class MainMenuStart : MonoBehaviour
                 stunt.FadeEngine(Mathf.Clamp01(elapsed / .15f));
                 ApplyMusicVolume();
                 if (t >= 1f) EnableTitle(start);
+                break;
+            case Phase.Unlocks:
+                unlockScreen.Animate(dt);
+                if (Input.GetButtonDown("Cancel")) CloseUnlocks();
                 break;
             case Phase.Options:
                 if (Input.GetButtonDown("Cancel") || Input.GetKeyDown(KeyCode.P)) options.Back();
@@ -205,6 +218,42 @@ public sealed class MainMenuStart : MonoBehaviour
         if (buttonClick != null) clicks.PlayOneShot(buttonClick, .65f);
     }
 
+    private void OpenUnlocks()
+    {
+        phase = Phase.Unlocks;
+        home.Hide();
+        if (unlockScreen == null) unlockScreen = new SalvageMenuLayout(font, bodyFont, Click, "Unlocks");
+        var ui = unlockScreen;
+        ui.Open();
+        ui.Begin(838, 372);
+        var page = Plate(ui.Sheet, "Unlocks", 0, 0, 838, 372, Ink, Edge, Gold).rectTransform;
+        ui.Label(page, "Unlocks", 32, 18, 455, 77, 54, Paper, true);
+        if (VSTokens.HasEarned)
+        {
+            VSTokens.Icon(page, 572, 38, 35);
+            ui.Label(page, VSTokens.Balance.ToString("N0") + " VS Tokens", 620, 30, 190, 50, 23, Gold, true);
+        }
+        UnlockSlot(page, 32, "Weapons", "Weapon unlocks");
+        UnlockSlot(page, 294, "Cars", "Vehicle unlocks");
+        UnlockSlot(page, 556, "Random item", "Draw a locked item");
+        var back = ui.Key(page, "Back", 32, 290, 202, 52, CloseUnlocks, Surface, Edge);
+        ui.Wire(1, back);
+    }
+
+    private void UnlockSlot(RectTransform page, float x, string titleText, string description)
+    {
+        var slot = Plate(page, titleText, x, 111, 250, 147, Surface, Edge, Edge).rectTransform;
+        unlockScreen.Label(slot, "COMING SOON", 16, 13, 218, 26, 15, Muted, true);
+        unlockScreen.Label(slot, titleText, 16, 48, 218, 47, 31, Paper, true);
+        unlockScreen.Label(slot, description, 16, 100, 218, 31, 19, Muted);
+    }
+
+    private void CloseUnlocks()
+    {
+        unlockScreen.Hide();
+        EnableTitle(unlocks);
+    }
+
     private void OpenOptions()
     {
         phase = Phase.Options;
@@ -226,9 +275,12 @@ public sealed class MainMenuStart : MonoBehaviour
         SceneManager.LoadScene("testsce");
     }
 
+    private static void OpenOtherGames() => Application.OpenURL(OtherGamesUrl);
+
     private void OnDestroy()
     {
         RunOptions.MusicChanged -= ApplyMusicVolume;
+        unlockScreen?.Dispose();
         options?.Dispose();
         home?.Dispose();
         RunOptions.Save();

@@ -830,7 +830,7 @@ public sealed partial class HordeManager : MonoBehaviour
 
     public HordeEnemy SpawnEnemy(Vector3 position, Quaternion rotation)
     {
-        if (!IsRunning || BossEncounterStarted || activeEnemies.Count >= runActiveLimit) return null;
+        if (!IsRunning || IsBossFightActive || activeEnemies.Count >= runActiveLimit) return null;
         EnemyPool pool = ChooseEnemyPool();
         return pool == null ? null : SpawnFromPool(pool, position, rotation);
     }
@@ -838,7 +838,7 @@ public sealed partial class HordeManager : MonoBehaviour
     // Optional explicit-spawn API for events/boss introductions.
     public HordeEnemy SpawnEnemyOfType(HordeEnemy prefab, Vector3 position, Quaternion rotation)
     {
-        if (!IsRunning || BossEncounterStarted || activeEnemies.Count >= runActiveLimit) return null;
+        if (!IsRunning || IsBossFightActive || activeEnemies.Count >= runActiveLimit) return null;
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
@@ -1129,6 +1129,7 @@ public sealed partial class HordeManager : MonoBehaviour
         var levels = playerStats != null ? playerStats.GetComponent<PlayerLevelSystem>() : null;
         StartingStats = new RunStatSnapshot(playerStats, levels, playerInventory != null ? playerInventory.CurrentCarStats : null);
         IsRunning = true;
+        FirstRunHints.TryStart(this, player, levels, runTimerText);
         var lighting = GetComponentInChildren<RunLighting>();
         if (lighting != null && lighting.isActiveAndEnabled) lighting.OnRunStarted();
         tarotEventTimes = GetAuthoredTarotTimes();
@@ -1159,7 +1160,7 @@ public sealed partial class HordeManager : MonoBehaviour
         if (!IsRunning) return;
         UpdateFountains();
         if (!IsRunning) return;
-        if (BossEncounterStarted)
+        if (IsBossFightActive)
         {
             RefreshHUD();
             return; // no ordinary reinforcement credit or director pacing during finale
@@ -1218,6 +1219,15 @@ public sealed partial class HordeManager : MonoBehaviour
         EnemyHealthMultiplier = Scale(endHealthMultiplier, ramp, extra, difficultyHealthInfluence);
         EnemySpeedMultiplier = Scale(endSpeedMultiplier, ramp, extra, difficultySpeedInfluence);
         EnemyDamageMultiplier = Scale(endDamageMultiplier, ramp, extra, difficultyDamageInfluence);
+        if (LastStandActive)
+        {
+            float waves = SwarmWaves;
+            UpdateSwarmStrength();
+            EnemyHealthMultiplier *= swarmPower;
+            EnemyDamageMultiplier *= swarmPower;
+            EnemySpeedMultiplier *= swarmSpeed;
+            SpawnRateMultiplier *= 2f + Mathf.Min(12f, waves * 2f);
+        }
     }
 
     private static float Scale(float end, float ramp, float extra, float influence)

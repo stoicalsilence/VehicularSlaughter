@@ -84,7 +84,7 @@ public sealed partial class HordeManager
     private float groupExpires;
     private int checksLeft, frameGroupAttempts, frameAttempts;
     private int statSpawned, statExternal, statAttempts, statPlaced, statRetired;
-    private int statBoundary, statGround, statVisible, statBlocked, statSafety, statBudget;
+    private int statBoundary, statGround, statBlocked, statSafety, statBudget;
     private int nearPopulation, midPopulation, farPopulation, remotePopulation;
     private float statWindowStart, displayedRate, displayedPlacement;
     private string debugText = "";
@@ -107,7 +107,7 @@ public sealed partial class HordeManager
         nextPopulationScan = 0f;
         statWindowStart = ElapsedSeconds;
         statSpawned = statExternal = statAttempts = statPlaced = statRetired = 0;
-        statBoundary = statGround = statVisible = statBlocked = statSafety = statBudget = 0;
+        statBoundary = statGround = statBlocked = statSafety = statBudget = 0;
         totalRetired = 0; displayedRate = displayedPlacement = 0f;
         nearPopulation = midPopulation = farPopulation = remotePopulation = 0;
         hasAccepted = hasRejected = false;
@@ -463,9 +463,6 @@ public sealed partial class HordeManager
     private Vector3 CandidateDirection()
     {
         float angle = Random.Range(0f, 360f);
-        float blend = Mathf.Clamp01(directorVelocity.magnitude * 3.6f / Mathf.Max(1f, DS.fullSpeedKmh));
-        if (DS.adaptivePlacement && directorVelocity.sqrMagnitude > .25f && Random.value < DS.fastForwardBias * blend)
-            return Quaternion.AngleAxis(Random.Range(-DS.forwardHalfAngle, DS.forwardHalfAngle), Vector3.up) * directorVelocity.normalized;
         return Quaternion.AngleAxis(angle, Vector3.up) * Vector3.forward;
     }
     private bool FindAnchor(EnemyPool pool, out Vector3 position)
@@ -479,9 +476,6 @@ public sealed partial class HordeManager
             Vector3 point = directorAnchor + direction * distance;
             if (!ValidatePosition(pool, point, out Vector3 p)) continue;
             float score = Random.value * .5f;
-            if (directorVelocity.sqrMagnitude > .25f && DS.adaptivePlacement)
-                score += Vector3.Dot(direction, directorVelocity.normalized) * Mathf.Clamp01(directorVelocity.magnitude / 28f) * .75f;
-            if (Visible(p, 2f)) score -= 2f;
             if (DS.densityRadius > 0f && DS.densityPenalty > 0f)
             {
                 float r2 = DS.densityRadius * DS.densityRadius;
@@ -563,9 +557,7 @@ public sealed partial class HordeManager
         if (Vector3.Angle(hit.normal, Vector3.up) > Mathf.Clamp(DS.maximumGroundSlope, 1, 90)) { statGround++; return Reject(hit.point); }
         position = hit.point + Vector3.up * Mathf.Max(f.flying ? f.flightHeight : enemySpawnHeight, -f.bottom * scale + .03f);
         float height = Mathf.Max(radius * 2f, f.height * scale);
-        if (DS.avoidCameraView && ((!directorHasView && DS.requireCamera) ||
-            (Visible(position, Mathf.Max(radius * 2f, height)) && (!DS.allowDistantVisibleSpawns || distance < DS.visibleSpawnMinimumDistance))))
-        { statVisible++; return Reject(position); }
+        // Spawn acceptance is independent of the camera: visible reinforcements are allowed.
         // Actual overlap check includes all solid blockers by default, ignoring only the ground we chose.
         Vector3 low = position + Vector3.up * (Mathf.Min(0f, f.bottom * scale) + radius);
         Vector3 high = low + Vector3.up * Mathf.Max(0f, height - 2f * radius);
@@ -656,11 +648,11 @@ public sealed partial class HordeManager
                 $"Speed {directorVelocity.magnitude * 3.6f:F0} km/h   Ring {slowMin:F0}–{slowMax:F0} m\n" +
                 $"Credit {individualCredit:F1} individual / {groupCredit:F1} group   {group}\n" +
                 $"Member/individual success {displayedPlacement:F0}%   Retired {totalRetired} (+{statRetired}/window)\n" +
-                $"Candidate rejects: bounds {statBoundary}, ground {statGround}, visible {statVisible}, blocked {statBlocked}, safety {statSafety}, exhausted frames {statBudget}";
+                $"Candidate rejects: bounds {statBoundary}, ground {statGround}, blocked {statBlocked}, safety {statSafety}, exhausted frames {statBudget}";
         }
         statWindowStart = ElapsedSeconds;
         statSpawned = statExternal = statAttempts = statPlaced = statRetired = 0;
-        statBoundary = statGround = statVisible = statBlocked = statSafety = statBudget = 0;
+        statBoundary = statGround = statBlocked = statSafety = statBudget = 0;
     }
     private void OnGUI()
     {

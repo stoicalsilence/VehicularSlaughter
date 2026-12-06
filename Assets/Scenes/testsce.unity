@@ -68130,6 +68130,7 @@ MonoBehaviour:
   cameraLandingSound: {fileID: 8300000, guid: bda6d94a3ceb4ad49bbd18570decaef8, type: 3}
   shutdownVolume: 0.65
   landingVolume: 1
+  tokenPayoutSound: {fileID: 8300000, guid: aab9f08d69f45a24fb3278385c3d929a, type: 3}
 --- !u!1 &685154710
 GameObject:
   m_ObjectHideFlags: 0
@@ -80074,11 +80075,11 @@ MonoBehaviour:
   auraOpacity: 0.1
   emberOpacity: 0.5
   shockwaveOpacity: 0.75
-  arrivalSound: {fileID: 8300000, guid: 112291c4e36e55f4d8c6562c759692c1, type: 3}
-  dealSound: {fileID: 8300000, guid: 801635207f07f1340965baec82be83d3, type: 3}
-  flipSound: {fileID: 8300000, guid: 36e80d68a389b494d8b96fedf518b241, type: 3}
-  hoverSound: {fileID: 8300000, guid: 649282322d390a046ba2f765d90f2a18, type: 3}
-  sealSound: {fileID: 8300000, guid: 31a31b3e67324bf4aa9e9971a99e162f, type: 3}
+  arrivalSound: {fileID: 8300000, guid: 225562ace16b0ae4493f5a1c278dc820, type: 3}
+  dealSound: {fileID: 8300000, guid: cc72868c18d00cd47b0b345b46e8f53c, type: 3}
+  flipSound: {fileID: 8300000, guid: a523cdaebbdda83478b2225eb39a26de, type: 3}
+  hoverSound: {fileID: 8300000, guid: 5e91aed27cc1a9e418b59e723a04e4f6, type: 3}
+  sealSound: {fileID: 8300000, guid: 9d3b7148eb7fe1649b5cd198a2dd1eb1, type: 3}
   arrivalVolume: 0.45
   dealVolume: 0.24
   flipVolume: 0.35

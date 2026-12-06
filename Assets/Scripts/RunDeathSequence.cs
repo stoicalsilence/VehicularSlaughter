@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 public sealed class RunDeathSequence : MonoBehaviour
 {
-    private enum Phase { Alive, FatalHit, Falling, Report, Leaving }
+    private enum Phase { Alive, FatalHit, Falling, CashOut, Report, Leaving }
     [SerializeField] private PlayerHealth player;
     [SerializeField] private Camera firstPersonCamera;
     [SerializeField] private Canvas gameplayHUD;
@@ -17,6 +17,8 @@ public sealed class RunDeathSequence : MonoBehaviour
     [SerializeField] private AudioClip cameraLandingSound;
     [SerializeField, Range(0f, 1f)] private float shutdownVolume = .65f;
     [SerializeField, Range(0f, 1f)] private float landingVolume = .45f;
+
+    [SerializeField] private AudioClip tokenPayoutSound;
 
     private static RunDeathSequence owner;
     internal static bool Active => owner != null;
@@ -56,6 +58,7 @@ public sealed class RunDeathSequence : MonoBehaviour
         previousAudioPause = AudioListener.pause;
         var horde = HordeManager.Instance;
         snapshot = new RunReport(player, horde);
+        VSTokens.Credit(snapshot.KillTokens);
         if (horde != null) horde.EndRun();
         var motor = player.GetComponent<CharacterController>();
         if (motor != null && motor.enabled) momentum = motor.velocity;
@@ -66,7 +69,7 @@ public sealed class RunDeathSequence : MonoBehaviour
     {
         if (phase == Phase.Alive || phase == Phase.Leaving) return;
         if (phase == Phase.FatalHit) BeginFall();
-        if (age < fallDuration)
+        if (phase == Phase.Falling && age < fallDuration)
         {
             age = Mathf.Min(fallDuration, age + Time.unscaledDeltaTime);
             if (music != null) music.SetDeathMix(Mathf.SmoothStep(0f, 1f, age / fallDuration));
@@ -85,7 +88,18 @@ public sealed class RunDeathSequence : MonoBehaviour
             }
             view.Impact(t);
             bool skip = age > .55f && (Input.GetButtonDown("Submit") || Input.GetButtonDown("Cancel"));
-            if (t >= 1f || skip) ShowReport();
+            if (t >= 1f || skip) BeginCashOut();
+            return;
+        }
+        if (phase == Phase.CashOut)
+        {
+            age += Time.unscaledDeltaTime;
+            bool complete = view.CashOutFrame(Time.unscaledDeltaTime);
+            if (complete || (age > .35f && (Input.GetButtonDown("Submit") || Input.GetButtonDown("Cancel"))))
+            {
+                phase = Phase.Report;
+                view.Overview();
+            }
             return;
         }
         view.Animate(Time.unscaledDeltaTime);
@@ -125,7 +139,7 @@ public sealed class RunDeathSequence : MonoBehaviour
         phase = Phase.Falling;
     }
 
-    private void ShowReport()
+    private void BeginCashOut()
     {
         if (dropped != null)
         {
@@ -137,8 +151,9 @@ public sealed class RunDeathSequence : MonoBehaviour
         Time.timeScale = 0;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        phase = Phase.Report;
-        view.Overview();
+        phase = Phase.CashOut;
+        age = 0f;
+        view.BeginCashOut(sound, tokenPayoutSound);
     }
 
     internal void Leave(bool toMainMenu)

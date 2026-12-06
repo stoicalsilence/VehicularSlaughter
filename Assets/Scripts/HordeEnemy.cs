@@ -217,6 +217,15 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     public bool IsSupportBuffed => supportSpeedMultiplier > 1f ||
         supportDamageMultiplier > 1f || supportDamageTakenMultiplier < 1f;
 
+    internal void IncreaseSwarmStrength(float powerGain, float speedGain)
+    {
+        HealthMultiplier *= powerGain;
+        currentHealth *= powerGain;
+        spawnDamageMultiplier *= powerGain;
+        spawnSpeedMultiplier *= speedGain;
+        RefreshContactDamage();
+    }
+
     internal void SetSupportBuff(float speed, float damage, float damageTaken)
     {
         if (IsSupportBanner || isDead) { speed = 1f; damage = 1f; damageTaken = 1f; }

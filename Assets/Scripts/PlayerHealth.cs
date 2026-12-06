@@ -28,6 +28,8 @@ public sealed class PlayerHealth : MonoBehaviour
     // Enemy attacks use independent cooldowns. Damage without an identified
     // enemy (for example, environmental damage) uses the fallback cooldown.
     private float nextDamageTime;
+    private const float RegenerationDelayAfterHit = 4f;
+    private float regenerationResumeTime;
     private float tarotProtectionUntil;
     private bool applyingDeathTarot;
     public bool HasTarotProtection => Time.time < tarotProtectionUntil;
@@ -165,6 +167,7 @@ public sealed class PlayerHealth : MonoBehaviour
             playerStats.hpRegeneration <= 0f ||
             currentHealth <= 0f ||
             currentHealth >= MaxHealth ||
+            Time.time < regenerationResumeTime ||
             Time.timeScale <= 0f)
         {
             return;
@@ -342,6 +345,7 @@ public sealed class PlayerHealth : MonoBehaviour
             return false;
 
         currentHealth = Mathf.Max(0f, currentHealth - damage * playerStats.damageTakenMultiplier);
+        regenerationResumeTime = Time.time + RegenerationDelayAfterHit;
         if (currentHealth == 0f && attacker != null)
             FatalImpactDirection = transform.position - attacker.transform.position;
 

@@ -87,19 +87,20 @@ public sealed class HordeSpawnSettings
     [Min(1f)] public float fullSpeedKmh = 100f;
     [Min(0f)] public float velocitySmoothing = 5f;
     [Min(0f)] public float teleportResetDistance = 35f;
-    [Range(0f, 1f)] public float fastForwardBias = .7f;
-    [Range(10f, 180f)] public float forwardHalfAngle = 85f;
+    // Retired directional bias fields retained for serialized profile compatibility.
+    [HideInInspector] public float fastForwardBias = .7f;
+    [HideInInspector] public float forwardHalfAngle = 85f;
     [Min(0f)] public float minForwardTravelSeconds = 2f;
     [Min(0f)] public float forwardSafetyHalfWidth = 6f;
     [Min(0f)] public float unoccupiedCarClearance = 8f;
-    [Tooltip("When Adaptive Placement is off, use HordeManager's legacy radius values, but keep the new safety checks.")]
-    public bool avoidCameraView = true;
-    [Tooltip("Allow visible spawning ONLY beyond the configured distance. Off for strict no-pop-in placement.")]
-    public bool allowDistantVisibleSpawns = false;
-    [Min(0f)] public float visibleSpawnMinimumDistance = 105f;
+    // Retired spawn-visibility settings: keep serialized fields for compatibility.
+    // They are no longer read by spawn placement, even in old profile assets.
+    [HideInInspector] public bool avoidCameraView = false;
+    [HideInInspector] public bool allowDistantVisibleSpawns = true;
+    [HideInInspector] public float visibleSpawnMinimumDistance = 105f;
+    [Tooltip("Camera-frustum padding for safe distant-enemy retirement only; does not affect spawning.")]
     [Min(0f)] public float visibilityPadding = 1.5f;
-    [Tooltip("Reject spawn positions if no gameplay camera is available. Recommended for strict visibility safety.")]
-    public bool requireCamera = true;
+    [HideInInspector] public bool requireCamera = false;
 
     [Header("Candidate validation")]
     [Range(1, 24)] public int anchorCandidates = 10;
