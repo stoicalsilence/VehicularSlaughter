@@ -610,6 +610,11 @@ public sealed class PlayerGun : MonoBehaviour
         if (playerCamera == null)
             return;
 
+        // HELO and its rocket hitboxes move in the manager's Update. Sync only
+        // when actually firing during the encounter, once per trigger pull, not per pellet.
+        if (BossRocketTarget.HasActive || (HordeManager.Instance != null && HordeManager.Instance.IsBossFightActive))
+            Physics.SyncTransforms();
+
         Vector3 shotOrigin = muzzlePoint != null
             ? muzzlePoint.position
             : playerCamera.transform.position;
@@ -701,7 +706,7 @@ public sealed class PlayerGun : MonoBehaviour
             cameraRay,
             maxShotDistance,
             shotLayers,
-            QueryTriggerInteraction.Ignore);
+            BossRocketTarget.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
 
         System.Array.Sort(
             cameraHits,
@@ -709,6 +714,7 @@ public sealed class PlayerGun : MonoBehaviour
 
         foreach (RaycastHit cameraHit in cameraHits)
         {
+            if (!BossRocketTarget.IsWeaponHit(cameraHit.collider)) continue;
             ITurretDamageable damageable =
                 cameraHit.collider.GetComponentInParent<ITurretDamageable>();
 
@@ -751,7 +757,7 @@ public sealed class PlayerGun : MonoBehaviour
             muzzleDirection,
             shotTravelDistance,
             shotLayers,
-            QueryTriggerInteraction.Ignore);
+            BossRocketTarget.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
 
         System.Array.Sort(
             hits,
@@ -776,7 +782,7 @@ public sealed class PlayerGun : MonoBehaviour
         for (int hitIndex = 0; hitIndex < hits.Length; hitIndex++)
         {
             RaycastHit hit = hits[hitIndex];
-            if (hit.collider == null) continue;
+            if (!BossRocketTarget.IsWeaponHit(hit.collider)) continue;
             // Runtime POIs share a terrain parent; deduplicate by damageable, not scene root.
             var targetComponent = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
             Transform target = targetComponent != null ? targetComponent.transform : hit.collider.transform.root;
@@ -859,7 +865,7 @@ public sealed class PlayerGun : MonoBehaviour
                         float gap = hits[j].distance - hit.distance;
                         if (gap > depth) break;
                         Collider other = hits[j].collider;
-                        if (other == null) continue;
+                        if (!BossRocketTarget.IsWeaponHit(other)) continue;
                         var otherOwner = other.GetComponentInParent<ITurretDamageable>() as Component;
                         if (otherOwner == targetComponent) continue;
                         depth = Mathf.Max(0f, gap - .0001f);
@@ -892,8 +898,9 @@ public sealed class PlayerGun : MonoBehaviour
             {
                 confirmedHitThisShot = true;
                 weakpointHitThisShot |= weakpointHit;
-                ricochetSeed = new RicochetImpact { point = hit.point, damage = finalDamage, target = targetComponent };
-                if (shotTargets.Add(targetComponent) && thunderRoundStacks > 0)
+                if (!(targetComponent is BossRocketTarget))
+                    ricochetSeed = new RicochetImpact { point = hit.point, damage = finalDamage, target = targetComponent };
+                if (!(targetComponent is BossRocketTarget) && shotTargets.Add(targetComponent) && thunderRoundStacks > 0)
                     thunderImpacts.Add(new ThunderImpact
                     {
                         point = hit.point,

@@ -1,0 +1,413 @@
+using UnityEngine;
+
+/// <summary>Terrain-aware final encounter. The ordinary structure child owns damage and marking;
+/// the separate visual rig survives that child's destruction for the crash animation.</summary>
+[DisallowMultipleComponent]
+public sealed class HeloBoss : RunBoss
+{
+    private enum State { Intro, HighAttack, Descend, GunWindup, Strafe, Recovery, Climb, Crash, Finished }
+    [Header("Model (root +Z forward; visual rig contains model AND damage target)")]
+    [SerializeField] private string bossName = "HELO";
+    [SerializeField] private DestructibleEnemyStructure health;
+    [SerializeField] private Transform visualRig, mainRotor, tailRotor, gunPivot, gunMuzzle, rocketLeft, rocketRight;
+    [SerializeField] private ParticleSystem damageSmoke, criticalFire;
+    [SerializeField] private GameObject recoveryWeakpoint, recoveryGlow;
+    [SerializeField] private float mainRotorDegreesPerSecond = 1250f, tailRotorDegreesPerSecond = 1950f;
+    [SerializeField] private AudioClip rotorLoop, windupSound, gunSound, interceptionSound;
+    [SerializeField, Range(0f,1f)] private float rotorVolume=.55f, gunVolume=.7f;
+    [Header("Terrain-safe flight")]
+    [SerializeField, Min(5f)] private float highAltitude = 22f;
+    [SerializeField, Min(3f)] private float highDistance = 26f;
+    [SerializeField, Min(2f)] private float lowAltitude = 6.5f;
+    [SerializeField, Min(3f)] private float lowDistance = 11f;
+    [SerializeField, Min(3f)] private float strafeAltitude = 8.5f;
+    [SerializeField, Min(1f)] private float minimumClearance = 4.5f;
+    [SerializeField, Min(.5f)] private float rotorClearanceRadius = 5.8f;
+    [SerializeField, Min(0f)] private float boundaryPadding = 7f;
+    [Tooltip("Solid scenery layers. The generated Terrain is always sampled separately. Actors and HELO are ignored.")]
+    [SerializeField] private LayerMask obstacleLayers = 1;
+    [SerializeField, Min(1f)] private float pursuitSpeed = 40f, maximumPursuitSpeed = 65f;
+    [SerializeField, Min(1f)] private float strafeSpeed = 15f, ascentSpeed = 22f, descentSpeed = 13f;
+    [SerializeField, Min(0f)] private float terrainLookaheadSeconds = 1.1f;
+    [SerializeField, Min(0f)] private float orbitDegreesPerSecond = 18f;
+    [SerializeField, Min(0f)] private float yawDegreesPerSecond = 180f;
+    [SerializeField, Range(0f,20f)] private float maximumBank = 10f;
+    [Header("Cycle timing (scaled gameplay seconds)")]
+    [SerializeField, Min(0f)] private float introSeconds=3f;
+    [SerializeField, Min(2f)] private float highSeconds=10f, descendSeconds=2.5f, strafeSeconds=5f, recoverySeconds=6f, climbSeconds=2.5f;
+    [SerializeField, Min(.1f)] private float gunWindupSeconds=.9f;
+    [Tooltip("Extra descent time to find an accessible low position before retrying from above.")]
+    [SerializeField, Min(0f)] private float extraDescentSeconds=4f;
+    [Header("Rocket salvos")]
+    [SerializeField] private bool singleRocketMode;
+    [SerializeField, Range(1,4)] private int phaseOneRockets=2, phaseTwoRockets=3, phaseThreeRockets=4;
+    [SerializeField, Range(1,3)] private int salvosPerHighPhase=2;
+    [SerializeField, Min(.05f)] private float rocketInterval=.7f;
+    [SerializeField] private Vector2 rocketFlightSeconds=new Vector2(2.4f,3.2f);
+    [SerializeField, Min(0f)] private float rocketLoft=1.5f;
+    [SerializeField, Min(0f)] private float rocketOnFootLead=.35f, rocketVehicleLeadFraction=.6f, rocketMaxLead=22f;
+    [SerializeField] private Vector2 rocketScatter=new Vector2(5f,9f);
+    [SerializeField, Min(.1f)] private float rocketRadius=5f, rocketVerticalReach=5f;
+    [SerializeField, Min(0f)] private float rocketPlayerDamage=22f, rocketVehicleDamage=18f, rocketHordeDamage=100f;
+    [SerializeField, Range(0f,1f)] private float rocketEdgeDamage=.5f;
+    [SerializeField, Min(0f)] private float rocketKnockback=8f;
+    [SerializeField] private Vector2 rocketPlayerLaunch=new Vector2(5f,3f);
+    [SerializeField] private Vector3 rocketCarLaunch=new Vector3(6f,2f,.4f);
+    [SerializeField, Range(1,32)] private int maximumAirborneRockets=8;
+    [SerializeField, Min(.1f)] private float rocketHealth=8f, interceptionRadius=.55f;
+    [Tooltip("Must be included in PlayerGun Shot Layers. Trigger only; turret rays and marking ignore it.")]
+    [SerializeField, Range(0,31)] private int rocketHitLayer=7;
+    [SerializeField] private LayerMask rocketDamageLayers=~0;
+    [Header("Shared Moon assets (assign explicitly)")]
+    [SerializeField] private GameObject rocketPrefab, rocketLaunchFX, rocketImpactFX, rocketInterceptFX;
+    [SerializeField] private Material groundMarkerMaterial;
+    [SerializeField] private AudioClip rocketLaunchSound, rocketIncomingSound, rocketImpactSound;
+    [SerializeField, Min(.01f)] private float rocketScale=1f, rocketImpactScale=1f;
+    [SerializeField] private Color warningColor=new Color(1f,.29f,.16f,.85f);
+    [SerializeField, Range(0f,1f)] private float warningFill=.12f;
+    [Header("Gun attack")]
+    [SerializeField, Range(1,32)] private int gunProjectiles=12;
+    [SerializeField, Min(.1f)] private float gunFireRate=8f, gunProjectileSpeed=55f;
+    [SerializeField, Min(0f)] private float gunPlayerDamage=4f, gunCarDamage=3f, gunHordeDamage=12f;
+    [SerializeField, Range(0f,15f)] private float gunSpreadDegrees=3f;
+    [SerializeField, Min(0f)] private float gunSweepHalfWidth=7f;
+    [SerializeField, Min(0f)] private float gunTargetLead=.45f;
+    [SerializeField] private bool gunFriendlyFire=true;
+    [SerializeField] private LayerMask gunHitLayers=~0;
+    [SerializeField] private Material gunTracerMaterial;
+    [SerializeField] private GameObject gunMuzzleFX;
+    [Header("Defeat presentation (cosmetic only)")]
+    [SerializeField, Min(.2f)] private float crashSeconds=3.5f;
+    [SerializeField, Min(0f)] private float crashTravel=14f;
+    [SerializeField] private GameObject crashExplosionFX;
+    [SerializeField] private AudioClip crashSound;
+    [SerializeField, Min(.01f)] private float crashExplosionScale=2.5f;
+    [Header("Debug")]
+    [SerializeField] private bool drawFlightGizmos=true;
+
+    private HordeManager horde;
+    private PlayerHealth player;
+    private PlayerVehicleInteractor interactor;
+    private CharacterController playerController;
+    private CarController lastCar;
+    private Rigidbody lastCarBody;
+    private TerrainGenerator generator;
+    private Terrain terrain;
+    private MoonMortarField rockets;
+    private HeloGunFire gunFire;
+    private AudioSource rotorAudio;
+    private LineRenderer gunCue;
+    private Material cueMaterial;
+    private readonly RaycastHit[] obstacleHits=new RaycastHit[32];
+    private State state;
+    private float age, orbitAngle, rocketDue, rocketSalvoDue, lowPlanDue, gunDue;
+    private int firedInSalvo, salvosFired, firedGun, phase=1, launchSide;
+    private Vector3 lowPoint, strafeFrom, strafeTo, sweepFrom, sweepTo, crashFrom, crashTo, lastGoal;
+    private bool initialized, aborted, defeated, finished;
+    private Quaternion rigRest;
+    public override string DisplayName => bossName;
+    public override float HealthFraction => defeated || health==null?0f:Mathf.Clamp01(health.CurrentHealth/Mathf.Max(1f,health.MaxHealth));
+    public override bool IsDefeated => defeated;
+    public override bool IsFinished => finished;
+    public override Transform AutomaticTarget => !defeated && health!=null && health.IsTargetable ? health.transform : null;
+
+    public override bool TryInitialize(HordeManager manager,PlayerHealth target)
+    {
+        if(initialized || manager==null || target==null || manager.TarotTerrain==null || manager.TarotTerrain.terrain==null ||
+            health==null || health.transform==transform || !health.transform.IsChildOf(transform) || !health.enabled || !health.HasSolidCollider ||
+            visualRig==null || visualRig==transform || !visualRig.IsChildOf(transform) || visualRig.IsChildOf(health.transform) ||
+            rocketPrefab==null || groundMarkerMaterial==null || gunMuzzle==null || gunPivot==null || rocketLeft==null || rocketRight==null)
+        {Debug.LogError("HELO: assign child damage target, separate surviving visual rig, rocket assets and gun/rocket origins.",this);return false;}
+        horde=manager;player=target;interactor=target.GetComponent<PlayerVehicleInteractor>();playerController=target.GetComponent<CharacterController>();
+        generator=manager.TarotTerrain;terrain=generator.terrain;if(terrain.terrainData==null)return false;
+        rigRest=visualRig.localRotation;
+        orbitAngle=Random.Range(0f,360f);
+        var camera=interactor!=null?interactor.ActiveViewCamera:null;
+        if(camera!=null){Vector3 f=camera.transform.forward;orbitAngle=Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg+Random.Range(-35f,35f);}
+        Vector3 live=LivePosition(), p=live;float best=-1f;
+        // Arrive from outside the usual engagement distance instead of popping into the low window.
+        for(int i=0;i<8;i++)
+        {
+            float angle=orbitAngle+i*45f;Vector3 candidate=ClampMap(live+Quaternion.Euler(0,angle,0)*Vector3.forward*(highDistance+28f),Mathf.Max(boundaryPadding,rotorClearanceRadius));
+            float distance=(new Vector2(candidate.x-live.x,candidate.z-live.z)).sqrMagnitude;
+            if(distance>best){best=distance;p=candidate;}
+            if(distance>Mathf.Pow(highDistance+22f,2f))break;
+        }
+        orbitAngle=Mathf.Atan2(p.x-live.x,p.z-live.z)*Mathf.Rad2Deg;
+        p=AtAltitude(p,highAltitude+7f);transform.SetPositionAndRotation(p,LookHorizontal(live-p));
+        health.Initialize(horde);health.DestroyedByDamage+=OnDestroyedByDamage;
+        rockets=new MoonMortarField(horde,player,maximumAirborneRockets,24);
+        gunFire=new HeloGunFire(this,horde,player,gunTracerMaterial);
+        if(rotorLoop!=null)
+        {
+            rotorAudio=gameObject.AddComponent<AudioSource>();rotorAudio.clip=rotorLoop;rotorAudio.playOnAwake=false;rotorAudio.loop=true;
+            rotorAudio.spatialBlend=1f;rotorAudio.dopplerLevel=0f;rotorAudio.rolloffMode=AudioRolloffMode.Linear;
+            rotorAudio.minDistance=7f;rotorAudio.maxDistance=115f;rotorAudio.volume=rotorVolume;rotorAudio.Play();
+            gameObject.AddComponent<MoonMortarPauseAudio>().Bind(rotorAudio);
+        }
+        SetFX(damageSmoke,false);SetFX(criticalFire,false);
+        initialized=true;Enter(State.Intro);return true;
+    }
+    private CarController OccupiedCar => interactor!=null && interactor.IsInVehicle?interactor.currentCarController:null;
+    private Vector3 LivePosition(){var car=OccupiedCar;return car!=null && !car.IsVehicleWrecked?car.transform.position:player.transform.position;}
+    private Vector3 TargetVelocity()
+    {
+        var car=OccupiedCar;Vector3 v=Vector3.zero;
+        if(car!=null && !car.IsVehicleWrecked){if(lastCar!=car){lastCar=car;lastCarBody=car.GetComponent<Rigidbody>();}if(lastCarBody!=null)v=lastCarBody.velocity;}
+        else if(playerController!=null && playerController.enabled)v=playerController.velocity;
+        v.y=0f;return float.IsNaN(v.sqrMagnitude)||float.IsInfinity(v.sqrMagnitude)?Vector3.zero:v;
+    }
+    private Vector3 ClampMap(Vector3 p,float padding)
+    {
+        Vector3 o=terrain.transform.position,s=terrain.terrainData.size;
+        float inset=(generator.createBoundaryWalls?Mathf.Clamp(generator.boundaryInset,0f,Mathf.Min(s.x,s.z)*.25f):0f)+Mathf.Max(0f,padding);
+        inset=Mathf.Min(inset,Mathf.Min(s.x,s.z)*.45f);
+        p.x=Mathf.Clamp(p.x,o.x+inset,o.x+s.x-inset);p.z=Mathf.Clamp(p.z,o.z+inset,o.z+s.z-inset);return p;
+    }
+    private float Ground(Vector3 p){return terrain.SampleHeight(ClampMap(p,0f))+terrain.transform.position.y;}
+    private float SafeHeight(Vector3 p)
+    {
+        float radius=Mathf.Max(.5f,rotorClearanceRadius), g=Ground(p);
+        g=Mathf.Max(g,Ground(p+Vector3.right*radius));g=Mathf.Max(g,Ground(p-Vector3.right*radius));
+        g=Mathf.Max(g,Ground(p+Vector3.forward*radius));g=Mathf.Max(g,Ground(p-Vector3.forward*radius));
+        if(obstacleLayers.value!=0)
+        {
+            Vector3 start=p;start.y=terrain.transform.position.y+terrain.terrainData.size.y+40f;
+            float dist=Mathf.Max(1f,start.y-g+radius);
+            int n=Physics.SphereCastNonAlloc(start,radius,Vector3.down,obstacleHits,dist,obstacleLayers,QueryTriggerInteraction.Ignore);
+            RaycastHit[] list=obstacleHits;if(n==obstacleHits.Length){list=Physics.SphereCastAll(start,radius,Vector3.down,dist,obstacleLayers,QueryTriggerInteraction.Ignore);n=list.Length;}
+            for(int i=0;i<n;i++)
+            {
+                var c=list[i].collider;if(c==null || c is TerrainCollider || c.transform.IsChildOf(transform) || c.GetComponentInParent<HordeEnemy>()!=null || c.GetComponentInParent<PlayerHealth>()!=null || c.GetComponentInParent<CarController>()!=null)continue;
+                g=Mathf.Max(g,list[i].point.y);
+            }
+        }
+        return g+Mathf.Max(2f,minimumClearance);
+    }
+    private Vector3 AtAltitude(Vector3 p,float altitude)
+    {
+        p=ClampMap(p,Mathf.Max(boundaryPadding,rotorClearanceRadius));p.y=Mathf.Max(Ground(p)+altitude,SafeHeight(p));return p;
+    }
+    private Vector3 HighGoal()
+    {
+        Vector3 radial=Quaternion.Euler(0,orbitAngle,0)*Vector3.forward;
+        return AtAltitude(LivePosition()+Vector3.ClampMagnitude(TargetVelocity()*.45f,12f)+radial*highDistance,highAltitude);
+    }
+    private Vector3 PlanLow()
+    {
+        Vector3 live=LivePosition(), lead=Vector3.ClampMagnitude(TargetVelocity()*.22f,5f), reference=live+lead;
+        Vector3 radial=transform.position-live;radial.y=0f;if(radial.sqrMagnitude<.01f)radial=Vector3.forward;radial.Normalize();
+        Vector3 best=AtAltitude(reference+radial*lowDistance,lowAltitude);float bestScore=float.PositiveInfinity;
+        // Sample multiple approach directions. Prefer positions actually within the base turret's 20m range.
+        for(int i=0;i<8;i++)
+        {
+            Vector3 dir=Quaternion.Euler(0,i*45f,0)*radial;
+            Vector3 p=AtAltitude(reference+dir*lowDistance,lowAltitude);
+            float range=Vector3.Distance(p,live+Vector3.up*1.5f), travel=Vector3.Distance(p,transform.position);
+            float horizontal=Vector3.Distance(new Vector3(p.x,0,p.z),new Vector3(live.x,0,live.z));
+            float score=Mathf.Abs(horizontal-lowDistance)+Mathf.Max(0f,range-17f)*5f+travel*.06f;
+            if(!FlightLineClear(p,live+Vector3.up*1.5f))score+=100f;
+            if(score<bestScore){bestScore=score;best=p;}
+        }
+        return best;
+    }
+    private bool FlightLineClear(Vector3 a,Vector3 b)
+    {
+        for(int i=1;i<12;i++){Vector3 p=Vector3.Lerp(a,b,i/12f);if(p.y<Ground(p)+.35f)return false;}
+        Vector3 delta=b-a;float dist=delta.magnitude;if(dist<=.01f || obstacleLayers.value==0)return true;
+        int n=Physics.RaycastNonAlloc(a,delta/dist,obstacleHits,dist,obstacleLayers,QueryTriggerInteraction.Ignore);
+        RaycastHit[] list=obstacleHits;if(n==obstacleHits.Length){list=Physics.RaycastAll(a,delta/dist,dist,obstacleLayers,QueryTriggerInteraction.Ignore);n=list.Length;}
+        for(int i=0;i<n;i++)
+        {
+            var c=list[i].collider;if(c==null || c.transform.IsChildOf(transform) || c.GetComponentInParent<HordeEnemy>()!=null || c.GetComponentInParent<PlayerHealth>()!=null || c.GetComponentInParent<CarController>()!=null)continue;
+            return false;
+        }
+        return true;
+    }
+    private Vector3 FollowLow(float dt)
+    {
+        lowPlanDue-=dt;if(lowPlanDue<=0f){lowPlanDue=.25f;lowPoint=PlanLow();}return lowPoint;
+    }
+    private static Quaternion LookHorizontal(Vector3 direction){direction.y=0f;return direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):Quaternion.identity;}
+    private void Fly(Vector3 goal,float altitude,float speed,float dt,bool anticipate)
+    {
+        lastGoal=goal;Vector3 p=transform.position;Vector3 flat=goal-p;flat.y=0f;
+        Vector3 step=Vector3.ClampMagnitude(flat,Mathf.Max(1f,speed)*dt), next=ClampMap(p+step,Mathf.Max(boundaryPadding,rotorClearanceRadius));
+        float nextSafe=SafeHeight(next), currentSafe=SafeHeight(p);
+        float ahead=nextSafe;
+        if(flat.sqrMagnitude>.01f && anticipate)
+        {
+            float look=Mathf.Min(flat.magnitude,speed*Mathf.Max(0f,terrainLookaheadSeconds));
+            ahead=Mathf.Max(ahead,SafeHeight(p+flat.normalized*look*.5f));ahead=Mathf.Max(ahead,SafeHeight(p+flat.normalized*look));
+        }
+        float desired=Mathf.Max(Mathf.Max(nextSafe,ahead),Ground(next)+altitude);
+        float y=Mathf.MoveTowards(p.y,desired,(desired>p.y?Mathf.Max(1f,ascentSpeed):Mathf.Max(1f,descentSpeed))*dt);
+        y=Mathf.Max(y,currentSafe);
+        // Do not fly horizontally into a hill or tall obstacle while still climbing.
+        if(y+.01f<nextSafe){next.x=p.x;next.z=p.z;}
+        next.y=y;transform.position=next;
+        Vector3 face=LivePosition()-next;if(face.x*face.x+face.z*face.z>.01f)transform.rotation=Quaternion.RotateTowards(transform.rotation,LookHorizontal(face),yawDegreesPerSecond*dt);
+        Vector3 local=transform.InverseTransformDirection(step/Mathf.Max(.001f,dt));
+        Quaternion bank=rigRest*Quaternion.Euler(Mathf.Clamp(local.z/Mathf.Max(1f,speed)*-5f,-5f,5f),0f,Mathf.Clamp(-local.x/Mathf.Max(1f,speed)*maximumBank,-maximumBank,maximumBank));
+        visualRig.localRotation=Quaternion.Slerp(visualRig.localRotation,bank,1f-Mathf.Exp(-5f*dt));
+    }
+    private float FollowSpeed()=>Mathf.Min(Mathf.Max(pursuitSpeed,maximumPursuitSpeed),Mathf.Max(pursuitSpeed,TargetVelocity().magnitude+7f));
+    private void Enter(State next)
+    {
+        state=next;age=0f;
+        if(recoveryWeakpoint!=null)recoveryWeakpoint.SetActive(next==State.Recovery);
+        if(recoveryGlow!=null)recoveryGlow.SetActive(next==State.Recovery);
+        if(next==State.HighAttack){salvosFired=firedInSalvo=0;rocketDue=1.1f;rocketSalvoDue=0f;}
+        if(next==State.Descend || next==State.Recovery)lowPlanDue=0f;
+        if(next==State.GunWindup){CommitGunRun();ShowCue(true);Play(windupSound,transform.position,.85f,100f);}
+        if(next==State.Strafe){ShowCue(false);firedGun=0;gunDue=.15f;strafeFrom=transform.position;}
+        if(next==State.Crash || next==State.Finished)ShowCue(false);
+    }
+    public override void ManagedTick(float dt)
+    {
+        if(!initialized || aborted || finished || dt<=0f)return;
+        age+=dt;Spin(dt,defeated?Mathf.Lerp(1f,.12f,Mathf.Clamp01(age/Mathf.Max(.1f,crashSeconds))):1f);
+        if(defeated){TickCrash(dt);return;}
+        if(horde==null || !horde.IsRunning || player==null || player.CurrentHealth<=0f)return;
+        if(health==null || !health.IsTargetable){if(!defeated){Debug.LogError("HELO damage target was removed without a defeat event.",this);gameObject.SetActive(false);}return;}
+        int newPhase=HealthFraction<=.25f?3:HealthFraction<=.65f?2:1;
+        if(newPhase>phase){phase=newPhase;SetFX(damageSmoke,true);if(phase>=3)SetFX(criticalFire,true);}
+        rockets.Tick(dt);if(aborted || defeated || !horde.IsRunning)return;
+        gunFire.Tick(dt,gunProjectileSpeed,2f,gunPlayerDamage,gunCarDamage,gunFriendlyFire,gunHordeDamage,gunHitLayers);
+        if(aborted || defeated || !horde.IsRunning)return;
+        float speed=FollowSpeed();
+        switch(state)
+        {
+            case State.Intro:
+                orbitAngle+=orbitDegreesPerSecond*dt;Fly(HighGoal(),highAltitude,speed,dt,true);
+                if(age>=introSeconds)Enter(State.HighAttack);break;
+            case State.HighAttack:
+                orbitAngle+=orbitDegreesPerSecond*dt;Fly(HighGoal(),highAltitude,speed,dt,true);TickRockets(dt);
+                if(age>=Mathf.Max(3f,highSeconds-(phase-1)*.5f))Enter(State.Descend);break;
+            case State.Descend:
+                Fly(FollowLow(dt),lowAltitude,speed,dt,false);
+                if(age>=descendSeconds && Vector3.Distance(transform.position,LivePosition()+Vector3.up*1.5f)<=19f && FlightLineClear(transform.position,LivePosition()+Vector3.up*1.5f))Enter(State.GunWindup);
+                else if(age>=descendSeconds+extraDescentSeconds)Enter(State.Recovery); // do not attack blindly on a failed approach
+                break;
+            case State.GunWindup:
+                // Hold the original lane and aim commitment, not the live player's movement.
+                Fly(strafeFrom,lowAltitude,strafeSpeed,dt,false);AimGun((sweepFrom+sweepTo)*.5f);UpdateCue();
+                if(age>=gunWindupSeconds)Enter(State.Strafe);break;
+            case State.Strafe:
+                Vector3 goal=Vector3.Lerp(strafeFrom,strafeTo,Mathf.Clamp01(age/Mathf.Max(.1f,strafeSeconds)));
+                Fly(goal,strafeAltitude,strafeSpeed,dt,false);TickGun(dt);
+                if(age>=strafeSeconds)Enter(State.Recovery);break;
+            case State.Recovery:
+                Fly(FollowLow(dt),lowAltitude,speed,dt,false);
+                if(age>=Mathf.Max(4f,recoverySeconds-(phase-1)*.5f))Enter(State.Climb);break;
+            case State.Climb:
+                orbitAngle+=orbitDegreesPerSecond*dt;Fly(HighGoal(),highAltitude,speed,dt,true);
+                if(age>=climbSeconds && transform.position.y>=Ground(transform.position)+Mathf.Max(minimumClearance,highAltitude-3f))Enter(State.HighAttack);
+                else if(age>=climbSeconds+5f)Enter(State.HighAttack);break;
+        }
+    }
+    private int SalvoCount()=>singleRocketMode?1:Mathf.Clamp(phase==1?phaseOneRockets:phase==2?phaseTwoRockets:phaseThreeRockets,1,4);
+    private void TickRockets(float dt)
+    {
+        if(salvosFired>=Mathf.Max(1,salvosPerHighPhase))return;
+        rocketDue-=dt;rocketSalvoDue-=dt;if(rocketDue>0f || rocketSalvoDue>0f || !rockets.HasCapacity)return;
+        float flight=Random.Range(Mathf.Max(.25f,rocketFlightSeconds.x),Mathf.Max(Mathf.Max(.25f,rocketFlightSeconds.x),rocketFlightSeconds.y));
+        Vector3 p=LivePosition()+Vector3.ClampMagnitude(TargetVelocity()*(OccupiedCar!=null?flight*Mathf.Clamp01(rocketVehicleLeadFraction):rocketOnFootLead),rocketMaxLead);
+        if(firedInSalvo>0)
+        {
+            Vector2 scatter=Random.insideUnitCircle.normalized*Random.Range(Mathf.Max(0f,rocketScatter.x),Mathf.Max(rocketScatter.x,rocketScatter.y));p+=new Vector3(scatter.x,0f,scatter.y);
+        }
+        if(!rockets.TryGround(p,1f,out Vector3 landing)){rocketDue=.3f;return;}
+        Transform origin=(launchSide++%2==0?rocketLeft:rocketRight);Vector3 start=origin.position;
+        var shot=new MoonMortarShot
+        {
+            Start=start,Landing=landing,Height=Mathf.Max(0f,rocketLoft),Flight=flight,Warning=flight,WarningOffset=.12f,WarningFill=warningFill,WarningColor=warningColor,
+            Radius=rocketRadius,VerticalReach=rocketVerticalReach,PlayerDamage=rocketPlayerDamage,VehicleDamage=rocketVehicleDamage,HordeDamage=rocketHordeDamage,
+            Knockback=rocketKnockback,PlayerLaunch=rocketPlayerLaunch,VehicleLaunch=rocketCarLaunch,Parked=false,Structures=false,Falloff=true,Edge=rocketEdgeDamage,Layers=rocketDamageLayers,
+            Owner=health,Shell=rocketPrefab,Launch=rocketLaunchFX,Impact=rocketImpactFX,Marker=groundMarkerMaterial,ShellScale=rocketScale,LaunchScale=.7f,ImpactScale=rocketImpactScale,LaunchLifetime=2f,ImpactLifetime=5f,Tail=1.25f,
+            Scorch=true,ScorchRadius=rocketRadius*.7f,ScorchLifetime=35f,ScorchFade=8f,ScorchOpacity=.72f,
+            LaunchAudio=rocketLaunchSound,IncomingAudio=rocketIncomingSound,ImpactAudio=rocketImpactSound,LaunchVolume=.8f,IncomingVolume=.7f,ImpactVolume=.9f,LaunchRange=120f,IncomingRange=100f,ImpactRange=140f,IncomingLead=flight,
+            Powered=true,Interceptable=true,InterceptHealth=rocketHealth,InterceptRadius=interceptionRadius,InterceptLayer=rocketHitLayer,InterceptFX=rocketInterceptFX,InterceptFXScale=.65f,InterceptAudio=interceptionSound
+        };
+        if(!rockets.Launch(shot)){rocketDue=.2f;return;}
+        rocketDue=Mathf.Max(.15f,rocketInterval-(phase-1)*.1f);
+        if(++firedInSalvo>=SalvoCount()){firedInSalvo=0;salvosFired++;rocketSalvoDue=3.2f;}
+    }
+    private void CommitGunRun()
+    {
+        Vector3 live=LivePosition(), lead=Vector3.ClampMagnitude(TargetVelocity()*gunTargetLead,8f), target=live+lead;
+        Vector3 radial=transform.position-target;radial.y=0f;if(radial.sqrMagnitude<.01f)radial=Vector3.forward;radial.Normalize();
+        Vector3 tangent=Vector3.Cross(Vector3.up,radial);if(Random.value<.5f)tangent=-tangent;
+        strafeFrom=transform.position;strafeTo=AtAltitude(strafeFrom+tangent*12f-radial*3f,strafeAltitude);
+        sweepFrom=ClampMap(target-tangent*gunSweepHalfWidth,1f);sweepTo=ClampMap(target+tangent*gunSweepHalfWidth,1f);
+        sweepFrom.y=Ground(sweepFrom)+.85f;sweepTo.y=Ground(sweepTo)+.85f;
+    }
+    private void AimGun(Vector3 p){Vector3 d=p-gunPivot.position;if(d.sqrMagnitude>.001f)gunPivot.rotation=Quaternion.LookRotation(d,Vector3.up);}
+    private void TickGun(float dt)
+    {
+        if(firedGun>=gunProjectiles)return;gunDue-=dt;if(gunDue>0f)return;
+        float t=gunProjectiles<=1?.5f:(float)firedGun/(gunProjectiles-1);
+        Vector3 aim=Vector3.Lerp(sweepFrom,sweepTo,t);aim.y=Ground(aim)+.9f;AimGun(aim);
+        Vector3 direction=(aim-gunMuzzle.position).normalized;
+        if(direction.sqrMagnitude>.001f)
+        {
+            direction=Quaternion.LookRotation(direction)*Quaternion.Euler(Random.Range(-gunSpreadDegrees,gunSpreadDegrees),Random.Range(-gunSpreadDegrees,gunSpreadDegrees),0f)*Vector3.forward;
+            gunFire.Launch(gunMuzzle.position,direction);SpawnFX(gunMuzzleFX,gunMuzzle.position,gunMuzzle.rotation,1f,.4f);Play(gunSound,gunMuzzle.position,gunVolume,85f);
+        }
+        firedGun++;gunDue=1f/Mathf.Max(.1f,gunFireRate);
+    }
+    private void ShowCue(bool show)
+    {
+        if(show && gunCue==null)
+        {
+            var go=new GameObject("HELO gun run telegraph",typeof(LineRenderer));go.transform.SetParent(transform,false);
+            gunCue=go.GetComponent<LineRenderer>();gunCue.useWorldSpace=true;gunCue.positionCount=3;gunCue.startWidth=.09f;gunCue.endWidth=.05f;
+            if(gunTracerMaterial!=null)gunCue.sharedMaterial=gunTracerMaterial;else {var shader=Shader.Find("Sprites/Default");if(shader!=null){cueMaterial=new Material(shader);gunCue.sharedMaterial=cueMaterial;}}
+            gunCue.startColor=new Color(1f,.52f,.12f,.85f);gunCue.endColor=new Color(1f,.26f,.08f,.7f);gunCue.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;gunCue.receiveShadows=false;
+        }
+        if(gunCue!=null)gunCue.enabled=show;if(show)UpdateCue();
+    }
+    private void UpdateCue(){if(gunCue==null)return;gunCue.SetPosition(0,sweepFrom);gunCue.SetPosition(1,gunMuzzle.position);gunCue.SetPosition(2,sweepTo);}
+    private static void SetFX(ParticleSystem ps,bool on){if(ps==null)return;if(on){if(!ps.isPlaying)ps.Play(true);}else ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);}
+    private void Spin(float dt,float factor){if(mainRotor!=null)mainRotor.Rotate(Vector3.up,mainRotorDegreesPerSecond*factor*dt,Space.Self);if(tailRotor!=null)tailRotor.Rotate(Vector3.right,tailRotorDegreesPerSecond*factor*dt,Space.Self);}
+    private void OnDestroyedByDamage(DestructibleEnemyStructure destroyed)
+    {
+        if(defeated || aborted)return;defeated=true;
+        rockets?.Dispose();gunFire?.Dispose();SetFX(damageSmoke,true);SetFX(criticalFire,true);
+        crashFrom=transform.position;crashTo=ClampMap(crashFrom+transform.forward*crashTravel,Mathf.Max(boundaryPadding,rotorClearanceRadius));crashTo.y=Ground(crashTo)+1.4f;
+        Enter(State.Crash);
+        if(horde!=null)horde.MarkBossLethal(this);
+    }
+    private void TickCrash(float dt)
+    {
+        float t=Mathf.Clamp01(age/Mathf.Max(.2f,crashSeconds));Vector3 p=Vector3.Lerp(crashFrom,crashTo,t);
+        p.y=Mathf.Max(Ground(p)+1.4f,Mathf.Lerp(crashFrom.y,crashTo.y,t*t));transform.position=p;
+        transform.Rotate(0f,dt*38f,0f,Space.World);visualRig.localRotation=rigRest*Quaternion.Euler(22f*t,0f,52f*t);
+        if(rotorAudio!=null){rotorAudio.pitch=Mathf.Lerp(1f,.4f,t);rotorAudio.volume=rotorVolume*(1f-t);}
+        if(t<1f)return;
+        SpawnFX(crashExplosionFX,p,Quaternion.identity,crashExplosionScale,7f);Play(crashSound,p,1f,160f);
+        visualRig.gameObject.SetActive(false);finished=true;Enter(State.Finished);
+    }
+    private static void Play(AudioClip clip,Vector3 position,float volume,float range){if(clip!=null)AudioManager.Play3D(clip,position,volume,1,1,range);}
+    private static void SpawnFX(GameObject prefab,Vector3 position,Quaternion rotation,float scale,float lifetime)
+    {
+        if(prefab==null)return;var go=Object.Instantiate(prefab,position,rotation);go.transform.localScale*=Mathf.Max(.01f,scale);
+        foreach(var ps in go.GetComponentsInChildren<ParticleSystem>(true))ps.Play(false);Object.Destroy(go,Mathf.Max(.1f,lifetime));
+    }
+    public override void Abort()
+    {
+        if(aborted)return;aborted=true;
+        if(health!=null){health.DestroyedByDamage-=OnDestroyedByDamage;health.gameObject.SetActive(false);}
+        rockets?.Dispose();gunFire?.Dispose();if(rotorAudio!=null)rotorAudio.Stop();ShowCue(false);
+        if(cueMaterial!=null)Destroy(cueMaterial);
+    }
+    private void OnDisable(){if(initialized)Abort();}
+    private void OnDestroy(){Abort();}
+    [ContextMenu("Debug/Force high rocket state")]
+    private void DebugHigh(){if(initialized && !defeated && !aborted)Enter(State.HighAttack);}
+    [ContextMenu("Debug/Force low approach")]
+    private void DebugLow(){if(initialized && !defeated && !aborted)Enter(State.Descend);}
+    [ContextMenu("Debug/Defeat HELO")]
+    private void DebugDefeat(){if(initialized && !defeated && !aborted && health!=null)health.TakeDamage(health.CurrentHealth+1f,0);}
+    private void OnDrawGizmosSelected(){if(!drawFlightGizmos || !initialized)return;Gizmos.color=Color.cyan;Gizmos.DrawWireSphere(lastGoal,1f);Gizmos.DrawLine(transform.position,lastGoal);if(state==State.GunWindup || state==State.Strafe){Gizmos.color=Color.yellow;Gizmos.DrawLine(strafeFrom,strafeTo);Gizmos.DrawLine(sweepFrom,sweepTo);}}
+}

@@ -21,6 +21,12 @@ internal struct MoonMortarShot
     public float ScorchRadius, ScorchLifetime, ScorchFade, ScorchOpacity;
     public AudioClip LaunchAudio, IncomingAudio, ImpactAudio;
     public float LaunchVolume, IncomingVolume, ImpactVolume, LaunchRange, IncomingRange, ImpactRange, IncomingLead;
+    // Opt-in boss rocket features. Default(struct) preserves all Moon shell behavior.
+    public bool Powered, Interceptable;
+    public float InterceptHealth, InterceptRadius, InterceptFXScale;
+    public int InterceptLayer;
+    public GameObject InterceptFX;
+    public AudioClip InterceptAudio;
 }
 
 /// <summary>One field per Moon runtime. No per-enemy updates, no shell rigidbodies or colliders.</summary>
@@ -33,6 +39,7 @@ internal sealed class MoonMortarField
         public GroundDisc Warning;
         public AudioSource Whistle;
         public bool WhistleStarted;
+        public BossRocketTarget Interceptor;
         public float Age;
     }
     private sealed class Scorch
@@ -82,11 +89,18 @@ internal sealed class MoonMortarField
     private Vector3 Position(MoonMortarShot s, float t)
     {
         // Authored parabola rather than gravity integration: always reaches the telegraphed landing point.
-        return Vector3.Lerp(s.Start, s.Landing, t) + Vector3.up * (4f * s.Height * t * (1f - t));
+        if (!s.Powered) return Vector3.Lerp(s.Start, s.Landing, t) + Vector3.up * (4f * s.Height * t * (1f - t));
+        // A powered rocket leaves nearly horizontally, then pitches down. It never
+        // retargets the warning; follow terrain clearance along the committed path.
+        Vector3 p = Vector3.Lerp(s.Start, s.Landing, t);
+        p.y = Mathf.Lerp(s.Start.y, s.Landing.y, Mathf.Pow(t, 1.65f)) + 4f * s.Height * t * (1f - t);
+        if (terrain != null) p.y = Mathf.Max(p.y, GroundHeight(p) + .55f * Mathf.Clamp01((1f-t)*12f));
+        return p;
     }
     private Quaternion Rotation(MoonMortarShot s, float t)
     {
-        Vector3 tangent = s.Landing - s.Start + Vector3.up * (4f * s.Height * (1f - 2f * t));
+        Vector3 tangent = s.Powered ? Position(s, Mathf.Min(1f, t+.004f)) - Position(s, Mathf.Max(0f, t-.004f)) :
+            s.Landing - s.Start + Vector3.up * (4f * s.Height * (1f - 2f * t));
         return tangent.sqrMagnitude > .0001f ? Quaternion.LookRotation(tangent) : Quaternion.identity;
     }
     public bool Launch(MoonMortarShot s)
@@ -98,6 +112,17 @@ internal sealed class MoonMortarField
             f.Visual = Object.Instantiate(s.Shell, s.Start, Rotation(s, 0f), root.transform);
             f.Visual.transform.localScale *= Mathf.Max(.01f,s.ShellScale);
             foreach (var col in f.Visual.GetComponentsInChildren<Collider>(true)) col.enabled = false;
+            if (s.Interceptable)
+            {
+                var hitbox = new GameObject("Rocket interception hitbox");
+                hitbox.layer = Mathf.Clamp(s.InterceptLayer,0,31);
+                hitbox.transform.SetParent(f.Visual.transform,false);
+                Vector3 scale = f.Visual.transform.lossyScale;
+                hitbox.transform.localScale = new Vector3(1f/Mathf.Max(.001f,Mathf.Abs(scale.x)),1f/Mathf.Max(.001f,Mathf.Abs(scale.y)),1f/Mathf.Max(.001f,Mathf.Abs(scale.z)));
+                var col = hitbox.AddComponent<SphereCollider>(); col.isTrigger = true; col.radius = Mathf.Max(.05f,s.InterceptRadius);
+                f.Interceptor = hitbox.AddComponent<BossRocketTarget>();
+                f.Interceptor.Bind(Mathf.Max(.1f,s.InterceptHealth), () => Intercept(f));
+            }
             foreach (var ps in f.Visual.GetComponentsInChildren<ParticleSystem>(true)) ps.Play(false);
             if (s.IncomingAudio != null && s.IncomingLead > 0f)
             {
@@ -151,8 +176,20 @@ internal sealed class MoonMortarField
             Damage(s);
         }
     }
+    private void Intercept(Flight f)
+    {
+        // Remove first: a callback can never both intercept and land a rocket.
+        if (disposed || !flights.Remove(f)) return;
+        Vector3 p = f.Visual != null ? f.Visual.transform.position : f.Shot.Start;
+        RemoveFlight(f,true);
+        if (!Running) return;
+        SpawnFX(f.Shot.InterceptFX,p,Quaternion.identity,Mathf.Max(.01f,f.Shot.InterceptFXScale),2f);
+        Play(f.Shot.InterceptAudio,p,.85f,f.Shot.ImpactRange);
+    }
+
     private void RemoveFlight(Flight f, bool tail)
     {
+        if (f.Interceptor != null) f.Interceptor.Retire();
         if (f.Warning != null) f.Warning.Dispose();
         if (f.Whistle != null) f.Whistle.Stop();
         if (f.Visual == null) return;

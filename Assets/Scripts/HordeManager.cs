@@ -159,7 +159,7 @@ public sealed partial class HordeManager : MonoBehaviour
     internal void RecordTarotLethalKill() { if (IsRunning) TarotLethalKills++; }
     public CarController TarotVehicle => empTargetCar;
     public HordeEnemy TarotDefaultEnemy => enemyPrefab;
-    public float TarotEstimatedSpawnRate => Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * SpawnRateMultiplier);
+    public float TarotEstimatedSpawnRate => BossEncounterStarted ? 0f : Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * SpawnRateMultiplier);
     public float TarotEliteChance => Mathf.Clamp01(eliteSpawnChance + TarotModifiers.EliteChanceBonus);
     public bool HasTarotEliteArchetype
     {
@@ -187,7 +187,7 @@ public sealed partial class HordeManager : MonoBehaviour
     // They never roll EMP or Elite; their strength comes from their configured event modifiers.
     public HordeEnemy TrySpawnTarotEnemy(HordeEnemy prefab, float health, float speed, float damage, float motion, float scale = 1f)
     {
-        if (!IsRunning || !isActiveAndEnabled || !CanConfigureTarotEnemy(prefab)) return null;
+        if (!IsRunning || BossEncounterStarted || !isActiveAndEnabled || !CanConfigureTarotEnemy(prefab)) return null;
         int cap = Mathf.Max(1, normalActiveEnemyLimit) + Mathf.Clamp(tarotEventReserve, 0, 20);
         if (activeEnemies.Count >= cap) return null;
         foreach (var pool in enemyPools)
@@ -537,6 +537,7 @@ public sealed partial class HordeManager : MonoBehaviour
         ClearSupportAuras();
         // This is a one-shot scene run. Ordinary menu pauses use Time.timeScale instead.
         IsRunning = false;
+        AbortFinalBoss();
         if (tarotDirector != null) tarotDirector.ResetRunState();
         TarotModifiers.Clear();
         spawnCredit = 0f;
@@ -829,7 +830,7 @@ public sealed partial class HordeManager : MonoBehaviour
 
     public HordeEnemy SpawnEnemy(Vector3 position, Quaternion rotation)
     {
-        if (!IsRunning || activeEnemies.Count >= runActiveLimit) return null;
+        if (!IsRunning || BossEncounterStarted || activeEnemies.Count >= runActiveLimit) return null;
         EnemyPool pool = ChooseEnemyPool();
         return pool == null ? null : SpawnFromPool(pool, position, rotation);
     }
@@ -837,7 +838,7 @@ public sealed partial class HordeManager : MonoBehaviour
     // Optional explicit-spawn API for events/boss introductions.
     public HordeEnemy SpawnEnemyOfType(HordeEnemy prefab, Vector3 position, Quaternion rotation)
     {
-        if (!IsRunning || activeEnemies.Count >= runActiveLimit) return null;
+        if (!IsRunning || BossEncounterStarted || activeEnemies.Count >= runActiveLimit) return null;
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
@@ -1098,6 +1099,7 @@ public sealed partial class HordeManager : MonoBehaviour
     internal void EndRun()
     {
         IsRunning = false;
+        AbortFinalBoss();
         ResetDirectedSpawning();
         CancelInvoke(nameof(SpawnCrates));
     }
@@ -1153,8 +1155,15 @@ public sealed partial class HordeManager : MonoBehaviour
         ElapsedSeconds += dt;
 
         CalculateThreat();
+        TickFinalBoss(dt);
+        if (!IsRunning) return;
         UpdateFountains();
         if (!IsRunning) return;
+        if (BossEncounterStarted)
+        {
+            RefreshHUD();
+            return; // no ordinary reinforcement credit or director pacing during finale
+        }
         float rate = SpawnRateMultiplier;
         if (BaseEnemiesPerSecond > 0f)
             rate = Mathf.Min(rate, Mathf.Max(0.1f, maxEnemiesPerSecond) / BaseEnemiesPerSecond);
@@ -1166,7 +1175,7 @@ public sealed partial class HordeManager : MonoBehaviour
     // TarotEncounterDirector also checks Time.timeScale and optional explicit modal blockers.
     private void LateUpdate()
     {
-        if (!IsRunning || Time.timeScale <= 0f) return;
+        if (!IsRunning || Time.timeScale <= 0f || BossEncounterStarted) return;
 
         // Wait until LateUpdate so scene Start methods (including terrain setup)
         // have run and existing modal blockers can take priority.
@@ -1228,6 +1237,14 @@ public sealed partial class HordeManager : MonoBehaviour
             RemoveFountain();
             if (!IsRunning) return;
             Announce("XP FOUNTAIN CLOSED", fountainColor, null, 1);
+        }
+
+        // An existing fountain retains its ordinary lifetime; no new fountains during the finale.
+        if (BossEncounterStarted)
+        {
+            fountainPending = false;
+            if (ActiveFountain != null) UpdateFountainDisplay();
+            return;
         }
 
         while (nextFountainIndex < sortedFountainTimes.Length && ElapsedSeconds >= sortedFountainTimes[nextFountainIndex])
@@ -1402,7 +1419,7 @@ public sealed partial class HordeManager : MonoBehaviour
 
     public void SpawnCrates()
     {
-        if (RemainingSeconds > 5)
+        if (!BossEncounterStarted && RemainingSeconds > 5)
         {
             terrainGenerator.SpawnRuntimePOI(Random.Range(0, 100) < corruptedCrateSpawnChance ? corruptedCratePrefab : cratePrefab, player.position, fountainMinDistance, fountainMaxDistance, true);
             terrainGenerator.SpawnRuntimePOI(Random.Range(0, 100) < corruptedCrateSpawnChance ? corruptedCratePrefab : cratePrefab, player.position, fountainMinDistance, fountainMaxDistance, true);

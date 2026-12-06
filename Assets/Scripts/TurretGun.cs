@@ -88,6 +88,8 @@ public class TurretGun : MonoBehaviour
     [Header("Targeting")]
     [Min(0.01f)]
     [SerializeField] private float targetScanInterval = 0.15f;
+    [Tooltip("Prefer the final boss when it is inside ordinary detection range. Explicit marks still win.")]
+    [SerializeField] private bool prioritizeFinalBoss = true;
 
     [SerializeField] private LayerMask enemyLayers = ~0;
 
@@ -682,6 +684,17 @@ public class TurretGun : MonoBehaviour
     {
         float normalRange = Mathf.Max(0f, EffectiveDetectionRange);
         float normalRangeSqr = normalRange * normalRange;
+        // The boss is not a pooled HordeEnemy. Give the low passes a real damage window,
+        // but never extend detection range or override the explicit mark path above.
+        if (prioritizeFinalBoss && HordeManager.Instance != null)
+        {
+            RunBoss boss = HordeManager.Instance.ActiveBoss;
+            Transform candidate = boss != null ? boss.AutomaticTarget : null;
+            if (candidate != null && candidate.gameObject.activeInHierarchy &&
+                (enemyLayers.value & (1 << candidate.gameObject.layer)) != 0 && HasRequiredTag(candidate) &&
+                (candidate.position - transform.position).sqrMagnitude <= normalRangeSqr)
+                return candidate;
+        }
         int count = Physics.OverlapSphereNonAlloc(
             transform.position,
             normalRange,
@@ -736,6 +749,8 @@ public class TurretGun : MonoBehaviour
 
     private Transform ResolveTargetTransform(Collider candidateCollider)
     {
+        // Rockets use trigger hitboxes for PlayerGun only, never automatic targets.
+        if (candidateCollider.isTrigger && candidateCollider.GetComponentInParent<BossRocketTarget>() != null) return null;
         ITurretDamageable damageable =
             candidateCollider.GetComponentInParent<ITurretDamageable>();
 

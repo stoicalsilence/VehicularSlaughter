@@ -186,6 +186,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     }
     public PresentResult TryPresent(HordeManager manager)
     {
+        if (manager != null && manager.BossEncounterStarted) return PresentResult.Busy; // includes manual LIVE draws
         string unavailable = !initialized ? "Director did not initialize. Check earlier Tarot UI validation errors." :
             !isActiveAndEnabled ? "Director is disabled or inactive" :
             manager == null ? "No HordeManager reference" :
