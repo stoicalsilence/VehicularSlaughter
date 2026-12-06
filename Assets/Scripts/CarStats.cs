@@ -31,6 +31,7 @@ public sealed class CarStats : MonoBehaviour
     [SerializeField, Min(0f)] public float maximumVehicleDamagePerHit = 10f;
     [SerializeField, Min(0.05f)] public float enemyContactDamageCooldown = 1f;
     [SerializeField, Min(0f)] public float vehicleThornsDamage = 5f;
+    [SerializeField, Range(0f, 1f)] public float damageTakenMultiplier = 1f;
     [SerializeField, Min(0f)] public float carExplosionDamage = 100f;
     [SerializeField, Min(0f)] public float carExplosionDamageRange = 15f;
 
@@ -94,6 +95,7 @@ public sealed class CarStats : MonoBehaviour
         maximumVehicleDamagePerHit = Mathf.Max(0f, maximumVehicleDamagePerHit);
         enemyContactDamageCooldown = Mathf.Max(0.05f, enemyContactDamageCooldown);
         vehicleThornsDamage = Mathf.Max(0f, vehicleThornsDamage);
+        damageTakenMultiplier = Mathf.Clamp01(damageTakenMultiplier);
 
         turretDamagePerShot = Mathf.Max(0f, turretDamagePerShot);
         turretPelletsPerShot = Mathf.Max(1, turretPelletsPerShot);

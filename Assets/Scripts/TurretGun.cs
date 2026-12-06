@@ -108,10 +108,6 @@ public class TurretGun : MonoBehaviour
         (playerInventory != null && playerInventory.HasItemByName("Zoomy Boi")
             ? 2f : 1f);
 
-    [Header("Zoomy Boi - Marked Target Critical Bonus")]
-    [Tooltip("Extra critical chance in percentage points only when the turret actually hits its marked enemy. 100 guarantees one additional critical tier.")]
-    [SerializeField, Min(0f)] private float zoomyBoiMarkedCriticalChanceBonus = 100f;
-
     [Header("Marked Target Indicator")]
     [Tooltip("Optional single scene object, shared by every marked enemy. No collider needed.")]
     [SerializeField] private GameObject markedTargetIndicator;
@@ -870,9 +866,12 @@ public class TurretGun : MonoBehaviour
 
         totalShotsFired++;
 
+        var thunderTargets = new HashSet<Component>();
+        bool arrowUsed = false;
+
         for (int pellet = 0; pellet < Mathf.Max(1, pelletsPerShot); pellet++)
         {
-            FirePellet(shotOrigin, baseDirection, shotDistance);
+            FirePellet(shotOrigin, baseDirection, shotDistance, thunderTargets, ref arrowUsed);
             if (!isActiveAndEnabled || empDisabled)
                 break;
         }
@@ -901,47 +900,48 @@ public class TurretGun : MonoBehaviour
             Time.time + (1f / Mathf.Max(0.01f, EffectiveFireRate));
     }
 
-    private void FirePellet(Vector3 shotOrigin, Vector3 baseDirection, float shotDistance)
+    private void FirePellet(Vector3 shotOrigin, Vector3 baseDirection, float shotDistance,
+        HashSet<Component> thunderTargets, ref bool arrowUsed)
     {
         Vector3 shotDirection = ApplyAccuracySpread(baseDirection);
+        bool openingShot = currentAmmo == Mathf.Max(1, magazineSize);
+        int luckyStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Lucky Bullet") : 0;
+        int thunderStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Thunder Round") : 0;
+        int ramRodStacks = openingShot && playerInventory != null ? playerInventory.GetStacksByName("Ram Rod") : 0;
+        int arrowStacks = playerInventory != null ? Mathf.Min(10, playerInventory.GetStacksByName("Arrow")) : 0;
+        int bowStacks = playerInventory != null ? playerInventory.GetStacksByName("Bow") : 0;
+        var hitTargets = new HashSet<Component>();
+        Component ricochetSeed = null;
+        Vector3 ricochetPoint = default;
+        float ricochetDamage = 0f;
 
         // Use the effective range for both the ray and its visual tracer.
         Vector3 tracerEnd = shotOrigin + shotDirection * shotDistance;
 
         // If something is hit, stop the tracer at the impact point.
-        if (Physics.Raycast(
-            shotOrigin,
-            shotDirection,
-            out RaycastHit hit,
-            shotDistance,
-            shotLayers,
-            QueryTriggerInteraction.Ignore))
+        RaycastHit[] hits = Physics.RaycastAll(shotOrigin, shotDirection, shotDistance,
+            shotLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        int enemiesHit = 0;
+        foreach (RaycastHit hit in hits)
         {
+            Component target = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
+            if (target != null && !hitTargets.Add(target)) continue;
             tracerEnd = hit.point;
 
-            // Award Zoomy Boi's +100 percentage-point critical chance ONLY if the
-            // projectile actually struck the marked enemy. An obstructing enemy
-            // or a stray shot never receives the bonus.
-            HordeEnemy hitEnemy = hit.collider.GetComponentInParent<HordeEnemy>();
-            bool hitMarkedEnemy = markedEnemy != null &&
-                hitEnemy == markedEnemy && !markedEnemy.IsDead &&
-                markedEnemy.isActiveAndEnabled;
-            bool hitMarkedStructure = markedStructure != null && markedStructure.IsTargetable &&
-                hit.collider.GetComponentInParent<DestructibleEnemyStructure>() == markedStructure;
-            float markCritBonus = (hitMarkedEnemy || hitMarkedStructure) && playerInventory != null &&
-                playerInventory.HasItemByName("Zoomy Boi")
-                    ? zoomyBoiMarkedCriticalChanceBonus : 0f;
-
-            int criticalHits = RollCriticalHits(markCritBonus);
+            int criticalHits = RollCriticalHits(25f * luckyStacks);
 
             float finalDamage = CalculateCriticalDamage(
                 damagePerShot,
                 criticalHits);
 
             if (driverSeat != null && !driverSeat.IsOccupied && playerInventory != null)
-                finalDamage += 25f * playerInventory.GetStacksByName("Advanced Computer System");
+                finalDamage += 12f * playerInventory.GetStacksByName("Advanced Computer System");
 
             finalDamage += GetBonusSodaDamage();
+
+            if (ramRodStacks > 0)
+                finalDamage *= 1f + ramRodStacks;
 
             if (playerInventory != null && playerInventory.HasItemByName("OP Turret"))
             {
@@ -951,6 +951,19 @@ public class TurretGun : MonoBehaviour
             ApplyDamage(hit, finalDamage, criticalHits);
             if (!isActiveAndEnabled || empDisabled)
                 return;
+
+            if (target != null)
+            {
+                enemiesHit++;
+                if (ricochetSeed == null && !(target is BossRocketTarget))
+                {
+                    ricochetSeed = target;
+                    ricochetPoint = hit.point;
+                    ricochetDamage = finalDamage;
+                }
+                if (thunderStacks > 0 && thunderTargets.Add(target) && !(target is BossRocketTarget))
+                    ApplyThunderRound(hit.point, hit.normal, finalDamage * .25f * thunderStacks, target);
+            }
 
             if (hit.collider.gameObject.layer == 7 || hit.collider.GetComponentInParent<DestructibleEnemyStructure>() != null)
             {
@@ -996,9 +1009,78 @@ public class TurretGun : MonoBehaviour
                     hit.point,
                     impactSoundVolume, 1, 20, 50);
             }
+            if (target == null || enemiesHit > bowStacks) break;
+        }
+
+        if (arrowStacks > 0 && ricochetSeed != null && !arrowUsed)
+        {
+            arrowUsed = true;
+            FireArrowRicochets(ricochetSeed, ricochetPoint, ricochetDamage,
+                arrowStacks, thunderStacks, hitTargets);
         }
 
         ShowTracer(shotOrigin, tracerEnd);
+    }
+
+    private void ApplyThunderRound(Vector3 point, Vector3 normal, float damage, Component target)
+    {
+        ThunderRoundShockwave.Play(point, normal, 4.5f,
+            metalSparkParticles != null
+                ? metalSparkParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
+                : null);
+        ExplosionUtility.DamageEnemies(point, 4.5f, damage, 0f, target);
+    }
+
+    private void FireArrowRicochets(Component source, Vector3 from, float damage, int stacks,
+        int thunderStacks, HashSet<Component> visited)
+    {
+        for (int jump = 0; jump < stacks; jump++)
+        {
+            Component nearest = null;
+            Vector3 point = default;
+            float nearestDistance = 9f * 9f;
+            foreach (Collider collider in Physics.OverlapSphere(from, 9f, shotLayers,
+                         QueryTriggerInteraction.Ignore))
+            {
+                Component candidate = collider.GetComponentInParent<ITurretDamageable>() as Component;
+                if (candidate == null || visited.Contains(candidate) ||
+                    (candidate is HordeEnemy enemy && (enemy.IsDead || !enemy.isActiveAndEnabled)) ||
+                    (candidate is DestructibleEnemyStructure structure && !structure.IsTargetable))
+                    continue;
+                Vector3 candidatePoint = collider.bounds.center;
+                float distance = (candidatePoint - from).sqrMagnitude;
+                if (distance < .01f || distance >= nearestDistance ||
+                    !HasArrowLineOfSight(from, candidatePoint, source, candidate)) continue;
+                nearest = candidate;
+                point = candidatePoint;
+                nearestDistance = distance;
+            }
+            if (nearest == null) break;
+            damage *= jump == 0 ? .4f : .85f;
+            if (damage <= 0f) break;
+            visited.Add(nearest);
+            RicochetArrowVisual.Play(from, point, jump);
+            (nearest as ITurretDamageable).TakeDamage(damage, point, 0f, 0);
+            if (thunderStacks > 0)
+                ApplyThunderRound(point, (point - from).normalized, damage * .25f * thunderStacks, nearest);
+            from = point;
+            source = nearest;
+        }
+    }
+
+    private bool HasArrowLineOfSight(Vector3 from, Vector3 to, Component source, Component target)
+    {
+        Vector3 travel = to - from;
+        RaycastHit[] obstacles = Physics.RaycastAll(from, travel.normalized, travel.magnitude,
+            shotLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(obstacles, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit obstacle in obstacles)
+        {
+            Component owner = obstacle.collider.GetComponentInParent<ITurretDamageable>() as Component;
+            if (owner == source) continue;
+            return owner == target;
+        }
+        return true;
     }
 
 
@@ -1273,12 +1355,9 @@ public class TurretGun : MonoBehaviour
             EffectiveDetectionRange * EffectiveMarkedTargetRangeMultiplier);
     }
 
-    private int RollCriticalHits(float additionalChance = 0f)
+    private int RollCriticalHits(float bonusChance = 0f)
     {
-        // The existing crit system awards one guaranteed tier per 100% chance.
-        // Adding 100 percentage points therefore awards one extra critical tier
-        // only on hits against the currently marked enemy.
-        float remainingChance = Mathf.Max(0f, criticalChance + additionalChance);
+        float remainingChance = Mathf.Max(0f, criticalChance + bonusChance);
 
         // Every complete 100% guarantees another critical hit.
         int criticalHits = Mathf.FloorToInt(remainingChance / 100f);
@@ -1314,6 +1393,6 @@ public class TurretGun : MonoBehaviour
 
         int stacks = playerInventory.GetStacksByName("Bonus Soda");
 
-        return playerStats.MaxHealth * 0.2f * stacks;
+        return playerStats.MaxHealth * 0.1f * stacks;
     }
 }

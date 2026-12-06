@@ -23,6 +23,8 @@ internal struct MoonMortarShot
     public float LaunchVolume, IncomingVolume, ImpactVolume, LaunchRange, IncomingRange, ImpactRange, IncomingLead;
     // Opt-in boss rocket features. Default(struct) preserves all Moon shell behavior.
     public bool Powered, Interceptable;
+    public HeloBoss Pilot;
+    public Vector3 SalvoOffset;
     public float InterceptHealth, InterceptRadius, InterceptFXScale;
     public int InterceptLayer;
     public GameObject InterceptFX;
@@ -41,6 +43,8 @@ internal sealed class MoonMortarField
         public bool WhistleStarted;
         public BossRocketTarget Interceptor;
         public float Age;
+        public Vector3 OriginalLanding;
+        public float LastGuidance;
     }
     private sealed class Scorch
     {
@@ -90,8 +94,7 @@ internal sealed class MoonMortarField
     {
         // Authored parabola rather than gravity integration: always reaches the telegraphed landing point.
         if (!s.Powered) return Vector3.Lerp(s.Start, s.Landing, t) + Vector3.up * (4f * s.Height * t * (1f - t));
-        // A powered rocket leaves nearly horizontally, then pitches down. It never
-        // retargets the warning; follow terrain clearance along the committed path.
+        // A powered rocket leaves nearly horizontally, then pitches down toward its marker.
         Vector3 p = Vector3.Lerp(s.Start, s.Landing, t);
         p.y = Mathf.Lerp(s.Start.y, s.Landing.y, Mathf.Pow(t, 1.65f)) + 4f * s.Height * t * (1f - t);
         if (terrain != null) p.y = Mathf.Max(p.y, GroundHeight(p) + .55f * Mathf.Clamp01((1f-t)*12f));
@@ -106,7 +109,7 @@ internal sealed class MoonMortarField
     public bool Launch(MoonMortarShot s)
     {
         if (!HasCapacity || !Running) return false;
-        var f = new Flight { Shot = s };
+        var f = new Flight { Shot = s, OriginalLanding = s.Landing };
         try
         {
             f.Visual = Object.Instantiate(s.Shell, s.Start, Rotation(s, 0f), root.transform);
@@ -157,14 +160,18 @@ internal sealed class MoonMortarField
         // Remove the flight before any damage callback can synchronously end this run.
         for (int i = flights.Count - 1; i >= 0 && Running; --i)
         {
-            var f = flights[i]; var s = f.Shot; f.Age += dt;
+            var f = flights[i]; f.Age += dt;
+            GuideRocket(f);
+            var s = f.Shot;
             float t = Mathf.Clamp01(f.Age / s.Flight);
             if (f.Visual != null) { f.Visual.transform.SetPositionAndRotation(Position(s,t),Rotation(s,t)); }
             float remaining = s.Flight - f.Age;
             if (remaining <= s.Warning)
             {
                 f.Warning.SetVisible(true);
-                f.Warning.Update(Mathf.Clamp01(1f - remaining / s.Warning), s.WarningColor,s.WarningFill,false);
+                bool locked = s.Pilot != null && remaining <= s.Pilot.RocketLockTime;
+                Color tint = locked ? Color.Lerp(s.WarningColor, new Color(1f,.88f,.47f,s.WarningColor.a), .7f) : s.WarningColor;
+                f.Warning.Update(Mathf.Clamp01(1f - remaining / s.Warning), tint,locked ? Mathf.Max(.23f,s.WarningFill) : s.WarningFill,false);
             }
             if (!f.WhistleStarted && remaining <= s.IncomingLead && f.Whistle != null)
             { f.WhistleStarted = true; f.Whistle.Play(); }
@@ -176,6 +183,23 @@ internal sealed class MoonMortarField
             Damage(s);
         }
     }
+    private void GuideRocket(Flight f)
+    {
+        HeloBoss pilot = f.Shot.Pilot;
+        float remaining = f.Shot.Flight - f.Age;
+        float elapsed = f.Age - f.LastGuidance;
+        if (pilot == null || remaining <= pilot.RocketLockTime || elapsed < .08f) return;
+        f.LastGuidance = f.Age;
+        Vector3 wanted = pilot.RocketAim(remaining) + f.Shot.SalvoOffset;
+        Vector3 offset = Vector3.ProjectOnPlane(wanted - f.OriginalLanding, Vector3.up);
+        Vector3 bounded = f.OriginalLanding + Vector3.ClampMagnitude(offset, pilot.RocketCorrectionLimit);
+        Vector3 next = Vector3.MoveTowards(f.Shot.Landing, new Vector3(bounded.x,f.Shot.Landing.y,bounded.z),
+            pilot.RocketSteeringSpeed * Mathf.Min(elapsed,.16f));
+        if ((next - f.Shot.Landing).sqrMagnitude < .0001f || !TryGround(next, 1f, out next)) return;
+        f.Shot.Landing = next;
+        f.Warning.MoveTo(next);
+    }
+
     private void Intercept(Flight f)
     {
         // Remove first: a callback can never both intercept and land a rocket.
@@ -294,13 +318,15 @@ internal sealed class MoonMortarField
         if (occupied != null && carHit > 0f)
         {
             LaunchVehicle(occupied, s, carHit);
-            if (s.VehicleDamage > 0f) player.TakeDamage(s.VehicleDamage * carHit);
+            if (s.Pilot != null) s.Pilot.DamageTarget(s.VehicleDamage * carHit);
+            else if (s.VehicleDamage > 0f) player.TakeDamage(s.VehicleDamage * carHit);
         }
         else if (occupied == null && playerHit > 0f)
         {
             Vector3 direction = BlastDirection(player.transform.position, s.Landing);
             player.TryApplyChunkyLaunch((direction * s.PlayerLaunch.x + Vector3.up * s.PlayerLaunch.y) * Mathf.Clamp01(playerHit));
-            if (s.PlayerDamage > 0f) player.TakeDamage(s.PlayerDamage * playerHit);
+            if (s.Pilot != null) s.Pilot.DamageTarget(s.PlayerDamage * playerHit);
+            else if (s.PlayerDamage > 0f) player.TakeDamage(s.PlayerDamage * playerHit);
         }
         if (!Running) return;
         if (parkedHit > 0f && persistent != null && persistent != occupied)
@@ -337,6 +363,10 @@ internal sealed class MoonMortarField
         private readonly GameObject go;
         private readonly Mesh mesh;
         private readonly MeshRenderer renderer;
+        private readonly Terrain terrain;
+        private readonly Vector3[] vertices;
+        private readonly Vector2[] uv;
+        private readonly float radius, offset;
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,string name)
         {
@@ -344,7 +374,8 @@ internal sealed class MoonMortarField
             renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
             const int segments = 40, rings = 4;
-            var vertices = new Vector3[1+segments*rings]; var uv = new Vector2[vertices.Length];
+            this.terrain = terrain; this.radius = radius; this.offset = Mathf.Max(.01f,offset);
+            vertices = new Vector3[1+segments*rings]; uv = new Vector2[vertices.Length];
             var triangles = new int[segments*3 + (rings-1)*segments*6]; int k = 0;
             Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
             vertices[0] = Vector3.up * Mathf.Max(.01f,offset); uv[0] = Vector2.one*.5f;
@@ -364,6 +395,21 @@ internal sealed class MoonMortarField
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
         }
         public void SetVisible(bool v) { if (renderer != null) renderer.enabled=v; }
+        public void MoveTo(Vector3 p)
+        {
+            go.transform.position = p;
+            Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector2 radial = (uv[i] * 2f - Vector2.one) * radius;
+                Vector3 world = new Vector3(Mathf.Clamp(p.x + radial.x, origin.x, origin.x + size.x), p.y,
+                    Mathf.Clamp(p.z + radial.y, origin.z, origin.z + size.z));
+                world.y = terrain.SampleHeight(world) + origin.y + offset;
+                vertices[i] = world - p;
+            }
+            mesh.vertices = vertices;
+            mesh.RecalculateBounds();
+        }
         public void Update(float progress, Color color, float fill,bool scorch)
         {
             if (renderer == null) return;

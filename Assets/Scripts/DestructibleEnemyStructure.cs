@@ -46,6 +46,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     public bool IsTargetable => !dead && isActiveAndEnabled && gameObject.activeInHierarchy;
     public event Action<DestructibleEnemyStructure> TargetInvalidated;
     public event Action<DestructibleEnemyStructure> DestroyedByDamage;
+    public event Action<Vector3, float> KnockbackReceived;
     public Vector3 MarkPosition => markPoint != null ? markPoint.position : GetTopPosition(markPadding);
     public Vector3 HealthBarPosition => GetHealthBarPosition(.35f);
     public Vector3 GetHealthBarPosition(float padding) => GetTopPosition(Mathf.Max(0f, padding));
@@ -124,6 +125,8 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         ApplyDamage(damage, impactPosition, criticalHits);
         if (chariot != null && IsTargetable && knockbackForce > 0f)
             chariot.ReceiveKnockback(impactPosition, knockbackForce);
+        if (IsTargetable && knockbackForce > 0f)
+            KnockbackReceived?.Invoke(impactPosition, knockbackForce);
     }
     private void ApplyDamage(float damage, Vector3 point, int criticalHits)
     {

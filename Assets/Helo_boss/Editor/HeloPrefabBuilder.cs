@@ -42,7 +42,7 @@ public static class HeloPrefabBuilder
             if(lineShader!=null){trail=new Material(lineShader);AssetDatabase.CreateAsset(trail,folder+"/GunTracer.mat");}
             Material marker=new Material(markerShader);AssetDatabase.CreateAsset(marker,folder+"/GroundMarker.mat");
             GameObject rocket=BuildRocket(), intercept=BuildBurst("HELO_InterceptFX",false), muzzle=BuildMuzzle(),
-                launch=FindExact<GameObject>("MoonMortar_LaunchFX")??BuildMuzzle("HELO_RocketLaunchFX"),
+                launch=muzzle,
                 impact=FindExact<GameObject>("MoonMortar_ImpactFX")??BuildBurst("HELO_ImpactFX",true);
             var prefab=BuildBoss(rocket,launch,impact,intercept,muzzle,marker,FindIcon());
             AssetDatabase.SaveAssets();AssetDatabase.Refresh();Selection.activeObject=prefab;EditorGUIUtility.PingObject(prefab);
@@ -186,6 +186,66 @@ public static class HeloPrefabBuilder
             part.localRotation = Quaternion.Euler(12f, side * 12f, 0f);
         }
     }
+    private static void FitFlightHardware(Transform model, HeloBoss helo)
+    {
+        var painted = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ambientcg/MetalPlates/GreenMetalPlates.mat");
+        var steel = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ambientcg/metalblack/metalblack.mat");
+        var trim = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ambientcg/metalwhite/metalwhitedarker.mat");
+        var fittings = new SerializedObject(helo);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var hinge = Node(side < 0 ? "Port cooling shutter" : "Starboard cooling shutter", model, new Vector3(side * .75f,-.89f,.17f));
+            Box("Vented belly shutter",hinge,new Vector3(-side*.34f,0,0),new Vector3(.65f,.09f,1.22f),painted);
+            for (int slot = -1; slot <= 1; slot++)
+                Box("Cooling louvre",hinge,new Vector3(-side*.34f,-.063f,slot*.32f),new Vector3(.49f,.07f,.13f),trim,new Vector3(-14f,0,0));
+            Tube("Shutter bearing",hinge,Vector3.zero,.18f,1.38f,steel);
+            Ref(fittings,side < 0 ? "ventLeft" : "ventRight",hinge);
+
+            var cheek = Node("Pod mounting bracket",model,new Vector3(side*1.67f,.06f,.10f));
+            Box("Pod saddle",cheek,new Vector3(0,.09f,0),new Vector3(.73f,.16f,1.05f),painted,new Vector3(0,0,-side*9f));
+            Box("Pylon brace",cheek,new Vector3(-side*.12f,.18f,-.08f),new Vector3(.60f,.13f,.26f),trim,new Vector3(0,0,-side*29f));
+            Tube("Exhaust lip",model,new Vector3(side*1.08f,.77f,-1.80f),.73f,.12f,trim);
+            Tube("Recessed exhaust",model,new Vector3(side*1.08f,.77f,-1.875f),.55f,.045f,steel);
+            Box("Launch lamp surround",model,new Vector3(side*1.98f,.15f,.84f),new Vector3(.42f,.10f,.48f),steel);
+            var lamp = Box("Pod ready lamp",model,new Vector3(side*1.98f,.21f,.84f),new Vector3(.29f,.07f,.34f),amber);
+            Ref(fittings,side < 0 ? "portReadyLamp" : "starboardReadyLamp",lamp);
+            var exhaust = FX(model,"Pod backblast",smoke,new Vector3(side*1.98f,-.34f,-.67f),new Vector3(0,180,0),
+                false,0,9,new Vector2(.18f,.54f),new Vector2(3.2f,6f),new Vector2(.29f,.49f),
+                new Color(.8f,.78f,.69f,.70f),22,.23f,0f);
+            Ref(fittings,side < 0 ? "portBackblast" : "starboardBackblast",exhaust);
+            Box("Tail recognition band",model,new Vector3(side*.31f,.42f,-4.40f),new Vector3(.055f,.30f,.19f),edge,new Vector3(0,0,-side*12f));
+        }
+        // A fork under the nose leaves the gun free to traverse between its bearings.
+        Transform gun = model.Find("Gun pivot +Z");
+        foreach (Transform part in model)
+            if (part.name == "Rocket tip") part.GetComponent<Renderer>().sharedMaterial = trim;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Box("Chin cradle arm",model,new Vector3(side*.38f,-.62f,1.83f),new Vector3(.15f,.46f,.49f),painted,new Vector3(-19,0,0));
+            Part("Trunnion cap",gun,PrimitiveType.Cylinder,new Vector3(side*.34f,0,.12f),new Vector3(.33f,.07f,.33f),trim,new Vector3(0,0,90));
+            Tube("Barrel jacket",gun,new Vector3(side*.135f,0,.62f),.19f,.32f,steel);
+            Tube("Muzzle bore",gun,new Vector3(side*.135f,0,1.10f),.095f,.04f,steel);
+        }
+        Tube("Rangefinder bezel",model,new Vector3(0,-.15f,2.66f),.40f,.21f,trim);
+        Tube("Rangefinder well",model,new Vector3(0,-.15f,2.78f),.32f,.06f,steel);
+        Tube("Rangefinder lens",model,new Vector3(0,-.15f,2.815f),.19f,.02f,sensor);
+        Transform radiator = model.Find("Exposed recovery core");
+        radiator.localScale = Vector3.one;
+        // The shutters expose hot tubes between two dark end tanks.
+        for (int i = -2; i <= 2; i++)
+            Tube("Hot coolant pipe",radiator,new Vector3(i*.22f,-.04f,0),.14f,.98f,amber);
+        for (int side = -1; side <= 1; side += 2)
+            Box("Manifold",radiator,new Vector3(0,-.02f,side*.48f),new Vector3(1.22f,.19f,.14f),steel);
+        Box("Pipe retaining strap",radiator,new Vector3(0,-.105f,0),new Vector3(1.18f,.05f,.09f),trim);
+        var dust = FX(model,"Rotor wash",smoke,Vector3.zero,Vector3.zero,true,0,0,new Vector2(.48f,.9f),Vector2.zero,
+            new Vector2(.5f,1.15f),new Color(.57f,.50f,.37f,.32f),25,.08f,0);
+        var strikes = FX(model,"Cannon ground strikes",smoke,Vector3.zero,Vector3.zero,true,0,0,new Vector2(.18f,.42f),Vector2.zero,
+            new Vector2(.15f,.35f),new Color(.76f,.65f,.47f,.75f),20,.1f,.45f);
+        var vapor = FX(model,"Coolant purge",smoke,new Vector3(0,-.96f,.17f),new Vector3(78f,0,0),false,0,13,
+            new Vector2(.3f,.62f),new Vector2(1f,2.4f),new Vector2(.28f,.47f),new Color(.65f,.85f,.88f,.58f),50,.37f,0);
+        Ref(fittings,"rotorDust",dust); Ref(fittings,"groundStrikes",strikes); Ref(fittings,"coolingVapor",vapor);
+        fittings.ApplyModifiedPropertiesWithoutUndo();
+    }
     private static void Solid(GameObject go,Vector3 center,Vector3 size){var c=go.AddComponent<BoxCollider>();c.center=center;c.size=size;}
     private static SerializedProperty Property(SerializedObject so,string field){var p=so.FindProperty(field);if(p==null)throw new InvalidOperationException("HELO installer: missing field "+field+" on "+so.targetObject.GetType().Name+".");return p;}
     private static void Ref(SerializedObject so,string field,Object value){Property(so,field).objectReferenceValue=value;}
@@ -240,13 +300,14 @@ public static class HeloPrefabBuilder
             }
             Box("Cooling core casing",model,new Vector3(0,-.63f,.17f),new Vector3(1.62f,.27f,1.42f),dark);
             for(int i=0;i<5;i++)Box("Cooling core light",model,new Vector3(-.56f+i*.28f,-.79f,.17f),new Vector3(.15f,.07f,1.07f),core);
-            var glow=Box("Exposed recovery core",model,new Vector3(0,-.85f,.17f),new Vector3(1.3f,.04f,.85f),amber);glow.SetActive(false);
+            var glow=Node("Exposed recovery core",model,new Vector3(0,-.85f,.17f)).gameObject;glow.SetActive(false);
             var gun=Node("Gun pivot +Z",model,new Vector3(0,-.66f,1.76f));Box("Gun housing",gun,new Vector3(0,0,.15f),new Vector3(.52f,.40f,.58f),dark);
             for(int side=-1;side<=1;side+=2){Tube("Gun barrel",gun,new Vector3(side*.135f,0,.64f),.13f,.72f,edge);Tube("Muzzle shroud",gun,new Vector3(side*.135f,0,1.01f),.17f,.16f,dark);}
             var gunOrigin=Node("Gun muzzle",gun,new Vector3(0,0,1.14f));var rocketL=Node("Rocket left",model,new Vector3(-1.98f,-.34f,1.37f));var rocketR=Node("Rocket right",model,new Vector3(1.98f,-.34f,1.37f));
             var smokePS=FX(model,"Hull breach smoke",smoke,new Vector3(-.89f,.72f,-1.42f),new Vector3(-55,180,0),true,22,0,new Vector2(1.2f,2.5f),new Vector2(1.1f,2.5f),new Vector2(.65f,1.25f),new Color(.15f,.17f,.17f,.82f),25,.28f,-.15f);
             var firePS=FX(model,"Critical engine fire",hot,new Vector3(.95f,.55f,-1.36f),new Vector3(-50,180,0),true,35,0,new Vector2(.35f,.7f),new Vector2(1.3f,3f),new Vector2(.35f,.8f),new Color(1f,.44f,.13f,.9f),26,.18f,-.15f);
             FitFairings(model, Opaque(Shader.Find("Standard"), "Canopy", new Color(.115f,.245f,.265f), .48f));
+            FitFlightHardware(model, helo);
             // Damage target is a child, NOT the visual root. Its deactivation/Destroy does not erase the crash model.
             Transform damage=Node("Damage target",rig,Vector3.zero);damage.gameObject.layer=7;
             foreach(string tag in UnityEditorInternal.InternalEditorUtility.tags)if(tag=="Enemy"){damage.tag="Enemy";break;}

@@ -341,7 +341,7 @@ public sealed class PlayerHealth : MonoBehaviour
         if (currentHealth <= 0f)
             return false;
 
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        currentHealth = Mathf.Max(0f, currentHealth - damage * playerStats.damageTakenMultiplier);
         if (currentHealth == 0f && attacker != null)
             FatalImpactDirection = transform.position - attacker.transform.position;
 

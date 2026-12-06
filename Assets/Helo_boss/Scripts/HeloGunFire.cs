@@ -49,12 +49,12 @@ internal sealed class HeloGunFire
             if(travel<=0f){Release(i,b);continue;}
             int n=Physics.RaycastNonAlloc(b.position,b.direction,hits,travel,layers,QueryTriggerInteraction.Ignore);
             RaycastHit[] list=hits;if(n==hits.Length){list=Physics.RaycastAll(b.position,b.direction,travel,layers,QueryTriggerInteraction.Ignore);n=list.Length;}
-            Collider nearest=null;float best=float.PositiveInfinity;Vector3 point=Vector3.zero;
+            Collider nearest=null;float best=float.PositiveInfinity;Vector3 point=Vector3.zero, hitNormal=Vector3.up;
             for(int j=0;j<n;j++)
             {
                 Collider c=list[j].collider;if(c==null || list[j].distance>=best || c.transform.IsChildOf(owner.transform))continue;
                 HordeEnemy e=c.GetComponentInParent<HordeEnemy>();if(e!=null && (!friendlyFire || e.IsDead))continue;
-                nearest=c;best=list[j].distance;point=list[j].point;
+                nearest=c;best=list[j].distance;point=list[j].point;hitNormal=list[j].normal;
             }
             if(nearest!=null)
             {
@@ -63,10 +63,11 @@ internal sealed class HeloGunFire
                 var car=nearest.GetComponentInParent<CarController>();
                 if(car!=null)
                 {
-                    if(interactor!=null && interactor.IsInVehicle && interactor.currentCarController==car && !car.IsVehicleWrecked)player.TakeDamage(carDamage);
+                    if(interactor!=null && interactor.IsInVehicle && interactor.currentCarController==car && !car.IsVehicleWrecked)owner.DamageTarget(carDamage);
                 }
                 else if(nearest.GetComponentInParent<PlayerHealth>()==player)
-                    player.TakeDamage(interactor!=null && interactor.IsInVehicle?carDamage:playerDamage);
+                    owner.DamageTarget(interactor!=null && interactor.IsInVehicle?carDamage:playerDamage);
+                else if(nearest is TerrainCollider) owner.GroundStrike(point,hitNormal);
                 else if(friendlyFire)
                 {
                     var enemy=nearest.GetComponentInParent<HordeEnemy>();

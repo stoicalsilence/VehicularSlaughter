@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>One collision burst after a Wind Bullets turret knockback.</summary>
+/// <summary>One collision burst after a Wind Bullets knockback.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(HordeEnemy))]
 public sealed class WindBulletImpact : MonoBehaviour
@@ -21,13 +21,13 @@ public sealed class WindBulletImpact : MonoBehaviour
         body = GetComponent<Rigidbody>();
     }
 
-    internal void Arm(int stacks, float turretHitDamage, Material material)
+    internal void Arm(int stacks, float hitDamage, Material material)
     {
         if (owner == null || owner.IsDead || stacks <= 0) return;
         generation = owner.SpawnGeneration;
         armedPosition = body.position;
         expiresAt = Time.time + .7f;
-        burstDamage = Mathf.Max(0f, turretHitDamage) * (.15f + .05f * Mathf.Min(5, stacks));
+        burstDamage = Mathf.Max(0f, hitDamage) * (.2f * Mathf.Min(5, stacks));
         particleMaterial = material;
         armed = true;
     }

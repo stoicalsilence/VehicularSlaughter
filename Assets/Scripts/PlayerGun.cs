@@ -1063,6 +1063,17 @@ public sealed class PlayerGun : MonoBehaviour
                 knockbackForce,
                 criticalHits);
 
+            int windStacks = playerInventory != null ? playerInventory.GetStacksByName("Wind Bullets") : 0;
+            if (enemy != null && !enemy.IsDead && windStacks > 0)
+            {
+                WindBulletImpact effect = enemy.GetComponent<WindBulletImpact>();
+                if (effect == null) effect = enemy.gameObject.AddComponent<WindBulletImpact>();
+                Material material = metalImpactParticles != null
+                    ? metalImpactParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
+                    : null;
+                effect.Arm(windStacks, finalDamage, material);
+            }
+
             // Only reward a kill caused by this PlayerGun.
             killedTarget = wasAlive && ((enemy != null && enemy.IsDead) || (structure != null && structure.IsDead));
             if (killedTarget)
@@ -1313,7 +1324,7 @@ public sealed class PlayerGun : MonoBehaviour
 
         int stacks = playerInventory.GetStacksByName("Bonus Soda");
 
-        return playerStats.MaxHealth * 0.2f * stacks;
+        return playerStats.MaxHealth * 0.1f * stacks;
     }
 
     private void ApplyScrapHealing()

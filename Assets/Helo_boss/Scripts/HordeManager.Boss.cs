@@ -12,8 +12,8 @@ public sealed partial class HordeManager
     [SerializeField] private RunBoss[] bossPool = new RunBoss[0];
     [Tooltip("Optional existing gameplay Canvas. When empty, use Run Timer's Canvas or create a screen overlay.")]
     [SerializeField] private Canvas bossHudCanvas;
-    [SerializeField] private Vector2 bossHudOffset = new Vector2(0f,-85f);
-    [SerializeField] private Vector2 bossHudSize = new Vector2(620f,53f);
+    [SerializeField] private Vector2 bossHudOffset = new Vector2(0f,-120f);
+    [SerializeField] private Vector2 bossHudSize = new Vector2(440f,46f);
     [Tooltip("Future victory screen hook, invoked once after the boss destruction animation. No listener is required.")]
     [SerializeField] private UnityEvent onBossDefeated = new UnityEvent();
     // Immediate kill registration, and a separate presentation-complete hook.

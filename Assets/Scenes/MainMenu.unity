@@ -32266,7 +32266,6 @@ MonoBehaviour:
   requireEnemyTag: 0
   enemyTag: Enemy
   targetAimOffset: {x: 0, y: 0.6, z: 0}
-  zoomyBoiMarkedCriticalChanceBonus: 100
   markedTargetIndicator: {fileID: 732784392}
   markedTargetIndicatorOffset: {x: 0, y: 4, z: 0}
   markedTargetIndicatorEulerOffset: {x: 0, y: 0, z: 0}

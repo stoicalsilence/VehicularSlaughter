@@ -923,6 +923,7 @@ public class CarController : MonoBehaviour
         if (HasTarotProtection || !enableVehicleImpactSystem || vehicleWrecked || damage <= 0f)
             return;
 
+        damage *= carStats.damageTakenMultiplier;
         currentVehicleHealth = Mathf.Max(0f, currentVehicleHealth - damage);
 
         PlayDamageFeedback(damage, hitPoint, attacker);

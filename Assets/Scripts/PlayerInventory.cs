@@ -73,6 +73,7 @@ public enum PlayerStatToModify
     GrenadeKnockbackForce,
     GrenadeThrowSpeed,
     GrenadeFuseSeconds,
+    DamageTakenMultiplier,
 }
 
 public enum ItemStatTarget
@@ -131,7 +132,8 @@ public enum CarStatToModify
     TurretReloadTime,
     TurretDetectionRange,
     TurretMaxShotDistance,
-    TurretPelletsPerShot
+    TurretPelletsPerShot,
+    DamageTakenMultiplier
 }
 
 [Serializable]
@@ -804,6 +806,8 @@ public sealed class PlayerInventory : MonoBehaviour
 
             case PlayerStatToModify.HPRegeneration:
                 return s.hpRegeneration;
+            case PlayerStatToModify.DamageTakenMultiplier:
+                return s.damageTakenMultiplier;
 
             case PlayerStatToModify.GroundMoveSpeed:
                 return s.groundMoveSpeed;
@@ -1021,6 +1025,7 @@ public sealed class PlayerInventory : MonoBehaviour
             case CarStatToModify.MaximumVehicleDamagePerHit: return s.maximumVehicleDamagePerHit;
             case CarStatToModify.EnemyContactDamageCooldown: return s.enemyContactDamageCooldown;
             case CarStatToModify.VehicleThornsDamage: return s.vehicleThornsDamage;
+            case CarStatToModify.DamageTakenMultiplier: return s.damageTakenMultiplier;
             case CarStatToModify.CarExplosionDamage: return s.carExplosionDamage;
             case CarStatToModify.CarExplosionDamageRange: return s.carExplosionDamageRange;
 
@@ -1106,6 +1111,9 @@ public sealed class PlayerInventory : MonoBehaviour
             case CarStatToModify.VehicleThornsDamage:
                 s.vehicleThornsDamage = Mathf.Max(0f, value);
                 break;
+            case CarStatToModify.DamageTakenMultiplier:
+                s.damageTakenMultiplier = Mathf.Clamp01(value);
+                break;
             case CarStatToModify.CarExplosionDamage:
                 s.carExplosionDamage = Mathf.Max(0f, value);
                 break;
@@ -1180,6 +1188,9 @@ public sealed class PlayerInventory : MonoBehaviour
 
             case PlayerStatToModify.HPRegeneration:
                 s.hpRegeneration = Mathf.Max(0f, value);
+                break;
+            case PlayerStatToModify.DamageTakenMultiplier:
+                s.damageTakenMultiplier = Mathf.Clamp01(value);
                 break;
 
             case PlayerStatToModify.GroundMoveSpeed:

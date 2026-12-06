@@ -14,6 +14,7 @@ public sealed class PlayerStats : MonoBehaviour
     [SerializeField, Min(0f)] public float damageCooldown = 0.75f;
     [SerializeField, Min(0f)] public float thornsDamage = 5f;
     [SerializeField, Min(0f)] public float hpRegeneration = 0f;
+    [SerializeField, Range(0f, 1f)] public float damageTakenMultiplier = 1f;
 
     [Header("Movement")]
     [SerializeField, Min(0f)] public float groundMoveSpeed = 7f;
@@ -107,6 +108,7 @@ public sealed class PlayerStats : MonoBehaviour
         damageCooldown = Mathf.Max(0f, damageCooldown);
         thornsDamage = Mathf.Max(0f, thornsDamage);
         hpRegeneration = Mathf.Max(0f, hpRegeneration);
+        damageTakenMultiplier = Mathf.Clamp01(damageTakenMultiplier);
 
         groundMoveSpeed = Mathf.Max(0f, groundMoveSpeed);
         groundAcceleration = Mathf.Max(0f, groundAcceleration);
