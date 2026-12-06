@@ -43,10 +43,13 @@ namespace Q3Movement
 
         private void OnGUI()
         {
+            var previousMatrix = GUI.matrix;
+            GUI.matrix = GameUIResolution.OverlayMatrix;
             GUI.Box(new Rect(0, 0, 130, 60),
                 "FPS: " + m_FPS + "\n" +
                 "Speed: " + Mathf.Round(m_Player.Speed * 100) / 100 + " (ups)\n" +
                 "Top: " + Mathf.Round(m_TopSpeed * 100) / 100 + " (ups)");
+            GUI.matrix = previousMatrix;
         }
     }
 }

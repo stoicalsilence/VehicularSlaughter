@@ -657,20 +657,28 @@ public sealed partial class HordeManager
     private void OnGUI()
     {
         if (!showDirectorDebug || !IsRunning) return;
+        var previousMatrix = GUI.matrix;
+        GUI.matrix = GameUIResolution.OverlayMatrix;
+        DrawDirectorOverlay();
+        GUI.matrix = previousMatrix;
+    }
+
+    private void DrawDirectorOverlay()
+    {
         if (spawnMode != HordeSpawnMode.DirectedHordes || DS == null)
         {
             float baseline = Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * Mathf.Max(0f, SpawnRateMultiplier));
             float multiplier = PopulationSpawnFactor(false);
             float requested = spawnWaves && activeEnemies.Count < Mathf.Max(1, normalActiveEnemyLimit) ? baseline * multiplier : 0f;
-            GUI.Box(new Rect(12f, 82f, Mathf.Min(510f, Screen.width - 24f), 66f), "");
-            GUI.Label(new Rect(20f, 86f, Mathf.Min(500f, Screen.width - 40f), 58f),
+            GUI.Box(new Rect(12f, 82f, 510f, 66f), "");
+            GUI.Label(new Rect(20f, 86f, 500f, 58f),
                 $"LEGACY CONTINUOUS | Active {activeEnemies.Count}/{Mathf.Max(1, normalActiveEnemyLimit)}\n" +
                 $"Population throttle ×{multiplier:F2} | Requested {requested:F2}/s (baseline {baseline:F2}/s)");
             return;
         }
         if (string.IsNullOrEmpty(debugText)) return;
-        GUI.Box(new Rect(12f, 82f, Mathf.Min(690f, Screen.width - 24f), 158f), "");
-        GUI.Label(new Rect(20f, 86f, Mathf.Min(680f, Screen.width - 40f), 150f), debugText);
+        GUI.Box(new Rect(12f, 82f, 690f, 158f), "");
+        GUI.Label(new Rect(20f, 86f, 680f, 150f), debugText);
     }
     private void OnDrawGizmosSelected()
     {

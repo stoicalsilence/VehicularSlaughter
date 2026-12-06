@@ -42,7 +42,8 @@ internal sealed class SalvageMenuLayout
         canvas.sortingOrder = 32000;
         var scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1152, 680);
+        // Menu coordinates were authored at 680 units tall in the 1080p layout.
+        scaler.referenceResolution = GameUIResolution.Reference * (680f / GameUIResolution.Reference.y);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         go.AddComponent<GraphicRaycaster>();
         var backdrop = Box(root, "Dim gameplay", 0, 0, 0, 0);

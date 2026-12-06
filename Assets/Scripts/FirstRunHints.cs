@@ -6,7 +6,6 @@ internal sealed class FirstRunHints : MonoBehaviour
 {
     private const string SeenKey = "VS.FirstRunStarted";
     private const float Duration = 4.55f;
-    private Canvas canvas;
     private HordeManager run;
     private PlayerVehicleInteractor vehicle;
     private PlayerLevelSystem levels;
@@ -28,7 +27,6 @@ internal sealed class FirstRunHints : MonoBehaviour
         hints.run = run;
         hints.vehicle = player.GetComponentInParent<PlayerVehicleInteractor>();
         hints.levels = levels;
-        hints.canvas = canvas;
         hints.card = Plate((RectTransform)canvas.transform, "First run hint", 0, 0, 464, 76, Ink, Edge, Gold).rectTransform;
         hints.group = hints.card.gameObject.AddComponent<CanvasGroup>();
         hints.group.blocksRaycasts = hints.group.interactable = false;
@@ -81,8 +79,7 @@ internal sealed class FirstRunHints : MonoBehaviour
         cardAge += Time.deltaTime;
         float slide = Mathf.SmoothStep(0f, 1f, cardAge / .3f);
         group.alpha = slide * (1f - Mathf.InverseLerp(4.2f, Duration, cardAge));
-        // The FPS overlay uses a fixed 60 screen pixels, independent of the CanvasScaler.
-        card.anchoredPosition = new Vector2(12f - (1f - slide) * 12f, -60f / canvas.scaleFactor - 10f);
+        card.anchoredPosition = new Vector2(12f - (1f - slide) * 12f, -70f);
         if (shown == 3 && radioShown && cardAge >= Duration) Destroy(this);
     }
 
