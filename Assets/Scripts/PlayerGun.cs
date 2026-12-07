@@ -30,6 +30,8 @@ public sealed class PlayerGun : MonoBehaviour
     [Tooltip("Animator on the first-person arms root. The weapon should be a child of the animated rig.")]
     [SerializeField] private Animator weaponAnimator;
 
+    public GameObject ViewmodelRoot => weaponAnimator != null ? weaponAnimator.gameObject : null;
+
     [Tooltip("Optional muzzle position. If empty, shots originate from the camera.")]
     [SerializeField] private Transform muzzlePoint;
 
@@ -706,7 +708,7 @@ public sealed class PlayerGun : MonoBehaviour
             cameraRay,
             maxShotDistance,
             shotLayers,
-            BossRocketTarget.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
+            (BossRocketTarget.HasActive || XPCrystal.HasActive) ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
 
         System.Array.Sort(
             cameraHits,
@@ -714,7 +716,12 @@ public sealed class PlayerGun : MonoBehaviour
 
         foreach (RaycastHit cameraHit in cameraHits)
         {
-            if (!BossRocketTarget.IsWeaponHit(cameraHit.collider)) continue;
+            if (!XPCrystal.IsPlayerWeaponHit(cameraHit.collider)) continue;
+            if (XPCrystal.FromHit(cameraHit.collider) != null)
+            {
+                if (firstDamageableDistance < 0f) firstDamageableDistance = cameraHit.distance;
+                continue;
+            }
             ITurretDamageable damageable =
                 cameraHit.collider.GetComponentInParent<ITurretDamageable>();
 
@@ -757,7 +764,7 @@ public sealed class PlayerGun : MonoBehaviour
             muzzleDirection,
             shotTravelDistance,
             shotLayers,
-            BossRocketTarget.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
+            (BossRocketTarget.HasActive || XPCrystal.HasActive) ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
 
         System.Array.Sort(
             hits,
@@ -782,7 +789,14 @@ public sealed class PlayerGun : MonoBehaviour
         for (int hitIndex = 0; hitIndex < hits.Length; hitIndex++)
         {
             RaycastHit hit = hits[hitIndex];
-            if (!BossRocketTarget.IsWeaponHit(hit.collider)) continue;
+            if (!XPCrystal.IsPlayerWeaponHit(hit.collider)) continue;
+            XPCrystal crystal = XPCrystal.FromHit(hit.collider);
+            if (crystal != null)
+            {
+                if (crystal.TryShatter(muzzleDirection)) confirmedHitThisShot = true;
+                trailEnd = hit.point;
+                break; // collectible, not an enemy kill or item proc
+            }
             // Runtime POIs share a terrain parent; deduplicate by damageable, not scene root.
             var targetComponent = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
             Transform target = targetComponent != null ? targetComponent.transform : hit.collider.transform.root;

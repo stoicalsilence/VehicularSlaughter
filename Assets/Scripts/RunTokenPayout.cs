@@ -24,7 +24,7 @@ internal sealed class RunTokenPayout
         this.report = report;
         this.sound = sound;
         this.victory = victory;
-        tick = Resources.Load<AudioClip>("VSTokenChime");
+        tick = Resources.Load<AudioClip>("vstokencime2");
         flightTime = Mathf.Lerp(.38f, .14f, Mathf.InverseLerp(2f, 20f, report.KillTokens));
         ui.Begin(700, 224);
         var card = Plate(ui.Sheet, "Token payout", 0, 0, 700, 224, Ink, Edge, Gold).rectTransform;

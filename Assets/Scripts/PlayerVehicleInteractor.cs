@@ -237,13 +237,13 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         // A full buffer is not guaranteed to contain the nearest hit, so fall
         // back to RaycastAll only on saturation (and only on a marking input).
         int count = Physics.RaycastNonAlloc(ray, markHitBuffer, distance,
-            markTargetLayers, QueryTriggerInteraction.Ignore);
+            markTargetLayers, XPCrystal.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
 
         RaycastHit[] hits = markHitBuffer;
         if (count == markHitBuffer.Length)
         {
             hits = Physics.RaycastAll(ray, distance, markTargetLayers,
-                QueryTriggerInteraction.Ignore);
+                XPCrystal.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
             count = hits.Length;
         }
 
@@ -253,7 +253,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Collider candidate = hits[i].collider;
-            if (candidate == null || hits[i].distance >= closestDistance)
+            if (candidate == null || (candidate.isTrigger && XPCrystal.FromHit(candidate) == null) || hits[i].distance >= closestDistance)
                 continue;
 
             Transform hitTransform = candidate.transform;
@@ -374,6 +374,8 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
     private static Transform ResolveMarkTarget(Collider collider)
     {
         if (collider == null) return null;
+        XPCrystal crystal = XPCrystal.FromHit(collider);
+        if (crystal != null) return crystal.transform;
         var enemy = collider.GetComponentInParent<HordeEnemy>();
         if (enemy != null) return !enemy.IsDead && enemy.isActiveAndEnabled ? enemy.transform : null;
         var structure = collider.GetComponentInParent<DestructibleEnemyStructure>();

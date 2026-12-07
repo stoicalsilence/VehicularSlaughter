@@ -214,6 +214,7 @@ public class TurretGun : MonoBehaviour
     private HordeEnemy markedEnemy;
     private DestructibleEnemyStructure markedStructure;
     private DestructibleEnemyStructure currentStructure;
+    private XPCrystal markedCrystal;
 
     // Weapon state
     private int currentAmmo;
@@ -462,6 +463,12 @@ public class TurretGun : MonoBehaviour
             if (!structure.IsTargetable) return;
             target = structure.transform;
         }
+        var crystal = target.GetComponentInParent<XPCrystal>();
+        if (crystal != null)
+        {
+            if (!crystal.IsTargetable) return;
+            target = crystal.transform;
+        }
         if (!target.gameObject.activeInHierarchy || target == transform ||
             target.IsChildOf(transform) || target == markedTarget)
             return;
@@ -470,6 +477,8 @@ public class TurretGun : MonoBehaviour
         markedTarget = target;
         markedEnemy = enemy;
         markedStructure = structure;
+        markedCrystal = crystal;
+        if (markedCrystal != null) markedCrystal.Invalidated += OnMarkedCrystalInvalidated;
         if (markedStructure != null)
             markedStructure.TargetInvalidated += OnMarkedStructureInvalidated;
 
@@ -502,6 +511,8 @@ public class TurretGun : MonoBehaviour
 
         if (markedStructure != null)
             markedStructure.TargetInvalidated -= OnMarkedStructureInvalidated;
+        if (markedCrystal != null) markedCrystal.Invalidated -= OnMarkedCrystalInvalidated;
+        markedCrystal = null;
         markedStructure = null;
         markedEnemy = null;
         markedTarget = null;
@@ -555,6 +566,11 @@ public class TurretGun : MonoBehaviour
         if (structure == markedStructure) DisregardMarkedTarget();
     }
 
+    private void OnMarkedCrystalInvalidated(XPCrystal crystal)
+    {
+        if (crystal == markedCrystal) DisregardMarkedTarget();
+    }
+
     private void SetCurrentTarget(Transform target)
     {
         bool changed = currentTarget != target;
@@ -586,7 +602,7 @@ public class TurretGun : MonoBehaviour
             return;
 
         Transform indicator = markedTargetIndicator.transform;
-        Vector3 position = markedStructure != null ? markedStructure.MarkPosition : markedTarget.position + markedTargetIndicatorOffset;
+        Vector3 position = markedCrystal != null ? markedCrystal.MarkPosition : markedStructure != null ? markedStructure.MarkPosition : markedTarget.position + markedTargetIndicatorOffset;
         Camera viewCamera = indicatorViewSource != null
             ? indicatorViewSource.ActiveViewCamera
             : null;
@@ -631,14 +647,15 @@ public class TurretGun : MonoBehaviour
         {
             if (markedTarget == null || !markedTarget.gameObject.activeInHierarchy ||
                 (markedEnemy != null && (markedEnemy.IsDead || !markedEnemy.isActiveAndEnabled)) ||
-                (markedStructure != null && !markedStructure.IsTargetable))
+                (markedStructure != null && !markedStructure.IsTargetable) ||
+                (markedCrystal != null && !markedCrystal.IsTargetable))
             {
                 DisregardMarkedTarget();
             }
             else
             {
                 float markedRange = normalRange * EffectiveMarkedTargetRangeMultiplier;
-                float distanceSqr = (markedTarget.position - origin).sqrMagnitude;
+                float distanceSqr = ((markedCrystal != null ? markedCrystal.AimPosition : markedTarget.position) - origin).sqrMagnitude;
 
                 // O(1) per frame; no overlap query at the expanded radius.
                 if (distanceSqr <= markedRange * markedRange)
@@ -747,6 +764,7 @@ public class TurretGun : MonoBehaviour
     {
         // Rockets use trigger hitboxes for PlayerGun only, never automatic targets.
         if (candidateCollider.isTrigger && candidateCollider.GetComponentInParent<BossRocketTarget>() != null) return null;
+        if (candidateCollider.isTrigger && candidateCollider.GetComponent<XPCrystal>() != null) return null;
         ITurretDamageable damageable =
             candidateCollider.GetComponentInParent<ITurretDamageable>();
 
@@ -792,6 +810,7 @@ public class TurretGun : MonoBehaviour
 
     private Vector3 GetAimPoint(Transform target)
     {
+        if (markedCrystal != null && target == markedTarget) return markedCrystal.AimPosition;
         return currentStructure != null && target == currentTarget ? currentStructure.GetAimPosition(muzzlePoint != null ? muzzlePoint.position : transform.position) : target.position + targetAimOffset;
     }
 
@@ -920,11 +939,20 @@ public class TurretGun : MonoBehaviour
 
         // If something is hit, stop the tracer at the impact point.
         RaycastHit[] hits = Physics.RaycastAll(shotOrigin, shotDirection, shotDistance,
-            shotLayers, QueryTriggerInteraction.Ignore);
+            shotLayers, markedCrystal != null && currentTarget == markedTarget ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         int enemiesHit = 0;
         foreach (RaycastHit hit in hits)
         {
+            if (hit.collider == null || !hit.collider.enabled || !hit.collider.gameObject.activeInHierarchy) continue;
+            if (hit.collider.isTrigger)
+            {
+                XPCrystal crystal = XPCrystal.FromHit(hit.collider);
+                if (crystal == null || crystal != markedCrystal || currentTarget != markedTarget) continue;
+                tracerEnd = hit.point;
+                crystal.TryShatter(shotDirection);
+                break;
+            }
             Component target = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
             if (target != null && !hitTargets.Add(target)) continue;
             tracerEnd = hit.point;

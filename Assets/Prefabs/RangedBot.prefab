@@ -187689,7 +187689,7 @@ MonoBehaviour:
   wallStickSpeed: 1.5
   minimumClimbUpDot: 0.1
   xpBlobPool: {fileID: 0}
-  xpDropValue: 25
+  xpDropValue: 20
   maxHealth: 15
   contactDamage: 5
   hitFlashDuration: 0.08
@@ -187820,6 +187820,8 @@ MonoBehaviour:
     localCenter: {x: 0, y: 2.86, z: 0}
     localSize: {x: 0.8, y: 0.62, z: 0.8}
     damageMultiplier: 2
+    detectionMode: 0
+    maximumFrontHitAngle: 80
   gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &7891032875452689809
 GameObject:
