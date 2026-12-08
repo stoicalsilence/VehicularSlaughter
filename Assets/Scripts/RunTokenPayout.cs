@@ -29,7 +29,7 @@ internal sealed class RunTokenPayout
         ui.Begin(700, 224);
         var card = Plate(ui.Sheet, "Token payout", 0, 0, 700, 224, Ink, Edge, Gold).rectTransform;
         ui.Label(card, "KILL PAYOUT", 30, 12, 300, 41, 24, Paper, true);
-        ui.Label(card, "100 kills / token", 365, 12, 304, 41, 20, Muted, false, TextAlignmentOptions.MidlineRight);
+        ui.Label(card, VSTokens.KillsPerToken + " kills / token", 365, 12, 304, 41, 20, Muted, false, TextAlignmentOptions.MidlineRight);
         Block(card, "Divider", 30, 59, 640, 1, Edge);
         ui.Label(card, "KILLS", 30, 72, 196, 30, 18, Muted, true);
         remaining = ui.Label(card, report.Kills.ToString("N0"), 30, 95, 209, 66, 49, Paper, true);
@@ -79,7 +79,7 @@ internal sealed class RunTokenPayout
         else if (paid < report.KillTokens && elapsed >= .09f)
         {
             elapsed = 0f;
-            remaining.text = (report.Kills - (paid + 1) * 100).ToString("N0");
+            remaining.text = (report.Kills - (paid + 1) * VSTokens.KillsPerToken).ToString("N0");
             flying.anchoredPosition = departure;
             flying.localRotation = Quaternion.identity;
             flying.gameObject.SetActive(true);

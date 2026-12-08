@@ -544,6 +544,7 @@ public sealed partial class HordeManager : MonoBehaviour
         fountainPending = false;
         ResetDirectedSpawning();
         ClearXPCrystals();
+        ClearDroneStations();
         RemoveFountain();
         KillAnnouncement();
     }
@@ -1104,6 +1105,7 @@ public sealed partial class HordeManager : MonoBehaviour
         ResetDirectedSpawning();
         CancelInvoke(nameof(SpawnCrates));
         ClearXPCrystals();
+        ClearDroneStations();
     }
 
     public void BeginRun()
@@ -1129,6 +1131,7 @@ public sealed partial class HordeManager : MonoBehaviour
         TarotModifiers.Clear();
         ElapsedSeconds = 0f;
         ResetXPCrystalSchedule();
+        ResetDroneStationSchedule();
         var levels = playerStats != null ? playerStats.GetComponent<PlayerLevelSystem>() : null;
         StartingStats = new RunStatSnapshot(playerStats, levels, playerInventory != null ? playerInventory.CurrentCarStats : null);
         IsRunning = true;
@@ -1164,6 +1167,9 @@ public sealed partial class HordeManager : MonoBehaviour
         UpdateFountains();
         if (!IsRunning) return;
         TickXPCrystals();
+        if (!IsRunning) return;
+        TickDroneStations(dt);
+        if (!IsRunning) return;
         if (IsBossFightActive)
         {
             RefreshHUD();

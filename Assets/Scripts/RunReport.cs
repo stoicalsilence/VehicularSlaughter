@@ -29,7 +29,7 @@ internal sealed class RunReport
     internal readonly long Kills;
     internal readonly bool Won;
     internal readonly long BalanceBefore;
-    internal long KillTokens => Kills / 100;
+    internal long KillTokens => Kills / VSTokens.KillsPerToken;
     internal long BalanceAfter => BalanceBefore + KillTokens + (Won ? VSTokens.VictoryBonus : 0);
     internal readonly int Level, TotalStacks;
 

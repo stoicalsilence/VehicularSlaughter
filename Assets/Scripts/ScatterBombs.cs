@@ -13,6 +13,8 @@ public sealed class ScatterBombs : MonoBehaviour
     [Tooltip("Optional visual-only bomb prefab. No Rigidbody or Collider needed.")]
     [SerializeField] private GameObject bombPrefab;
     [SerializeField] private LayerMask groundLayers;
+    [Header("Audio")]
+    [SerializeField] private AudioClip fuseSound;
 
     [Header("Scatter")]
     [SerializeField, Min(0f)] private float scatterRadius = 3.5f;
@@ -126,6 +128,9 @@ public sealed class ScatterBombs : MonoBehaviour
             duration = Random.Range(fuseMin, fuseMax),
             visual = RentVisual(start)
         });
+
+        if (fuseSound != null)
+            AudioManager.Play3D(fuseSound, start);
     }
 
     private void Update()
