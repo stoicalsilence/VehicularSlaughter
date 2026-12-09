@@ -49,7 +49,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     }
     private readonly List<VariantRendererState> variantRenderers = new List<VariantRendererState>();
 
-    private float EffectiveStopDistance => IsEMP ? 0f : IsRanged ? rangedAttack.HoldDistance : stopDistance;
+    private float EffectiveStopDistance => IsEMP ? 0f : stopDistance;
     private float VariantMotionMultiplier => Mathf.Max(1f, variantSpeedMultiplier);
     private float variantSpeedMultiplier = 1f;
 
@@ -384,7 +384,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         // The optional ranged component is deliberately ticked by this manager-owned
         // simulation, never by its own Update/FixedUpdate. EMP overrides shooting.
         if (!IsEMP && rangedAttack != null && !isClimbing &&
-            rangedAttack.ManagedTick(dt, targetPosition, horizontalDirection))
+            rangedAttack.ManagedTick(dt, targetPosition, horizontalDirection, climbableLayers))
             return;
 
         // Already climbing?
@@ -584,66 +584,36 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     // WALL DETECTION
     // ------------------------------------------------
 
-    private float GetProbeRadius()
-    {
-        Vector3 extents = capsule.bounds.extents;
-
-        return Mathf.Max(
-            0.08f,
-            Mathf.Min(extents.x, extents.z) * 0.65f
-        );
-    }
-
-    private bool IsClimbableSurface(Vector3 normal)
-    {
-        return Mathf.Abs(normal.y) <= maxWallNormalY;
-    }
-
     private bool TryStartClimbing(Vector3 direction)
     {
-        direction.Normalize();
-
-        Vector3 origin = capsule.bounds.center;
-
-        if (!Physics.SphereCast(
-            origin,
-            GetProbeRadius(),
-            direction,
-            out RaycastHit hit,
-            wallProbeDistance,
-            climbableLayers,
-            QueryTriggerInteraction.Ignore))
-        {
-            return false;
-        }
-
-        if (!IsClimbableSurface(hit.normal))
+        if (!TryGetWallAhead(direction, out RaycastHit hit))
             return false;
 
         wallNormal = hit.normal;
-        climbForward = direction;
-
         EnterClimbing();
-
         return true;
     }
 
-    private bool TryGetWallAhead(
-        Vector3 direction,
-        out RaycastHit hit)
+    private bool TryGetWallAhead(Vector3 direction, out RaycastHit hit)
     {
-        if (direction.sqrMagnitude > 0.01f)
+        if (direction.sqrMagnitude > 0.0001f)
             climbForward = direction.normalized;
 
-        return Physics.SphereCast(
-            capsule.bounds.center,
-            GetProbeRadius(),
-            climbForward,
-            out hit,
-            wallProbeDistance,
-            climbableLayers,
-            QueryTriggerInteraction.Ignore
-        ) && IsClimbableSurface(hit.normal);
+        Bounds bounds = capsule.bounds;
+        float radius = Mathf.Min(bounds.extents.x, bounds.extents.z);
+        float reach = radius + Mathf.Min(wallProbeDistance, 0.45f);
+        Vector3 foot = bounds.center;
+        foot.y = bounds.min.y + Mathf.Min(0.08f, radius * 0.2f);
+
+        // A low ray sees short steps and stays on the face until our feet clear it.
+        // The middle ray also catches props whose sides overhang their base.
+        return HitsWall(foot, reach, out hit) || HitsWall(bounds.center, reach, out hit);
+    }
+
+    private bool HitsWall(Vector3 origin, float reach, out RaycastHit hit)
+    {
+        return Physics.Raycast(origin, climbForward, out hit, reach, climbableLayers,
+                   QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) <= maxWallNormalY;
     }
 
     // ------------------------------------------------
@@ -712,12 +682,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         rb.useGravity = IsFlying ? false : defaultGravity;
 
-        Vector3 velocity = Velocity;
-
-        // Prevent residual climbing velocity.
-        velocity.y = 0f;
-
-        Velocity = velocity;
+        // Carry across the lip while gravity brings the capsule onto the top.
+        Velocity = climbForward * MoveSpeed + Vector3.up * Mathf.Clamp(Velocity.y, 0f, 1.5f);
     }
 
     // ------------------------------------------------

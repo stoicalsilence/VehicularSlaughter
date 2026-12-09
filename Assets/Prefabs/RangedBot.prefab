@@ -187687,7 +187687,7 @@ MonoBehaviour:
   climbSpeed: 4
   climbAcceleration: 20
   wallStickSpeed: 1.5
-  minimumClimbUpDot: 0.1
+  minimumClimbUpDot: 0.65
   xpBlobPool: {fileID: 0}
   xpDropValue: 20
   maxHealth: 15

@@ -37,8 +37,6 @@ public sealed class HordeRangedAttack : MonoBehaviour
     private float nextActionTime;
     private Vector3 lockedAimPoint;
 
-    internal float HoldDistance => holdDistance;
-
     internal bool IsChargeVisual(Transform rendererTransform)
     {
         return chargeIndicator != null &&
@@ -74,18 +72,26 @@ public sealed class HordeRangedAttack : MonoBehaviour
     }
 
     /// <returns>True when holding and movement was handled. False means chase normally.</returns>
-    internal bool ManagedTick(float dt, Vector3 targetPosition, Vector3 horizontalToPlayer)
+    internal bool ManagedTick(float dt, Vector3 targetPosition, Vector3 horizontalToPlayer, LayerMask obstacles)
     {
         if (owner == null || !isActiveAndEnabled) return false;
 
         float distanceSqr = horizontalToPlayer.sqrMagnitude;
         float resume = holdDistance + Mathf.Max(0f, resumeChaseBuffer);
-        if (holding && distanceSqr > resume * resume)
+        float range = holding ? resume : holdDistance;
+        HordeManager manager = HordeManager.Instance;
+        Vector3 aimPoint = manager != null
+            ? manager.GetRangedAimPoint(targetPosition, targetHeight)
+            : targetPosition + Vector3.up * targetHeight;
+        Vector3 origin = muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.15f;
+        bool canHold = distanceSqr <= range * range &&
+                       !Physics.Linecast(origin, aimPoint, obstacles, QueryTriggerInteraction.Ignore);
+        if (holding && !canHold)
         {
             holding = false;
             CancelCharge();
         }
-        else if (!holding && distanceSqr <= holdDistance * holdDistance)
+        else if (!holding && canHold)
         {
             holding = true;
             nextActionTime = Mathf.Max(nextActionTime, Time.time + 0.2f);
@@ -108,10 +114,7 @@ public sealed class HordeRangedAttack : MonoBehaviour
 
         if (!stopped || Time.time < nextActionTime) return true;
         charging = true;
-        HordeManager manager = HordeManager.Instance;
-        lockedAimPoint = manager != null
-            ? manager.GetRangedAimPoint(targetPosition, targetHeight)
-            : targetPosition + Vector3.up * targetHeight;
+        lockedAimPoint = aimPoint;
         nextActionTime = Time.time + Mathf.Max(0.05f, windupSeconds);
         if (chargeIndicator != null) chargeIndicator.SetActive(true);
         return true;
