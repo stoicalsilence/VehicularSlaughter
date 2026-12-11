@@ -16,6 +16,7 @@ public sealed class ForbiddenTomeInteractor : MonoBehaviour, IWorldInteraction
 
     private void Awake()
     {
+        GameInput.RegisterLegacyDefault(GameAction.WorldInteract, GameInput.PrimaryKey(GameAction.WorldInteract));
         if (vehicleInteractor == null) vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
         if (playerStats == null) playerStats = GetComponent<PlayerStats>();
     }
@@ -26,8 +27,8 @@ public sealed class ForbiddenTomeInteractor : MonoBehaviour, IWorldInteraction
         Vector3 position = GetInteractionPosition();
         currentTome = FindClosestTome(position);
         if (currentTome == null) return;
-        if (prompt != null && prompt.isActiveAndEnabled) prompt.Offer(this, (currentTome.InteractionPosition - position).sqrMagnitude, interactKey);
-        else PresentInteraction(null, false, Input.GetKeyDown(interactKey));
+        if (prompt != null && prompt.isActiveAndEnabled) prompt.Offer(this, (currentTome.InteractionPosition - position).sqrMagnitude, GameInput.PrimaryKey(GameAction.WorldInteract));
+        else PresentInteraction(null, false, GameInput.Down(GameAction.WorldInteract));
     }
 
     private Vector3 GetInteractionPosition()
@@ -107,7 +108,7 @@ public sealed class ForbiddenTomeInteractor : MonoBehaviour, IWorldInteraction
         lastXPGain = tome.XPGainIncrease;
         lastRisk = tome.DifficultyIncrease;
 
-        view.Configure("Forbidden Tome", "", TomeAccent, available ? "Read the tome" : "<color=#FF7777>Already read</color>", interactKey, available);
+        view.Configure("Forbidden Tome", "", TomeAccent, available ? "Read the tome" : "<color=#FF7777>Already read</color>", GameInput.PrimaryKey(GameAction.WorldInteract), available);
         if (available)
             view.Rows("XP gain", WorldInteractionPrompt.Change(xp * 100f, (xp + lastXPGain) * 100f, "0.#"),
                 "Difficulty", WorldInteractionPrompt.Change(difficulty * 100f, (difficulty + lastRisk) * 100f, "0.#", true));

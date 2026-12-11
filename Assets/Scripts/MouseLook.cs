@@ -83,10 +83,11 @@ namespace Q3Movement
 
         private void UpdateStrafeTilt(Transform camera)
         {
+            if (RunOptions.ReducedMotion) { ResetStrafeTilt(camera); return; }
             // Match the same Horizontal input used by Q3PlayerController. Tilt follows the
             // player's intent rather than physical velocity, so retained momentum and air
             // control won't keep the camera rolled after the player releases the strafe input.
-            float horizontalInput = Mathf.Clamp(Input.GetAxisRaw("Horizontal"), -1f, 1f);
+            float horizontalInput = Mathf.Clamp(GameInput.Horizontal, -1f, 1f);
 
             float targetRoll = Mathf.Abs(horizontalInput) < m_StrafeTiltInputThreshold
                 ? 0f

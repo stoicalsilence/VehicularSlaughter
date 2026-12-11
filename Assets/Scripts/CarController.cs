@@ -481,6 +481,7 @@ public class CarController : MonoBehaviour
 
     private void Awake()
     {
+        GameInput.RegisterLegacyDefault(GameAction.ParkingBrake, parkingBrakeKey);
         if (carStats == null)
             carStats = GetComponent<CarStats>();
 
@@ -1179,7 +1180,7 @@ public class CarController : MonoBehaviour
 
         // Toggle once per press, only while the player is actually driving.
         if (playerDrivingEnabled && !vehicleWrecked && !IsEmpDisabled &&
-            Input.GetKeyDown(parkingBrakeKey) && HasPlayerInDriverSeat())
+            GameInput.Down(GameAction.ParkingBrake) && HasPlayerInDriverSeat())
             SetParkingBrake(!parkingBrakeEngaged);
 
         // Keep the optional legacy parking indicator synchronized even during EMP/wreck.
@@ -1204,9 +1205,9 @@ public class CarController : MonoBehaviour
         localVelocityZ = transform.InverseTransformDirection(carRigidbody.velocity).z;
 
         // Resolve driving input once for the drivetrain, audio and effects.
-        bool forwardInput = playerDrivingEnabled && Input.GetKey(KeyCode.W);
-        bool reverseInput = playerDrivingEnabled && Input.GetKey(KeyCode.S);
-        bool handbrakeInput = playerDrivingEnabled && Input.GetKey(KeyCode.Space);
+        bool forwardInput = playerDrivingEnabled && GameInput.Held(GameAction.Accelerate);
+        bool reverseInput = playerDrivingEnabled && GameInput.Held(GameAction.Reverse);
+        bool handbrakeInput = playerDrivingEnabled && GameInput.Held(GameAction.Handbrake);
 
         // Starting to drive automatically disengages the parking brake.
         // The seat check prevents input from controlling an unoccupied car.
@@ -1262,11 +1263,11 @@ public class CarController : MonoBehaviour
             GoReverse();
         }
 
-        if (playerDrivingEnabled && Input.GetKey(KeyCode.A))
+        if (playerDrivingEnabled && GameInput.Held(GameAction.SteerLeft))
         {
             TurnLeft();
         }
-        if (playerDrivingEnabled && Input.GetKey(KeyCode.D))
+        if (playerDrivingEnabled && GameInput.Held(GameAction.SteerRight))
         {
             TurnRight();
         }
@@ -1276,7 +1277,7 @@ public class CarController : MonoBehaviour
             deceleratingCar = false;
             Handbrake();
         }
-        if (playerDrivingEnabled && Input.GetKeyUp(KeyCode.Space))
+        if (playerDrivingEnabled && GameInput.Up(GameAction.Handbrake))
         {
             RecoverTraction();
         }
@@ -1289,7 +1290,7 @@ public class CarController : MonoBehaviour
             InvokeRepeating("DecelerateCar", 0f, 0.1f);
             deceleratingCar = true;
         }
-        if (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D) && steeringAxis != 0f)
+        if (!GameInput.Held(GameAction.SteerLeft) && !GameInput.Held(GameAction.SteerRight) && steeringAxis != 0f)
         {
             ResetSteeringAngle();
         }

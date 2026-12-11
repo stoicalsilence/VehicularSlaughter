@@ -7,9 +7,10 @@ using static SalvageMenuLayout;
 internal sealed class PauseMenuView
 {
     internal enum ExitAction { Restart, MainMenu, Quit }
-    private enum Page { Overview, BuildDetails, Options, Confirmation, Window, DisplayPreview }
-    private enum Tab { Audio, Display, Controls, Gameplay }
-    private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay" };
+    private enum Page { Overview, BuildDetails, Options, Confirmation, Window, DisplayPreview, Bindings, FrameRate }
+    private enum Tab { Audio, Display, Controls, Gameplay, Camera }
+    private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay", "Camera" };
+    private static readonly int[] FrameLimits = { 0, 30, 60, 90, 120, 144, 165, 240, 360 };
 
     private readonly PauseMenu menu;
     private readonly Action returnToTitle;
@@ -26,6 +27,7 @@ internal sealed class PauseMenuView
     private PlayerLevelSystem levels;
     private RunBuildDetails build;
     private DesktopDisplaySettings window;
+    private ControlBindingsView bindings;
     private TextMeshProUGUI timeLeft;
     private int lastSeconds;
     private TarotEncounterDirector tarot;
@@ -68,23 +70,28 @@ internal sealed class PauseMenuView
         ui.Animate(dt);
         if (page == Page.DisplayPreview) UpdatePreviewTimer();
         if (page == Page.BuildDetails) build.ReadScrollKeys();
+        if (page == Page.Bindings) bindings?.Animate(dt);
         if (page == Page.Options && settingsContent.alpha < 1f)
             settingsContent.alpha = Mathf.MoveTowards(settingsContent.alpha, 1f, 4f * dt);
     }
     internal void Hide()
     {
+        bindings?.Close();
         window?.Revert();
         ui.Hide();
     }
-    internal void Dispose() => ui.Dispose();
+    internal void Dispose() { bindings?.Close(); ui.Dispose(); }
+    internal bool HandleInput() => page == Page.Bindings && bindings != null && bindings.HandleInput();
     internal void StepFocus(int direction) => ui.StepFocus(direction);
 
     internal void Back()
     {
         switch (page)
         {
+            case Page.Bindings: bindings.Back(); break;
             case Page.BuildDetails: Overview("Build Details"); break;
             case Page.Window: OpenOptions(); break;
+            case Page.FrameRate: OpenOptions(); break;
             case Page.DisplayPreview: RevertWindow(); break;
             case Page.Options:
                 RunOptions.Save();
@@ -144,7 +151,7 @@ internal sealed class PauseMenuView
             var main = RailKey(rail, "Main Menu", y, menu.MainMenu, height: 54);
             if (focus == "Main Menu") selected = main;
         }
-        ui.Label(rail, "ESC / P   Resume", 25, 527, 251, 32, 17, Muted);
+        ui.Label(rail, PauseShortcut + "   Resume", 25, 527, 251, 32, 17, Muted);
 
         int railCount = ui.Count;
         var r = Workspace("Run overview");
@@ -236,16 +243,18 @@ internal sealed class PauseMenuView
 
     private void OpenOptions()
     {
+        bindings?.Close();
+        bindings = null;
         page = Page.Options;
         ui.Begin();
         var rail = Rail("Options");
         for (int i = 0; i < TabNames.Length; ++i)
         {
             Tab target = (Tab)i;
-            tabButtons[i] = RailKey(rail, TabNames[i], 162 + 57 * i, () => ShowTab(target));
+            tabButtons[i] = RailKey(rail, TabNames[i], 152 + 53 * i, () => ShowTab(target));
         }
         RailKey(rail, "Back", 450, Back);
-        ui.Label(rail, "ESC / P   Back", 25, 520, 251, 32, 17, Muted);
+        ui.Label(rail, PauseShortcut + "   Back", 25, 520, 251, 32, 17, Muted);
         optionsRailCount = ui.Count;
         settingsPanel = Workspace("Settings panel");
         settingsContent = null;
@@ -301,19 +310,33 @@ internal sealed class PauseMenuView
                 if (returnToTitle != null || (effects != null && effects.HasOcclusion))
                     Switch(r, effectY, "Ambient occlusion", () => RunOptions.AmbientOcclusion, RunOptions.SetAmbientOcclusion);
                 if (DesktopDisplaySettings.Available)
-                    ui.Key(r, "Window & resolution", 32, 501, 640, 47, WindowSettings, Surface, Edge);
+                    ui.Key(r, "Window & resolution", 32, 501, 310, 47, WindowSettings, Surface, Edge);
                 else if (Application.isEditor)
-                    ui.Label(r, "Fullscreen and resolution are available in the desktop build.", 32, 501, 640, 47, 19, Muted);
+                    ui.Label(r, "Window options in desktop build", 32, 501, 310, 47, 17, Muted);
+                ui.Key(r, "Frame-rate limit", 362, 501, 310, 47, () => FrameRateSettings(), Surface, Edge);
                 break;
             case Tab.Controls:
                 ui.Range(r, "Look sensitivity", 124, 5, 60, Mathf.Round(RunOptions.LookSensitivity * 20),
                     v => (v / 20f).ToString("0.00") + "×", v => RunOptions.SetSensitivity(v / 20f));
-                Switch(r, 250, "Invert vertical look", () => RunOptions.InvertLook, RunOptions.SetInvert);
-                ui.Label(r, "Applies on foot and in the vehicle.", 32, 338, 635, 44, 20, Muted);
+                Switch(r, 222, "Invert vertical look", () => RunOptions.InvertLook, RunOptions.SetInvert);
+                Switch(r, 300, "Radio charging", () => RunOptions.ToggleRadioCharge, RunOptions.SetToggleRadioCharge, HoldToggle);
+                ui.Key(r, "Keyboard & mouse bindings", 32, 416, 640, 62, () =>
+                {
+                    page = Page.Bindings;
+                    bindings = new ControlBindingsView(ui, OpenOptions);
+                    bindings.Open();
+                }, Surface, Edge);
                 break;
             case Tab.Gameplay:
                 Switch(r, 124, "Damage numbers", () => RunOptions.DamageNumbers, RunOptions.SetNumbers);
                 Switch(r, 227, "Weapon hitmarkers", () => RunOptions.Hitmarkers, RunOptions.SetHitmarkers);
+                break;
+            case Tab.Camera:
+                ui.Range(r, "On-foot field of view", 124, 60, 110, Mathf.Round(RunOptions.FootFieldOfView),
+                    Degrees, RunOptions.SetFootFieldOfView);
+                ui.Range(r, "Vehicle field of view", 239, 50, 100, Mathf.Round(RunOptions.VehicleFieldOfView),
+                    Degrees, RunOptions.SetVehicleFieldOfView);
+                Switch(r, 354, "Reduced motion", () => RunOptions.ReducedMotion, RunOptions.SetReducedMotion);
                 break;
         }
         ui.Wire(optionsRailCount, active, active);
@@ -353,8 +376,33 @@ internal sealed class PauseMenuView
         ui.Label(r, "You have 15 seconds to confirm a new setting.", 30, 252, 565, 41, 20, Muted);
         ui.Key(r, "Apply", 29, 311, 275, 53, PreviewWindow, Brass, Gold);
         ui.Key(r, "Back", 319, 311, 276, 53, OpenOptions, Surface, Edge);
-        ui.Label(r, "ESC / P   Back", 30, 374, 565, 25, 17, Muted);
+        ui.Label(r, PauseShortcut + "   Back", 30, 374, 565, 25, 17, Muted);
         ui.Wire(0, mode);
+    }
+
+    private void FrameRateSettings(bool focusSync = false)
+    {
+        page = Page.FrameRate;
+        ui.Begin(708, 400);
+        var r = Plate(ui.Sheet, "Frame rate", 0, 0, 708, 400, Ink, Edge, Cyan, 18).rectTransform;
+        ui.Label(r, "Frame rate", 32, 20, 640, 67, 39, Paper, true);
+        Block(r, "Divider", 32, 97, 640, 1, Edge);
+        TextMeshProUGUI syncLabel = null;
+        int index = Array.IndexOf(FrameLimits, RunOptions.FrameRateLimit);
+        var limit = ui.Range(r, "Frame-rate limit", 124, 0, FrameLimits.Length - 1, Mathf.Max(0, index),
+            v => FrameLimits[(int)v] == 0 ? "Unlimited" : FrameLimits[(int)v] + " FPS", v =>
+            {
+                RunOptions.SetFrameRateLimit(FrameLimits[(int)v]);
+                syncLabel.text = OnOff(QualitySettings.vSyncCount > 0);
+            });
+        syncLabel = Switch(r, 223, "Vertical sync", () => QualitySettings.vSyncCount > 0, on =>
+        {
+            RunOptions.SetVSync(on);
+            FrameRateSettings(true);
+        });
+        var sync = syncLabel.GetComponentInParent<SalvageMenuButton>();
+        ui.Key(r, "Back", 32, 320, 640, 51, OpenOptions, Surface, Edge);
+        ui.Wire(0, focusSync ? (Selectable)sync : limit);
     }
 
     private void PreviewWindow()
@@ -379,7 +427,7 @@ internal sealed class PauseMenuView
             OpenOptions();
         }, Brass, Gold);
         ui.Key(r, "Revert", 319, 185, 276, 54, RevertWindow, Surface, Edge);
-        ui.Label(r, "ESC / P   Revert", 30, 251, 565, 29, 17, Muted);
+        ui.Label(r, PauseShortcut + "   Revert", 30, 251, 565, 29, 17, Muted);
         ui.Wire(1, keep, keep);
     }
 
@@ -411,21 +459,28 @@ internal sealed class PauseMenuView
         }
     }
 
-    private TextMeshProUGUI Switch(RectTransform r, float y, string label, Func<bool> read, Action<bool> set)
+    private TextMeshProUGUI Switch(RectTransform r, float y, string label, Func<bool> read, Action<bool> set,
+        Func<bool, string> format = null)
     {
+        if (format == null) format = OnOff;
         TextMeshProUGUI value = null;
         var button = ui.Key(r, label, 32, y, 640, 62, () =>
         {
             set(!read());
-            value.text = OnOff(read());
+            value.text = format(read());
         }, Surface, Edge);
-        value = ui.Label((RectTransform)button.transform, OnOff(read()), 478, 0, 141, 62, 22,
+        value = ui.Label((RectTransform)button.transform, format(read()), 478, 0, 141, 62, 22,
             Gold, true, TextAlignmentOptions.MidlineRight);
         return value;
     }
 
+    private static string PauseShortcut => GameInput.PrimaryKey(GameAction.Pause) == KeyCode.None
+        ? "ESC" : "ESC / " + GameInput.Display(GameAction.Pause).ToUpperInvariant();
+
     private static string Percent(float v) => Mathf.RoundToInt(v) + "%";
     private static string OnOff(bool on) => on ? "ON" : "OFF";
+    private static string HoldToggle(bool toggle) => toggle ? "TOGGLE" : "HOLD";
+    private static string Degrees(float v) => Mathf.RoundToInt(v) + "°";
 
     private static string ActionName(ExitAction action)
     {
@@ -448,7 +503,7 @@ internal sealed class PauseMenuView
         var keep = ui.Key(r, "Keep playing", 29, 190, 272, 54, Back, Brass, Gold);
         ui.Key(r, ActionName(action), 316, 190, 279, 54, () => menu.Leave(action),
             new Color32(73, 44, 45, 255), Rust);
-        ui.Label(r, "ESC / P   Cancel", 31, 256, 562, 26, 17, Muted);
+        ui.Label(r, PauseShortcut + "   Cancel", 31, 256, 562, 26, 17, Muted);
         ui.Wire(1, keep, keep);
     }
 }

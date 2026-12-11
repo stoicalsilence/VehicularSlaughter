@@ -1,4 +1,5 @@
 using Q3Movement;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -91,6 +92,10 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
     private void Awake()
     {
+        GameInput.RegisterLegacyDefault(GameAction.EnterExitVehicle, interactKey);
+        GameInput.RegisterLegacyDefault(GameAction.MarkTarget, markTargetKey);
+        GameInput.RegisterLegacyDefault(GameAction.VehicleMark, vehicleMarkTargetKey);
+        GameInput.RegisterLegacyDefault(GameAction.TurretReload, turretReloadKey);
         if (playerController == null)
             playerController = GetComponent<Q3PlayerController>();
 
@@ -120,7 +125,8 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
     {
         if (PauseMenu.GameIsPaused || RunDeathSequence.Active) return;
         // Capture once regardless of whether Q3 movement is enabled.
-        markRequested = Time.timeScale > 0f && Input.GetKeyDown(markTargetKey);
+        RefreshInputPrompts();
+        markRequested = Time.timeScale > 0f && GameInput.Down(currentVehicle != null ? GameAction.VehicleMark : GameAction.MarkTarget);
 
         if (currentVehicle != null)
         {
@@ -135,7 +141,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
             SetPromptActive(enterPrompt, false);
             SetPromptActive(exitPrompt, true);
 
-            if (Input.GetKeyDown(interactKey))
+            if (GameInput.Down(GameAction.EnterExitVehicle))
             {
                 ExitVehicle();
                 return;
@@ -145,12 +151,10 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
             {
                 // Q remains available; left-click (or another configured key)
                 // requests the same LateUpdate marking path while driving.
-                if (vehicleMarkTargetKey != KeyCode.None &&
-                    Input.GetKeyDown(vehicleMarkTargetKey))
+                if (GameInput.Down(GameAction.VehicleMark))
                     markRequested = true;
 
-                if (turretReloadKey != KeyCode.None &&
-                    Input.GetKeyDown(turretReloadKey) &&
+                if (GameInput.Down(GameAction.TurretReload) &&
                     currentCarController != null)
                 {
                     TurretGun turret = currentCarController.VehicleTurret;
@@ -166,8 +170,22 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         SetPromptActive(enterPrompt, nearbyVehicle != null);
         SetPromptActive(exitPrompt, false);
 
-        if (nearbyVehicle != null && Input.GetKeyDown(interactKey))
+        if (nearbyVehicle != null && GameInput.Down(GameAction.EnterExitVehicle))
             EnterVehicle(nearbyVehicle);
+    }
+
+    private int promptBindingVersion = -1;
+    private void RefreshInputPrompts()
+    {
+        if (promptBindingVersion == GameInput.Version) return;
+        promptBindingVersion = GameInput.Version;
+        SetInputPrompt(enterPrompt, "Enter vehicle");
+        SetInputPrompt(exitPrompt, "Exit vehicle");
+    }
+    private static void SetInputPrompt(GameObject prompt, string caption)
+    {
+        TMP_Text text = prompt != null ? prompt.GetComponentInChildren<TMP_Text>(true) : null;
+        if (text != null) text.text = caption + " [" + GameInput.Display(GameAction.EnterExitVehicle) + "]";
     }
 
     private void LateUpdate()

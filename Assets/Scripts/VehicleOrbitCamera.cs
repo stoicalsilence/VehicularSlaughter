@@ -63,10 +63,11 @@ public class VehicleOrbitCamera : MonoBehaviour
     private float runOverKick;
     private float runOverSide;
     private Quaternion appliedKick = Quaternion.identity;
+    private void Awake() { GameplayCameraOptions.Attach(GetComponent<Camera>(), true); }
 
     public void AddRunOverKick(Vector3 impactPoint, float strength, bool lethal)
     {
-        if (!isActiveAndEnabled || Time.timeScale <= 0f) return;
+        if (!isActiveAndEnabled || Time.timeScale <= 0f || RunOptions.ReducedMotion) return;
         runOverKick = Mathf.Min(1f, runOverKick + Mathf.Lerp(0.18f, 0.48f, strength) * (lethal ? 1f : 0.55f));
         runOverSide = Mathf.Sign(transform.InverseTransformPoint(impactPoint).x);
     }
@@ -111,7 +112,7 @@ public class VehicleOrbitCamera : MonoBehaviour
         pitch += ((invertY ^ RunOptions.InvertLook) ? mouseY : -mouseY) * sensitivity;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
-        float scroll = Input.GetAxis("Mouse ScrollWheel");
+        float scroll = GameInput.ZoomDelta;
         if (Mathf.Abs(scroll) > 0.0001f)
         {
             distance = Mathf.Clamp(distance - scroll * zoomSpeed, minDistance, maxDistance);
@@ -195,6 +196,7 @@ public class VehicleOrbitCamera : MonoBehaviour
         }
         // Rotation only: never feeds a camera displacement into obstacle avoidance.
         runOverKick = Mathf.MoveTowards(runOverKick, 0f, Time.deltaTime * 6f);
+        if (RunOptions.ReducedMotion) runOverKick = 0f;
         float kick = runOverKick * runOverKick * runOverKickScale;
         appliedKick = Quaternion.Euler(-1.5f * kick, 0f, runOverSide * 1.1f * kick);
         transform.rotation *= appliedKick;

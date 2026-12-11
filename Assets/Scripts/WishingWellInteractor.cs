@@ -19,6 +19,7 @@ public sealed class WishingWellInteractor : MonoBehaviour, IWorldInteraction
 
     private void Awake()
     {
+        GameInput.RegisterLegacyDefault(GameAction.WorldInteract, GameInput.PrimaryKey(GameAction.WorldInteract));
         if (vehicleInteractor == null) vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
         if (levelSystem == null) levelSystem = GetComponent<PlayerLevelSystem>();
         if (playerStats == null) playerStats = GetComponent<PlayerStats>();
@@ -45,8 +46,8 @@ public sealed class WishingWellInteractor : MonoBehaviour, IWorldInteraction
         Vector3 position = GetInteractionPosition();
         currentWell = FindClosestWell(position);
         if (currentWell == null) return;
-        if (prompt != null && prompt.isActiveAndEnabled) prompt.Offer(this, (currentWell.InteractionPosition - position).sqrMagnitude, interactKey);
-        else PresentInteraction(null, false, Input.GetKeyDown(interactKey));
+        if (prompt != null && prompt.isActiveAndEnabled) prompt.Offer(this, (currentWell.InteractionPosition - position).sqrMagnitude, GameInput.PrimaryKey(GameAction.WorldInteract));
+        else PresentInteraction(null, false, GameInput.Down(GameAction.WorldInteract));
     }
 
     private Vector3 GetInteractionPosition()
@@ -142,7 +143,7 @@ public sealed class WishingWellInteractor : MonoBehaviour, IWorldInteraction
         oddsDirty = false;
 
         view.Configure("Wishin' Well", $"+{LuckPerLevel:0.##} luck", SalvageMenuLayout.Gold,
-            canSpend ? "Spend 1 banked level" : "Requires 1 banked level", interactKey, canSpend);
+            canSpend ? "Spend 1 banked level" : "Requires 1 banked level", GameInput.PrimaryKey(GameAction.WorldInteract), canSpend);
         string epic = DropChance(ItemRarity.Epic, luck);
         string legendary = DropChance(ItemRarity.Legendary, luck);
         view.Rows(epic != null ? "<color=#BFA0FF>Epic drops</color>" : legendary != null ? "<color=#FFCA55>Legendary drops</color>" : "", epic ?? legendary,

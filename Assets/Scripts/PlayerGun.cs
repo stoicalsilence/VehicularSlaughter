@@ -287,6 +287,8 @@ public sealed class PlayerGun : MonoBehaviour
 
     private void Awake()
     {
+        GameInput.RegisterLegacyDefault(GameAction.Reload, reloadKey);
+        GameInput.RegisterLegacyDefault(GameAction.Fire, (KeyCode)((int)KeyCode.Mouse0 + Mathf.Clamp(fireMouseButton, 0, 6)));
         if (playerStats == null)
             playerStats = GetComponentInParent<PlayerStats>();
 
@@ -437,7 +439,7 @@ public sealed class PlayerGun : MonoBehaviour
                 playerHealth.CurrentHealth > 0f && playerHealth.CurrentHealth <= playerHealth.MaxHealth * .5f &&
                 playerInventory != null && playerInventory.HasItemByName("Angerjuice Injection"));
 
-        if (Input.GetKeyDown(reloadKey))
+        if (GameInput.Down(GameAction.Reload))
             BeginReload();
 
         if (isReloading)
@@ -452,8 +454,8 @@ public sealed class PlayerGun : MonoBehaviour
         }
 
         bool fireInput = automaticFire
-            ? Input.GetMouseButton(fireMouseButton)
-            : Input.GetMouseButtonDown(fireMouseButton);
+            ? GameInput.Held(GameAction.Fire)
+            : GameInput.Down(GameAction.Fire);
 
         if (fireInput && Time.time >= nextShotTime)
             FireShot();
@@ -492,7 +494,7 @@ public sealed class PlayerGun : MonoBehaviour
         if (swayPivot == null)
             return;
 
-        if (!CanUseWeapon || Time.timeScale <= 0f || !weaponAnimator.gameObject.activeInHierarchy)
+        if (RunOptions.ReducedMotion || !CanUseWeapon || Time.timeScale <= 0f || !weaponAnimator.gameObject.activeInHierarchy)
         {
             ResetSway();
             return;

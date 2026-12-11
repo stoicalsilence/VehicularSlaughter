@@ -15,6 +15,12 @@ public static class RunOptions
     public static bool Hitmarkers { get; private set; }
     public static float BloomStrength { get; private set; }
     public static bool AmbientOcclusion { get; private set; }
+    public static float FootFieldOfView { get; private set; } = 80f;
+    public static float VehicleFieldOfView { get; private set; } = 60f;
+    public static bool ReducedMotion { get; private set; }
+    public static bool ToggleRadioCharge { get; private set; }
+    public static int FrameRateLimit { get; private set; }
+    public static event Action CameraChanged;
     public static event Action MusicChanged;
     public static event Action PostProcessingChanged;
 
@@ -24,6 +30,12 @@ public static class RunOptions
         dirty = false;
         MusicChanged = null;
         PostProcessingChanged = null;
+        CameraChanged = null;
+        FootFieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "FootFOV", 80f), 60f, 110f);
+        VehicleFieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "VehicleFOV", 60f), 50f, 100f);
+        ReducedMotion = PlayerPrefs.GetInt(Prefix + "ReducedMotion", 0) != 0;
+        ToggleRadioCharge = PlayerPrefs.GetInt(Prefix + "ToggleRadioCharge", 0) != 0;
+        FrameRateLimit = SanitizeFrameLimit(PlayerPrefs.GetInt(Prefix + "FrameLimit", 0));
         BloomStrength = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Bloom", 1f));
         AmbientOcclusion = PlayerPrefs.GetInt(Prefix + "AmbientOcclusion", 1) != 0;
         MasterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Master", 1f));
@@ -38,6 +50,7 @@ public static class RunOptions
         if (index >= 0 && index != QualitySettings.GetQualityLevel())
             QualitySettings.SetQualityLevel(index);
         ApplySavedVSync();
+        ApplyFrameLimit();
     }
 
     public static void SetMaster(float volume)
@@ -85,6 +98,12 @@ public static class RunOptions
     public static void SetVSync(bool on)
     {
         QualitySettings.vSyncCount = on ? 1 : 0;
+        if (on)
+        {
+            FrameRateLimit = 0;
+            PlayerPrefs.SetInt(Prefix + "FrameLimit", 0);
+        }
+        ApplyFrameLimit();
         SetFlag("VSync", on);
     }
 
@@ -95,6 +114,7 @@ public static class RunOptions
         QualitySettings.SetQualityLevel(index);
         PlayerPrefs.SetString(Prefix + "Quality", names[index]);
         ApplySavedVSync();
+        ApplyFrameLimit();
         dirty = true;
     }
 
@@ -102,6 +122,45 @@ public static class RunOptions
     {
         if (PlayerPrefs.HasKey(Prefix + "VSync"))
             QualitySettings.vSyncCount = PlayerPrefs.GetInt(Prefix + "VSync") != 0 ? 1 : 0;
+    }
+
+    public static void SetFootFieldOfView(float degrees)
+    {
+        FootFieldOfView = Mathf.Clamp(degrees, 60f, 110f);
+        PlayerPrefs.SetFloat(Prefix + "FootFOV", FootFieldOfView);
+        dirty = true;
+        CameraChanged?.Invoke();
+    }
+
+    public static void SetVehicleFieldOfView(float degrees)
+    {
+        VehicleFieldOfView = Mathf.Clamp(degrees, 50f, 100f);
+        PlayerPrefs.SetFloat(Prefix + "VehicleFOV", VehicleFieldOfView);
+        dirty = true;
+        CameraChanged?.Invoke();
+    }
+
+    public static void SetReducedMotion(bool on)
+    {
+        ReducedMotion = on;
+        SetFlag("ReducedMotion", on);
+        CameraChanged?.Invoke();
+    }
+    public static void SetToggleRadioCharge(bool on) { ToggleRadioCharge = on; SetFlag("ToggleRadioCharge", on); }
+
+    public static void SetFrameRateLimit(int fps)
+    {
+        FrameRateLimit = SanitizeFrameLimit(fps);
+        PlayerPrefs.SetInt(Prefix + "FrameLimit", FrameRateLimit);
+        if (FrameRateLimit > 0) SetVSync(false);
+        ApplyFrameLimit();
+        dirty = true;
+    }
+    private static int SanitizeFrameLimit(int fps) => fps <= 0 ? 0 : Mathf.Clamp(fps, 30, 360);
+    private static void ApplyFrameLimit()
+    {
+        if (FrameRateLimit > 0) QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = FrameRateLimit > 0 ? FrameRateLimit : -1;
     }
 
     private static void SetFlag(string key, bool on)
@@ -112,6 +171,7 @@ public static class RunOptions
 
     public static void Save()
     {
+        GameInput.Save();
         if (!dirty) return;
         PlayerPrefs.Save();
         dirty = false;

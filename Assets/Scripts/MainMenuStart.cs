@@ -164,7 +164,8 @@ public sealed class MainMenuStart : MonoBehaviour
                 if (Input.GetButtonDown("Cancel")) CloseUnlocks();
                 break;
             case Phase.Options:
-                if (Input.GetButtonDown("Cancel") || Input.GetKeyDown(KeyCode.P)) options.Back();
+                if (options.HandleInput()) { options.Animate(dt); break; }
+                if (Input.GetButtonDown("Cancel") || GameInput.Down(GameAction.Pause)) options.Back();
                 else if (Input.GetKeyDown(KeyCode.Tab)) options.StepFocus(TabDirection());
                 if (phase == Phase.Options) options.Animate(dt);
                 break;

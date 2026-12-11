@@ -15,11 +15,19 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     [SerializeField] private TextMeshProUGUI firstName, firstValue, secondName, secondValue;
     [SerializeField] private HUDPanel keycap;
     private IWorldInteraction nearest, displayed;
-    private KeyCode offeredKey;
     private float nearestDistance;
     private int offeredFrame = -1;
 
-    private void Awake() => plate.gameObject.SetActive(false);
+    private void Awake()
+    {
+        plate.gameObject.SetActive(false);
+        if (keyLabel != null)
+        {
+            keyLabel.fontSizeMax = keyLabel.fontSize;
+            keyLabel.fontSizeMin = 10f;
+            keyLabel.enableAutoSizing = true;
+        }
+    }
 
     public void Offer(IWorldInteraction source, float distanceSquared, KeyCode key)
     {
@@ -27,7 +35,6 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         offeredFrame = Time.frameCount;
         nearestDistance = distanceSquared;
         nearest = source;
-        offeredKey = key;
     }
 
     private void LateUpdate()
@@ -48,7 +55,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
             plate.gameObject.SetActive(true);
             visibility.alpha = 0.6f;
         }
-        displayed.PresentInteraction(this, changed, Input.GetKeyDown(offeredKey));
+        displayed.PresentInteraction(this, changed, GameInput.Down(GameAction.WorldInteract));
         visibility.alpha = Mathf.MoveTowards(visibility.alpha, 1f, Time.unscaledDeltaTime * 5f);
     }
 
@@ -69,7 +76,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         action.text = verb;
         action.color = available ? SalvageMenuLayout.Paper : SalvageMenuLayout.Muted;
         keycap.gameObject.SetActive(available);
-        if (available) keyLabel.text = key.ToString();
+        if (available) keyLabel.text = GameInput.KeyName(key);
         var offset = action.rectTransform.offsetMin;
         offset.x = available ? 73f : 20f;
         action.rectTransform.offsetMin = offset;

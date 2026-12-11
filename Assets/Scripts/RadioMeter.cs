@@ -74,6 +74,8 @@ public sealed class RadioMeter : MonoBehaviour
     private enum Status { Missing, Ready, Active, Cooldown, Vehicle }
     private bool initialized, lastSelector, lastPlacement, lastValidPlacement;
     private bool lastCanReposition;
+    private int lastBindingVersion = -1;
+    private bool lastToggleCharge;
     private bool lastBlockedRepositionTier;
     private PlayerRadio lastSource;
     private Status lastStatus;
@@ -133,7 +135,9 @@ public sealed class RadioMeter : MonoBehaviour
         bool validPlacement = placing && radio.HasValidPlacement;
         Status status = !available ? Status.Missing : remaining > 0f ? Status.Cooldown :
             equipped ? Status.Active : radio.IsInVehicle ? Status.Vehicle : Status.Ready;
-        bool first = !initialized || lastSource != radio;
+        bool toggleCharge = available && radio.UsesToggleCharge;
+        bool first = !initialized || lastSource != radio || lastBindingVersion != GameInput.Version ||
+            lastToggleCharge != toggleCharge;
         bool canReposition = available && radio.CanRepositionCar;
         bool blockedRepositionTier = selector && !canReposition &&
             radio.Charge01 >= 1f / 3f && radio.Charge01 < 2f / 3f;
@@ -157,7 +161,7 @@ public sealed class RadioMeter : MonoBehaviour
         if (first || status != lastStatus || seconds != lastSeconds)
         {
             SetText(keyOrTimeText, status == Status.Cooldown ? seconds + "s" :
-                status == Status.Ready ? "TAB" : status == Status.Active ? "ON" : "—");
+                status == Status.Ready ? GameInput.CompactKeyName(GameInput.PrimaryKey(GameAction.Radio)).ToUpperInvariant() : status == Status.Active ? "ON" : "—");
         }
         int ringSteps = Mathf.Max(1, cooldownSteps);
         float fraction = status == Status.Cooldown && radio.CooldownDuration > 0f ?
@@ -209,9 +213,12 @@ public sealed class RadioMeter : MonoBehaviour
                 DrawCard(airstrike, PlayerRadio.CallType.Airstrike, preview, "AIRSTRIKE", "");
                 SetText(selectorHint, state == PlayerRadio.RadioState.Opening ? "CONNECTING…" :
                     blockedRepositionTier ?
-                    "HOLD TAB FOR RESPAWN    C TO CANCEL" :
-                    preview == PlayerRadio.CallType.None ? "HOLD TAB TO CHARGE    RELEASE TO CANCEL" :
-                    "RELEASE TAB TO SELECT    C TO CANCEL");
+                    (toggleCharge ? "CHARGING FOR RESPAWN" : "HOLD " + GameInput.Display(GameAction.Radio).ToUpperInvariant() + " FOR RESPAWN") + "    " + GameInput.Display(GameAction.CancelCall).ToUpperInvariant() + " TO CANCEL" :
+                    preview == PlayerRadio.CallType.None ? toggleCharge
+                        ? "CHARGING    " + GameInput.Display(GameAction.CancelCall).ToUpperInvariant() + " TO CANCEL"
+                        : "HOLD " + GameInput.Display(GameAction.Radio).ToUpperInvariant() + " TO CHARGE    RELEASE TO CANCEL" :
+                    (toggleCharge ? "PRESS " : "RELEASE ") + GameInput.Display(toggleCharge
+                        ? GameAction.ConfirmCall : GameAction.Radio).ToUpperInvariant() + " TO SELECT    " + GameInput.Display(GameAction.CancelCall).ToUpperInvariant() + " TO CANCEL");
                 if (!first && lastSelector && preview != lastPreview && preview != PlayerRadio.CallType.None)
                 {
                     AbilityCard card = preview == PlayerRadio.CallType.RepositionCar ? reposition :
@@ -234,8 +241,9 @@ public sealed class RadioMeter : MonoBehaviour
             Tint(placementStatus, c);
             SetAccent(placementPanel, c);
             SetText(placementControls, selected == PlayerRadio.CallType.Airstrike ?
-                "HOLD MOUSE2 TO ROTATE  /  C TO CANCEL" :
-                "C TO CANCEL");
+                "HOLD " + GameInput.Display(GameAction.AlternateCall).ToUpperInvariant() + " TO ROTATE / " +
+                    GameInput.Display(GameAction.CancelCall).ToUpperInvariant() + " TO CANCEL" :
+                GameInput.Display(GameAction.CancelCall).ToUpperInvariant() + " TO CANCEL");
         }
         TickPulse();
         initialized = true; lastSource = radio; lastStatus = status; lastState = state;
@@ -243,7 +251,9 @@ public sealed class RadioMeter : MonoBehaviour
         lastSelector = selector; lastPlacement = placing; lastPreview = preview;
         lastSelected = selected; lastValidPlacement = validPlacement;
         lastCanReposition = canReposition;
+        lastBindingVersion = GameInput.Version;
         lastBlockedRepositionTier = blockedRepositionTier;
+        lastToggleCharge = toggleCharge;
     }
 
     private void PlayThresholdSound(PlayerRadio.CallType type)

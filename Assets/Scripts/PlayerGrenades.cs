@@ -46,7 +46,7 @@ public sealed class PlayerGrenades : MonoBehaviour
     [SerializeField] private TMP_Text grenadeHudText;
 
     // Read-only HUD context. This does not change throw or recharge behavior.
-    public KeyCode ThrowKey => throwKey;
+    public KeyCode ThrowKey => GameInput.PrimaryKey(GameAction.Grenade);
     public bool IsInVehicle => vehicleInteractor != null && vehicleInteractor.IsInVehicle;
     public bool IsThrowContextAvailable => isActiveAndEnabled &&
         vehicleInteractor != null && playerHealth != null && CanThrow();
@@ -76,6 +76,7 @@ public sealed class PlayerGrenades : MonoBehaviour
 
     private void Awake()
     {
+        GameInput.RegisterLegacyDefault(GameAction.Grenade, throwKey);
         if (playerStats == null)
             playerStats = GetComponentInParent<PlayerStats>();
         if (vehicleInteractor == null)
@@ -111,7 +112,7 @@ public sealed class PlayerGrenades : MonoBehaviour
         // Recharge runs even in a vehicle or while the radio is equipped.
         UpdateRecharge(Time.deltaTime);
 
-        if (Input.GetKeyDown(throwKey))
+        if (GameInput.Down(GameAction.Grenade))
             TryThrow();
 
         RefreshHud();
@@ -330,36 +331,39 @@ public sealed class PlayerGrenades : MonoBehaviour
 
         if (displayedCount == CurrentGrenades &&
             displayedMax == MaxGrenades &&
-            displayedRemaining == remaining)
+            displayedRemaining == remaining && displayedBindingVersion == GameInput.Version)
             return;
 
         displayedCount = CurrentGrenades;
         displayedMax = MaxGrenades;
         displayedRemaining = remaining;
+        displayedBindingVersion = GameInput.Version;
 
         // Green: fully stocked
         if (CurrentGrenades >= MaxGrenades && MaxGrenades > 0)
         {
             grenadeHudText.text =
-                $"<color=#46E59A>G  {CurrentGrenades}/{MaxGrenades}</color>" +
+                $"<color=#46E59A>{GameInput.Display(GameAction.Grenade)}  {CurrentGrenades}/{MaxGrenades}</color>" +
                 "  <color=#46E59A></color>";
         }
         // Red: no grenades available
         else if (CurrentGrenades <= 0)
         {
             grenadeHudText.text =
-                $"<color=#FF626B>G  {CurrentGrenades}/{MaxGrenades}</color>" +
+                $"<color=#FF626B>{GameInput.Display(GameAction.Grenade)}  {CurrentGrenades}/{MaxGrenades}</color>" +
                 $"  <color=#FF626B>(+1 in {remaining}s)</color>";
         }
         // Yellow: partially stocked
         else
         {
             grenadeHudText.text =
-                $"<color=#FFC247>G  {CurrentGrenades}/{MaxGrenades}</color>" +
+                $"<color=#FFC247>{GameInput.Display(GameAction.Grenade)}  {CurrentGrenades}/{MaxGrenades}</color>" +
                 $"  <color=#AAB4C3>(+1 in {remaining}s)</color>";
         }
     }
 
+
+    private int displayedBindingVersion = -1;
 
     private void OnValidate()
     {

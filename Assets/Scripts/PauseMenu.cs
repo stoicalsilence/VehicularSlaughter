@@ -48,7 +48,8 @@ public sealed class PauseMenu : MonoBehaviour
     private void Update()
     {
         if (owner != this || RunDeathSequence.Active) return;
-        if (Input.GetButtonDown("Cancel") || Input.GetKeyDown(KeyCode.P))
+        if (GameIsPaused && view.HandleInput()) return;
+        if (Input.GetButtonDown("Cancel") || GameInput.Down(GameAction.Pause))
         {
             if (GameIsPaused) view.Back();
             else Pause();

@@ -63,6 +63,12 @@ public sealed class GrenadeMeter : MonoBehaviour
 
     private void Start()
     {
+        if (keyText != null)
+        {
+            keyText.fontSizeMax = keyText.fontSize;
+            keyText.fontSizeMin = 10f;
+            keyText.enableAutoSizing = true;
+        }
         if (grenades == null)
             Debug.LogWarning("GrenadeMeter: Assign PlayerGrenades in the Inspector.", this);
         if (countText == null)
@@ -124,7 +130,7 @@ public sealed class GrenadeMeter : MonoBehaviour
 
         if (first || key != lastKey)
         {
-            if (keyText != null) keyText.text = key == KeyCode.None ? "--" : key.ToString().ToUpperInvariant();
+            if (keyText != null) keyText.text = key == KeyCode.None ? "--" : GameInput.CompactKeyName(key).ToUpperInvariant();
         }
 
         bool onFoot = context == Context.OnFoot;

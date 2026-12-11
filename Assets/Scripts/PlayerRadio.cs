@@ -111,12 +111,16 @@ public sealed class PlayerRadio : MonoBehaviour
     private CallType selectedCall = CallType.None;
 
     private float charge;
+    private bool chargeUsesToggle;
+    private Coroutine openingRoutine;
 
     // Read-only HUD API. Gameplay remains the owner of all timers and selection.
     public RadioState State => state;
     public CallType PreviewCall => GetCallTypeForCharge();
     public CallType SelectedCall => selectedCall;
     public float Charge01 => Mathf.Clamp01(charge);
+    public bool UsesToggleCharge => state == RadioState.Opening || state == RadioState.Charging
+        ? chargeUsesToggle : RunOptions.ToggleRadioCharge;
     public bool CanRepositionCar => carController != null && !carController.IsVehicleWrecked;
     public bool HasValidPlacement => state == RadioState.Placing && hasValidPlacement &&
         (selectedCall != CallType.RepositionCar || CanRepositionCar);
@@ -182,14 +186,24 @@ public sealed class PlayerRadio : MonoBehaviour
         if (Time.timeScale <= 0f)
             return;
 
+        if ((state == RadioState.Opening || state == RadioState.Charging || state == RadioState.Placing) && IsInVehicle)
+            BeginReturn();
+        if ((state == RadioState.Opening || state == RadioState.Charging) && chargeUsesToggle != RunOptions.ToggleRadioCharge)
+            BeginReturn();
+
         if (state == RadioState.WeaponReady)
         {
-            if (Input.GetKeyDown(KeyCode.Tab))
+            if (GameInput.Down(GameAction.Radio))
                 OpenRadio();
         }
         else if (state == RadioState.Charging)
         {
             UpdateCharging();
+        }
+        else if (state == RadioState.Opening && (GameInput.Down(GameAction.CancelCall) ||
+            (chargeUsesToggle && GameInput.Down(GameAction.Radio))))
+        {
+            BeginReturn();
         }
         else if (state == RadioState.Placing)
         {
@@ -215,6 +229,7 @@ public sealed class PlayerRadio : MonoBehaviour
         charge = 0f;
         displayedCharge = 0f;
         selectedCall = CallType.None;
+        chargeUsesToggle = RunOptions.ToggleRadioCharge;
 
         if (radioUI != null)
             radioUI.SetActive(true);
@@ -227,7 +242,7 @@ public sealed class PlayerRadio : MonoBehaviour
 
         UpdateCooldownUI();
 
-        StartCoroutine(OpenRadioRoutine());
+        openingRoutine = StartCoroutine(OpenRadioRoutine());
     }
 
     private IEnumerator OpenRadioRoutine()
@@ -254,19 +269,26 @@ public sealed class PlayerRadio : MonoBehaviour
         radioArms.SetActive(true);
 
         state = RadioState.Charging;
+        openingRoutine = null;
 
         UpdateChargePrompt();
     }
 
     private void UpdateCharging()
     {
-        if (Input.GetKeyDown(KeyCode.C))
+        if (GameInput.Down(GameAction.CancelCall))
         {
             BeginReturn();
             return;
         }
 
-        if (Input.GetKey(KeyCode.Tab))
+        if (chargeUsesToggle && (GameInput.Down(GameAction.ConfirmCall) || GameInput.Down(GameAction.Radio)))
+        {
+            SelectCallIn();
+            return;
+        }
+
+        if (chargeUsesToggle || GameInput.Held(GameAction.Radio))
         {
             charge = Mathf.Min(
                 1f,
@@ -322,11 +344,13 @@ public sealed class PlayerRadio : MonoBehaviour
 
         if (charge < 1f / 3f)
         {
-            promptText.text = "RELEASE TAB TO CALL IN";
+            promptText.text = (chargeUsesToggle ? "PRESS " : "RELEASE ") + GameInput.Display(chargeUsesToggle
+                ? GameAction.ConfirmCall : GameAction.Radio).ToUpperInvariant() + " TO CANCEL";
         }
         else if (charge < 2f / 3f)
         {
-            promptText.text = CanRepositionCar ? "REPOSITION CAR" : "REPOSITION UNAVAILABLE / HOLD FOR RESPAWN";
+            promptText.text = CanRepositionCar ? "REPOSITION CAR" : chargeUsesToggle
+                ? "REPOSITION UNAVAILABLE / CHARGING FOR RESPAWN" : "REPOSITION UNAVAILABLE / HOLD FOR RESPAWN";
         }
         else if (charge < 0.9999f)
         {
@@ -426,7 +450,7 @@ public sealed class PlayerRadio : MonoBehaviour
         if (promptText != null)
         {
             promptText.text =
-                "C: Cancel";
+                GameInput.Display(GameAction.CancelCall) + ": Cancel";
         }
     }
 
@@ -439,17 +463,15 @@ public sealed class PlayerRadio : MonoBehaviour
             return;
         }
 
-        if (Input.GetKeyDown(KeyCode.C) ||
+        if (GameInput.Down(GameAction.CancelCall) ||
             (selectedCall != CallType.Airstrike &&
-             Input.GetMouseButtonDown(1)))
+             GameInput.Down(GameAction.AlternateCall)))
         {
             BeginReturn();
             return;
         }
 
-        // Hold right mouse button to rotate the airstrike.
-        if (selectedCall == CallType.Airstrike &&
-            Input.GetMouseButton(1))
+        if (selectedCall == CallType.Airstrike && GameInput.Held(GameAction.AlternateCall))
         {
             airstrikeGhostYaw +=
                 airstrikeGhostRotationSpeed * Time.deltaTime;
@@ -459,7 +481,7 @@ public sealed class PlayerRadio : MonoBehaviour
 
         UpdatePlacementGhost();
 
-        if (Input.GetMouseButtonDown(0))
+        if (GameInput.Down(GameAction.ConfirmCall))
             ConfirmCallIn();
     }
 
@@ -781,6 +803,12 @@ public sealed class PlayerRadio : MonoBehaviour
             state == RadioState.WeaponReady)
             return;
 
+        if (openingRoutine != null)
+        {
+            StopCoroutine(openingRoutine);
+            openingRoutine = null;
+        }
+
         if (radioUI != null)
             radioUI.SetActive(false);
         if (promptText != null)
@@ -792,6 +820,7 @@ public sealed class PlayerRadio : MonoBehaviour
     internal void ShutDownForDeath()
     {
         StopAllCoroutines();
+        openingRoutine = null;
         armsRotationTween?.Kill();
         if (placementGhost != null) Destroy(placementGhost);
         if (weaponArms != null) weaponArms.SetActive(false);
@@ -924,7 +953,7 @@ public sealed class PlayerRadio : MonoBehaviour
         {
             generalCooldownText.text = onCooldown
                 ? Mathf.CeilToInt(remaining) + "s"
-                : "(TAB)";
+                : "(" + GameInput.Display(GameAction.Radio).ToUpperInvariant() + ")";
         }
     }
 }

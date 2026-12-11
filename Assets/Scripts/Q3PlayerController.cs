@@ -164,6 +164,7 @@ namespace Q3Movement
             {
                 m_CamTran = m_Camera.transform;
                 m_MouseLook.Init(m_Tran, m_CamTran);
+                GameplayCameraOptions.Attach(m_Camera, false);
             }
         }
 
@@ -201,7 +202,7 @@ namespace Q3Movement
                 Landed?.Invoke(m_LastAirborneFallSpeed);
 
             bool jumpRequested = m_AutoBunnyHop
-                ? Input.GetButton("Jump")
+                ? GameInput.Held(GameAction.Jump)
                 : m_JumpBufferTimer > 0f;
 
             bool canJump = m_IsGrounded || m_TimeSinceGrounded <= m_CoyoteTime;
@@ -266,9 +267,9 @@ namespace Q3Movement
         private void ReadMovementInput()
         {
             m_MoveInput = new Vector3(
-                Input.GetAxisRaw("Horizontal"),
+                GameInput.Horizontal,
                 0f,
-                Input.GetAxisRaw("Vertical"));
+                GameInput.Vertical);
 
             // Raw keyboard axes can have a magnitude of sqrt(2) diagonally. Clamp to prevent
             // diagonal movement from being faster than forward movement.
@@ -278,12 +279,12 @@ namespace Q3Movement
 
         private void UpdateJumpBuffer(float dt)
         {
-            if (Input.GetButtonDown("Jump"))
+            if (GameInput.Down(GameAction.Jump))
                 m_JumpBufferTimer = m_JumpBufferTime;
             else
                 m_JumpBufferTimer = Mathf.Max(0f, m_JumpBufferTimer - dt);
 
-            if (m_AutoBunnyHop && Input.GetButton("Jump"))
+            if (m_AutoBunnyHop && GameInput.Held(GameAction.Jump))
                 m_JumpBufferTimer = m_JumpBufferTime;
 
             m_JumpGroundLockTimer = Mathf.Max(0f, m_JumpGroundLockTimer - dt);
