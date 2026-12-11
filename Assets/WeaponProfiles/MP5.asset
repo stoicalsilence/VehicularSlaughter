@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad47aa9ff8cb58042a2ce4bf65259062, type: 3}
+  m_Name: MP5
+  m_EditorClassIdentifier: 
+  damagePerPellet: 5
+  pelletsPerShot: 1
+  knockbackForce: 2
+  fireRate: 12
+  accuracySpreadDegrees: 1.25
+  criticalChance: 0
+  criticalDamageMultiplier: 2
+  magazineSize: 30
+  reloadDuration: 3.5
+  maxShotDistance: 999
+  pierces: 0
+  automaticFire: 1
+  reloadAutomaticallyWhenEmpty: 1
+  animatorController: {fileID: 9100000, guid: feb7760dc3794a84dab70d7bfe1b2fa3, type: 2}
+  idleAnim: {fileID: 7400000, guid: 435b86659cc2f714cb504b0ea69260b0, type: 2}
+  shootAnim: {fileID: 7400000, guid: eb4939f1ce6e88d49ba94a3d7078e07e, type: 2}
+  reloadAnim: {fileID: 7400000, guid: 4ee695f7de180bf4186dd0b1905db360, type: 2}
+  animatorLayer: 0
+  animationBlendTime: 0.04
+  reloadAnimationReferenceDuration: 3.5
+  reloadSpeedParameter: ReloadSpeed
+  fireSound: {fileID: 8300000, guid: cd6c0b1323c07ed43a11df5662ea38e4, type: 3}
+  fireSoundVolume: 1
+  reloadSound: {fileID: 0}
+  magazineOutSound: {fileID: 8300000, guid: aba5887b5c8200649afecf1c3e5a0210, type: 3}
+  magazineInSound: {fileID: 8300000, guid: 78f33ed9dca42784db29c9e6c298254c, type: 3}
+  boltActionSound: {fileID: 8300000, guid: 1a0192a56a52dfb4cbd9f350d083b8d6, type: 3}
+  shellInsertSound: {fileID: 8300000, guid: 7d450434108a8704d985f5474b72421f, type: 3}
+  reloadSoundVolume: 0.8
+  muzzleFlashDuration: 0.06
+  muzzleFlashRandomX: {x: 0, y: 360}
+  casingPrefab: {fileID: 1586988044213743082, guid: 9d1c71b00587aec4681edc159905d310, type: 3}
+  casingLifetime: 4
+  casingSideForce: {x: -1.2, y: -2.4}
+  casingUpForce: {x: 1.2, y: 1.8}
+  casingRandomTorque: 8
+  maxSwayAngle: 3
+  takeoffDip: 0.012
+  maxLandingDip: 0.035

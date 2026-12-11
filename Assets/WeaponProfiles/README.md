@@ -1,0 +1,18 @@
+# Player weapon profiles
+
+Select the player in `Scenes/testsce.unity`. On `PlayerGun`, choose **Starting Weapon Profile**:
+
+- **Deagle** preserves the previous weapon stats, sounds, animations and effects: 7 rounds, 10 damage, 4 shots per second, 2.2-second reload.
+- **MP5** uses the MP5 rig, clips and sounds: 30 rounds, 5 damage, 12 shots per second, 3.5-second reload. These are starting balance values and can be edited on the asset.
+
+The profile is copied once in `PlayerGun.Awake`. Items and level rewards continue changing `PlayerStats` during the run, without modifying the profile asset. Changing the Inspector profile during Play Mode does not switch weapons. Leaving the profile empty uses the original scene settings.
+
+## Adding a weapon
+
+1. Use **Create / Weapons / Player Gun Profile**, or duplicate an existing profile.
+2. Set its starting stats, controller, idle/shoot/reload clips, sounds, casing prefab and visual settings. Controller state names must match the clip names. Set the reload state's Speed Multiplier to the profile's float parameter (normally `ReloadSpeed`), and set Reload Animation Reference Duration to the clip's original duration.
+3. Add the arms rig beneath the player's first-person camera. Add an entry to `PlayerGun / Weapon Viewmodels`, assigning the profile, arms Animator, muzzle Transform, muzzle flash GameObject and casing eject Transform. Attachment points should be under the active animated weapon, so they follow its motion.
+4. Put `WeaponAnimationEvents` on the Animator object. `PlayerGun` also adds and binds it at startup if missing. Reload clips call `PlayReloadSound`, `PlayMagazineOutSound`, `PlayMagazineInSound`, `PlayBoltActionSound` or `PlayShellInsertSound` at the appropriate frames. The MP5's existing `PlayShellInsertSound` event plays its charging-handle-back sound.
+5. Select the profile in Starting Weapon Profile before playing. The selected rig is enabled and other registered rigs are disabled at startup. The radio automatically uses the selected rig.
+
+A future pre-run selector can call `PlayerGun.SetStartingWeapon(profile)` before the player's `Awake`, for example while its GameObject is inactive. It returns false once ammo has initialized. Menu UI and persistence are not implemented here.

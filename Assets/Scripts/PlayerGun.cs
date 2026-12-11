@@ -15,6 +15,32 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerGun : MonoBehaviour
 {
+    [System.Serializable]
+    public sealed class WeaponViewmodel
+    {
+        public PlayerGunProfile profile;
+        public Animator animator;
+        public Transform muzzlePoint;
+        public GameObject muzzleFlash;
+        public Transform casingEjectPoint;
+    }
+
+    [Header("Starting Weapon")]
+    [Tooltip("Applied once in Awake. Leave empty to use the original PlayerStats and PlayerGun settings. Changing this during a run does not switch weapons.")]
+    [SerializeField] private PlayerGunProfile startingWeaponProfile;
+    [Tooltip("Connect each profile to its arms rig and scene attachment points. Only the selected rig is enabled at run start.")]
+    [SerializeField] private WeaponViewmodel[] weaponViewmodels = new WeaponViewmodel[0];
+
+    public PlayerGunProfile ActiveProfile { get; private set; }
+
+    /// <summary>For future pre-run selection. Call before this component's Awake (for example on an inactive player).</summary>
+    public bool SetStartingWeapon(PlayerGunProfile profile)
+    {
+        if (AmmoInitialized) return false;
+        startingWeaponProfile = profile;
+        return true;
+    }
+
     [Header("References")]
 
     public PlayerStats playerStats;
@@ -277,6 +303,12 @@ public sealed class PlayerGun : MonoBehaviour
         if (vehicleInteractor == null)
             vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
 
+        if (!ApplyStartingWeapon())
+        {
+            enabled = false;
+            return;
+        }
+
         if (weaponAnimator == null)
             weaponAnimator = GetComponentInChildren<Animator>(true);
 
@@ -306,6 +338,76 @@ public sealed class PlayerGun : MonoBehaviour
         }
 
         CacheAnimatorData();
+    }
+
+    private bool ApplyStartingWeapon()
+    {
+        if (startingWeaponProfile == null) return true;
+
+        WeaponViewmodel selected = null;
+        foreach (WeaponViewmodel viewmodel in weaponViewmodels)
+        {
+            if (viewmodel != null && viewmodel.profile == startingWeaponProfile)
+            {
+                selected = viewmodel;
+                break;
+            }
+        }
+        if (selected == null || selected.animator == null)
+        {
+            Debug.LogError("PlayerGun: Starting weapon needs a matching Weapon Viewmodels entry with an Animator.", this);
+            return false;
+        }
+
+        var profile = startingWeaponProfile;
+        profile.ApplyStartingStats(playerStats);
+        ActiveProfile = profile;
+        weaponAnimator = selected.animator;
+        muzzlePoint = selected.muzzlePoint;
+        muzzleFlash = selected.muzzleFlash;
+        casingEjectPoint = selected.casingEjectPoint;
+        weaponAnimator.runtimeAnimatorController = profile.animatorController;
+        automaticFire = profile.automaticFire;
+        reloadAutomaticallyWhenEmpty = profile.reloadAutomaticallyWhenEmpty;
+        idleAnim = profile.idleAnim;
+        shootAnim = profile.shootAnim;
+        reloadAnim = profile.reloadAnim;
+        animatorLayer = profile.animatorLayer;
+        animationBlendTime = profile.animationBlendTime;
+        reloadAnimationReferenceDuration = profile.reloadAnimationReferenceDuration;
+        reloadSpeedParameter = profile.reloadSpeedParameter;
+        fireSound = profile.fireSound;
+        fireSoundVolume = profile.fireSoundVolume;
+        reloadSound = profile.reloadSound;
+        magazineOutSound = profile.magazineOutSound;
+        magazineInSound = profile.magazineInSound;
+        boltActionSound = profile.boltActionSound;
+        shellInsertSound = profile.shellInsertSound;
+        reloadSoundVolume = profile.reloadSoundVolume;
+        muzzleFlashDuration = profile.muzzleFlashDuration;
+        muzzleFlashRandomX = profile.muzzleFlashRandomX;
+        casingPrefab = profile.casingPrefab;
+        casingLifetime = profile.casingLifetime;
+        casingSideForce = profile.casingSideForce;
+        casingUpForce = profile.casingUpForce;
+        casingRandomTorque = profile.casingRandomTorque;
+        maxSwayAngle = profile.maxSwayAngle;
+        takeoffDip = profile.takeoffDip;
+        maxLandingDip = profile.maxLandingDip;
+
+        foreach (WeaponViewmodel viewmodel in weaponViewmodels)
+            if (viewmodel != null && viewmodel.animator != null)
+                viewmodel.animator.gameObject.SetActive(viewmodel.animator == weaponAnimator);
+
+        var animationEvents = weaponAnimator.GetComponent<WeaponAnimationEvents>();
+        if (animationEvents == null)
+            animationEvents = weaponAnimator.gameObject.AddComponent<WeaponAnimationEvents>();
+        animationEvents.Bind(this);
+
+        // The radio temporarily hides and rotates the current weapon arms.
+        var radio = GetComponentInParent<PlayerRadio>();
+        if (radio != null) radio.weaponArms = ViewmodelRoot;
+        return true;
     }
 
 
@@ -472,10 +574,10 @@ public sealed class PlayerGun : MonoBehaviour
 
         originalAnimatorSpeed = weaponAnimator.speed;
 
-        idleStateHash = Animator.StringToHash(idleAnim.name);
-        fireStateHash = Animator.StringToHash(shootAnim.name);
-        reloadStateHash = Animator.StringToHash(reloadAnim.name);
-        reloadSpeedParameterHash = Animator.StringToHash(reloadSpeedParameter);
+        idleStateHash = idleAnim != null ? Animator.StringToHash(idleAnim.name) : 0;
+        fireStateHash = shootAnim != null ? Animator.StringToHash(shootAnim.name) : 0;
+        reloadStateHash = reloadAnim != null ? Animator.StringToHash(reloadAnim.name) : 0;
+        reloadSpeedParameterHash = Animator.StringToHash(reloadSpeedParameter ?? "");
 
         if (weaponAnimator.runtimeAnimatorController == null)
         {
@@ -489,18 +591,18 @@ public sealed class PlayerGun : MonoBehaviour
             return;
         }
 
-        hasIdleState = weaponAnimator.HasState(animatorLayer, idleStateHash);
-        hasFireState = weaponAnimator.HasState(animatorLayer, fireStateHash);
-        hasReloadState = weaponAnimator.HasState(animatorLayer, reloadStateHash);
+        hasIdleState = idleAnim != null && weaponAnimator.HasState(animatorLayer, idleStateHash);
+        hasFireState = shootAnim != null && weaponAnimator.HasState(animatorLayer, fireStateHash);
+        hasReloadState = reloadAnim != null && weaponAnimator.HasState(animatorLayer, reloadStateHash);
 
         if (!hasIdleState)
-            Debug.LogWarning($"PlayerGun: Animator state '{idleAnim.name}' was not found.", this);
+            Debug.LogWarning($"PlayerGun: Idle clip/state '{(idleAnim != null ? idleAnim.name : "unassigned")}' was not found.", this);
 
         if (!hasFireState)
-            Debug.LogWarning($"PlayerGun: Animator state '{shootAnim.name}' was not found. Shooting will still work, but without a fire animation.", this);
+            Debug.LogWarning("PlayerGun: Fire clip/state is missing. Shooting will work without a fire animation.", this);
 
         if (!hasReloadState)
-            Debug.LogWarning($"PlayerGun: Animator state '{reloadAnim.name}' was not found. Reloading will still work, but without a reload animation.", this);
+            Debug.LogWarning("PlayerGun: Reload clip/state is missing. Reloading will work without a reload animation.", this);
 
         foreach (AnimatorControllerParameter parameter in weaponAnimator.parameters)
         {

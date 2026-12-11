@@ -12,6 +12,8 @@ public sealed class WeaponAnimationEvents : MonoBehaviour
     [Tooltip("PlayerGun on the player root. Auto-found in parent objects when left empty.")]
     [SerializeField] private PlayerGun playerGun;
 
+    public void Bind(PlayerGun gun) { playerGun = gun; }
+
     private void Awake()
     {
         if (playerGun == null)
