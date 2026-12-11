@@ -58,6 +58,18 @@ public class VehicleOrbitCamera : MonoBehaviour
     private float pitch;
     private Vector3 positionSmoothVelocity;
     private bool initialized;
+    [Header("Run-over Feedback")]
+    [SerializeField, Range(0f, 1f)] private float runOverKickScale = 1f;
+    private float runOverKick;
+    private float runOverSide;
+    private Quaternion appliedKick = Quaternion.identity;
+
+    public void AddRunOverKick(Vector3 impactPoint, float strength, bool lethal)
+    {
+        if (!isActiveAndEnabled || Time.timeScale <= 0f) return;
+        runOverKick = Mathf.Min(1f, runOverKick + Mathf.Lerp(0.18f, 0.48f, strength) * (lethal ? 1f : 0.55f));
+        runOverSide = Mathf.Sign(transform.InverseTransformPoint(impactPoint).x);
+    }
 
     private void Start()
     {
@@ -108,6 +120,8 @@ public class VehicleOrbitCamera : MonoBehaviour
 
     private void LateUpdate()
     {
+        transform.rotation *= Quaternion.Inverse(appliedKick);
+        appliedKick = Quaternion.identity;
         if (target == null)
             return;
 
@@ -179,6 +193,11 @@ public class VehicleOrbitCamera : MonoBehaviour
                     desiredRotation,
                     1f - Mathf.Exp(-rotationSmoothSpeed * Time.deltaTime));
         }
+        // Rotation only: never feeds a camera displacement into obstacle avoidance.
+        runOverKick = Mathf.MoveTowards(runOverKick, 0f, Time.deltaTime * 6f);
+        float kick = runOverKick * runOverKick * runOverKickScale;
+        appliedKick = Quaternion.Euler(-1.5f * kick, 0f, runOverSide * 1.1f * kick);
+        transform.rotation *= appliedKick;
     }
 
     private Vector3 GetOrbitDirection()
@@ -234,6 +253,9 @@ public class VehicleOrbitCamera : MonoBehaviour
 
     private void OnDisable()
     {
+        transform.rotation *= Quaternion.Inverse(appliedKick);
+        appliedKick = Quaternion.identity;
+        runOverKick = 0f;
         // Avoid leaving the cursor hidden if this component is disabled at runtime.
         if (lockCursor)
             SetCursorLocked(false);

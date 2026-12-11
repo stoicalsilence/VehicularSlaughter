@@ -46,7 +46,8 @@ public sealed class HordeDeathDissolvePool : MonoBehaviour
     internal bool TrySpawn(Renderer source, Material[] baseMaterials,
         bool isEMP, Color empTint, float originY, float seed, Color edgeColor,
         float duration, float noiseScale, float edgeWidth, float brightness,
-        float riseBias, float heightScale, float fallSpeed)
+        float riseBias, float heightScale, float fallSpeed,
+        int fragmentIndex = -1, Vector3 vehicleVelocity = default(Vector3), float impactStrength = 0f)
     {
         if (dissolveMaterial == null || activeCount >= MaxActiveDeathMeshes) return false;
 
@@ -70,6 +71,8 @@ public sealed class HordeDeathDissolvePool : MonoBehaviour
             inactive.Push(ghost);
             return false;
         }
+        if (fragmentIndex >= 0)
+            ghost.LaunchFragment(source, fragmentIndex, vehicleVelocity, impactStrength);
         activeCount++;
         return true;
     }

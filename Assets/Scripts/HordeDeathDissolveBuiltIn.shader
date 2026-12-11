@@ -14,6 +14,8 @@ Shader "Horde/DeathDissolveBuiltIn"
         _RiseBias ("Dissolve bottom-to-top bias", Range(0,1)) = 0.28
         _HeightScale ("Height noise scale", Float) = 0.65
         _DeathOriginY ("World-space death Y", Float) = 0
+        [HideInInspector] _SlicePlane ("Snapshot height plane", Vector) = (0,1,0,0)
+        [HideInInspector] _SliceRange ("Snapshot height range", Vector) = (-100000,100000,0,0)
     }
     SubShader
     {
@@ -45,6 +47,8 @@ Shader "Horde/DeathDissolveBuiltIn"
             float _RiseBias;
             float _HeightScale;
             float _DeathOriginY;
+            float4 _SlicePlane;
+            float4 _SliceRange;
 
             struct appdata
             {
@@ -62,6 +66,7 @@ Shader "Horde/DeathDissolveBuiltIn"
                 float3 worldNormal : TEXCOORD2;
                 float4 color : COLOR;
                 UNITY_FOG_COORDS(3)
+                float sliceHeight : TEXCOORD4;
             };
 
             float hash3(float3 p)
@@ -91,12 +96,15 @@ Shader "Horde/DeathDissolveBuiltIn"
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.worldNormal = UnityObjectToWorldNormal(v.normal);
                 o.color = v.color;
+                o.sliceHeight = dot(v.vertex, _SlicePlane);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
 
             float4 frag(v2f i) : SV_Target
             {
+                clip(i.sliceHeight - _SliceRange.x);
+                clip(_SliceRange.y - i.sliceHeight);
                 float3 p = i.worldPos * max(0.5, _NoiseScale) + float3(_Seed, _Seed * 0.371, _Seed * 0.719);
                 float n1 = noise3(p);
                 float n2 = noise3(p * 2.07 + 17.6);

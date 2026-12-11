@@ -16,6 +16,7 @@ using UnityEngine;
 
 public class CarController : MonoBehaviour
 {
+    private VehicleRunOverFeedback runOverFeedback;
 
     [Header("Stats")]
     [SerializeField] private CarStats carStats;
@@ -822,11 +823,17 @@ public class CarController : MonoBehaviour
         bool registeredHit = enemy.ReceiveVehicleImpact(
             enemyDamage,
             impactPoint,
-            enemyKnockback
+            enemyKnockback,
+            velocityBeforePhysicsStep,
+            impact01
         );
 
         if (!registeredHit)
             return;
+
+        if (runOverFeedback == null)
+            runOverFeedback = gameObject.AddComponent<VehicleRunOverFeedback>();
+        runOverFeedback.Play(impactPoint, velocityBeforePhysicsStep, impact01, enemy.IsDead);
 
         float vehicleDamage = Mathf.Lerp(
             Mathf.Max(0f, maximumVehicleDamagePerHit - 10),

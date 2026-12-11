@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// No edits to HordeEnemy / HordeManager / HordeBakedAnimator are needed.
 /// On a legitimate kill, copies the currently visible mesh frame to an independent
-/// pooled death ghost before HordeEnemy is immediately recycled.
+/// pooled death ghost before HordeEnemy is immediately recycled. Vehicle kills
+/// split that snapshot into independently tumbling fragments.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(HordeEnemy))]
@@ -13,6 +13,11 @@ public sealed class HordeDeathDissolve : MonoBehaviour
     [Header("Timing")]
     [SerializeField, Min(0.05f)] private float duration = 0.36f;
     [SerializeField, Min(0.1f)] private float eliteDurationMultiplier = 1.35f;
+
+    [Header("Run-over Destruction")]
+    [SerializeField] private bool breakApartOnVehicleKill = true;
+    [Tooltip("Includes a brief readable body silhouette before the airborne pieces dissolve.")]
+    [SerializeField, Min(0.25f)] private float vehicleFragmentDuration = 1.05f;
 
     [Header("Flying Enemy Deaths")]
     [Tooltip("Flying enemies use a distinct glowing edge. Ground enemies are unchanged.")]
@@ -110,6 +115,8 @@ public sealed class HordeDeathDissolve : MonoBehaviour
             (killed.IsElite ? eliteDurationMultiplier : 1f) *
             (isFlying ? flyingDurationMultiplier : 1f));
         float fallSpeed = isFlying ? flyingGhostFallSpeed : 0f;
+        bool runOver = breakApartOnVehicleKill && killed.VehicleDeathVelocity.sqrMagnitude > 0.01f;
+        if (runOver) length = Mathf.Max(0.25f, vehicleFragmentDuration);
         float seed = UnityEngine.Random.Range(1f, 900f);
         int created = 0;
 
@@ -119,11 +126,15 @@ public sealed class HordeDeathDissolve : MonoBehaviour
             if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || IsExcluded(r))
                 continue;
 
-            if (pool.TrySpawn(r, records[i].baseMaterials, killed.IsEMP,
-                empBodyTint, deathPosition.y, seed + i * 0.173f, edge,
-                length, noiseScale, glowingEdgeWidth, edgeBrightness,
-                upwardDissolveBias, heightScale, fallSpeed))
-                created++;
+            for (int piece = 0; piece < (runOver ? 3 : 1); piece++)
+            {
+                if (pool.TrySpawn(r, records[i].baseMaterials, killed.IsEMP,
+                    empBodyTint, deathPosition.y, seed + i * 0.173f, edge,
+                    length, noiseScale, glowingEdgeWidth, edgeBrightness,
+                    upwardDissolveBias, heightScale, fallSpeed,
+                    runOver ? piece : -1, killed.VehicleDeathVelocity, killed.VehicleDeathStrength))
+                    created++;
+            }
         }
 
         // This callback runs inside HordeEnemy.Die(), BEFORE its particle call.

@@ -117,7 +117,9 @@ public sealed class PlayerRadio : MonoBehaviour
     public CallType PreviewCall => GetCallTypeForCharge();
     public CallType SelectedCall => selectedCall;
     public float Charge01 => Mathf.Clamp01(charge);
-    public bool HasValidPlacement => state == RadioState.Placing && hasValidPlacement;
+    public bool CanRepositionCar => carController != null && !carController.IsVehicleWrecked;
+    public bool HasValidPlacement => state == RadioState.Placing && hasValidPlacement &&
+        (selectedCall != CallType.RepositionCar || CanRepositionCar);
     public bool IsInVehicle => vehicleInteractor != null && vehicleInteractor.currentCarController != null;
     public float CooldownRemaining => GetRadioCooldownRemaining();
     public float CooldownDuration { get; private set; }
@@ -324,7 +326,7 @@ public sealed class PlayerRadio : MonoBehaviour
         }
         else if (charge < 2f / 3f)
         {
-            promptText.text = "REPOSITION CAR";
+            promptText.text = CanRepositionCar ? "REPOSITION CAR" : "REPOSITION UNAVAILABLE / HOLD FOR RESPAWN";
         }
         else if (charge < 0.9999f)
         {
@@ -338,23 +340,14 @@ public sealed class PlayerRadio : MonoBehaviour
 
     private void SelectCallIn()
     {
-        if (charge < 1f / 3f)
+        selectedCall = GetCallTypeForCharge();
+        if (selectedCall == CallType.None)
         {
-            BeginReturn();
+            if (charge >= 1f / 3f && charge < 2f / 3f && !CanRepositionCar)
+                DenyCallIn();
+            else
+                BeginReturn();
             return;
-        }
-
-        if (charge < 2f / 3f)
-        {
-            selectedCall = CallType.RepositionCar;
-        }
-        else if (charge < 0.9999f)
-        {
-            selectedCall = CallType.RespawnCar;
-        }
-        else
-        {
-            selectedCall = CallType.Airstrike;
         }
 
         AudioManager.Play2D(selectCallInSound);
@@ -439,6 +432,13 @@ public sealed class PlayerRadio : MonoBehaviour
 
     private void UpdatePlacement()
     {
+        // The car can be destroyed after reposition was selected.
+        if (selectedCall == CallType.RepositionCar && !CanRepositionCar)
+        {
+            DenyCallIn();
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.C) ||
             (selectedCall != CallType.Airstrike &&
              Input.GetMouseButtonDown(1)))
@@ -571,6 +571,13 @@ public sealed class PlayerRadio : MonoBehaviour
 
     private void ConfirmCallIn()
     {
+        // Recheck at execution time before teleporting or spending any cooldown.
+        if (selectedCall == CallType.RepositionCar && !CanRepositionCar)
+        {
+            DenyCallIn();
+            return;
+        }
+
         if (!hasValidPlacement)
             return;
 
@@ -890,7 +897,7 @@ public sealed class PlayerRadio : MonoBehaviour
             return CallType.None;
 
         if (charge < 2f / 3f)
-            return CallType.RepositionCar;
+            return CanRepositionCar ? CallType.RepositionCar : CallType.None;
 
         if (charge < 0.9999f)
             return CallType.RespawnCar;

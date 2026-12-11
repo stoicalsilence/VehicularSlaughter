@@ -202,6 +202,10 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
     private float nextVehicleHitTime;
 
+    // Valid only during the lethal-hit callback. Never retained by a recycled enemy.
+    internal Vector3 VehicleDeathVelocity { get; private set; }
+    internal float VehicleDeathStrength { get; private set; }
+
     [Header("Baked Animation")]
     [SerializeField] private HordeBakedAnimator bakedAnimator;
 
@@ -836,7 +840,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     public bool ReceiveVehicleImpact(
         float damage,
         Vector3 impactPosition,
-        float knockbackForce)
+        float knockbackForce,
+        Vector3 vehicleVelocity = default(Vector3),
+        float impactStrength = 0f)
     {
         if (isDead || IsEMP || Time.time < nextVehicleHitTime)
             return false;
@@ -848,7 +854,17 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             return true;
 
         float finalDamage = Mathf.Max(0f, damage) * Mathf.Max(0f, vehicleDamageMultiplier);
-        ApplyDamage(finalDamage, 0);
+        VehicleDeathVelocity = Vector3.ProjectOnPlane(vehicleVelocity, Vector3.up);
+        VehicleDeathStrength = Mathf.Clamp01(impactStrength);
+        try
+        {
+            ApplyDamage(finalDamage, 0);
+        }
+        finally
+        {
+            VehicleDeathVelocity = Vector3.zero;
+            VehicleDeathStrength = 0f;
+        }
 
         // ApplyDamage may have killed and despawned the enemy.
         if (!isDead && knockbackForce > 0f)

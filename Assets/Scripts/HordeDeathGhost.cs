@@ -30,6 +30,12 @@ public sealed class HordeDeathGhost : MonoBehaviour
     private float fallSpeed;
     private int slotCount;
     private bool playing;
+    private Vector3 fragmentVelocity;
+    private Vector3 fragmentSpin;
+    private Vector3 fragmentPivot;
+    private float fragmentFloor;
+    private float dissolveDelay;
+    private bool fragment;
 
     private void Awake()
     {
@@ -122,9 +128,44 @@ public sealed class HordeDeathGhost : MonoBehaviour
         lifetime = Mathf.Max(0.05f, duration);
         fallSpeed = Mathf.Max(0f, worldFallSpeed);
         slotCount = count;
+        fragment = false;
+        dissolveDelay = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            blocks[i].SetVector("_SliceRange", new Vector4(-100000f, 100000f, 0f, 0f));
+            meshRenderer.SetPropertyBlock(blocks[i], i);
+        }
         playing = true;
         gameObject.SetActive(true);
         return true;
+    }
+
+    internal void LaunchFragment(Renderer source, int index, Vector3 velocity, float strength)
+    {
+        fragment = true;
+        fallSpeed = 0f;
+        dissolveDelay = 0.18f;
+        Bounds bounds = source.bounds;
+        float bottom = Mathf.Lerp(bounds.min.y, bounds.max.y, index / 3f);
+        float top = Mathf.Lerp(bounds.min.y, bounds.max.y, (index + 1f) / 3f);
+        Matrix4x4 matrix = source.localToWorldMatrix;
+        Vector4 plane = matrix.GetRow(1);
+        for (int i = 0; i < slotCount; i++)
+        {
+            blocks[i].SetVector("_SlicePlane", plane);
+            blocks[i].SetVector("_SliceRange", new Vector4(bottom, top, 0f, 0f));
+            meshRenderer.SetPropertyBlock(blocks[i], i);
+        }
+        fragmentPivot = new Vector3(bounds.center.x, (bottom + top) * 0.5f, bounds.center.z);
+        fragmentFloor = bounds.min.y + 0.12f;
+        Vector3 forward = velocity.sqrMagnitude > 0.01f ? velocity.normalized : Vector3.forward;
+        Vector3 side = Vector3.Cross(Vector3.up, forward);
+        // Fan the pieces clear of the bonnet, where the chase camera can read them.
+        fragmentVelocity = forward * Mathf.Lerp(5f, 12f, strength) +
+            side * ((index - 1) * Mathf.Lerp(3.5f, 6f, strength)) +
+            Vector3.up * (4f + strength * 3f + index * 0.7f);
+        fragmentSpin = (side * (index % 2 == 0 ? 1f : -1f) + forward * 0.35f).normalized *
+            UnityEngine.Random.Range(240f, 480f);
     }
 
     private static string FindTextureProperty(Material mat)
@@ -158,7 +199,23 @@ public sealed class HordeDeathGhost : MonoBehaviour
         // already despawned, so grounded XP and combat behavior remain intact.
         if (fallSpeed > 0f)
             transform.position += Vector3.down * (fallSpeed * dt);
-        float progress = Mathf.Clamp01(elapsed / lifetime);
+        if (fragment)
+        {
+            fragmentVelocity += Vector3.down * (18f * dt);
+            Vector3 movement = fragmentVelocity * dt;
+            if (fragmentPivot.y + movement.y < fragmentFloor)
+            {
+                movement.y = fragmentFloor - fragmentPivot.y;
+                fragmentVelocity.y = Mathf.Abs(fragmentVelocity.y) * 0.22f;
+                fragmentVelocity.x *= 0.7f;
+                fragmentVelocity.z *= 0.7f;
+                fragmentSpin *= 0.7f;
+            }
+            transform.position += movement;
+            fragmentPivot += movement;
+            transform.RotateAround(fragmentPivot, fragmentSpin.normalized, fragmentSpin.magnitude * dt);
+        }
+        float progress = Mathf.Clamp01((elapsed - dissolveDelay) / Mathf.Max(0.05f, lifetime - dissolveDelay));
         // Rapid initial flash of edge, then a smooth, complete disintegration.
         progress = progress * progress * (3f - 2f * progress);
         for (int i = 0; i < slotCount; i++)

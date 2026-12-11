@@ -73,6 +73,8 @@ public sealed class RadioMeter : MonoBehaviour
 
     private enum Status { Missing, Ready, Active, Cooldown, Vehicle }
     private bool initialized, lastSelector, lastPlacement, lastValidPlacement;
+    private bool lastCanReposition;
+    private bool lastBlockedRepositionTier;
     private PlayerRadio lastSource;
     private Status lastStatus;
     private PlayerRadio.RadioState lastState;
@@ -132,7 +134,11 @@ public sealed class RadioMeter : MonoBehaviour
         Status status = !available ? Status.Missing : remaining > 0f ? Status.Cooldown :
             equipped ? Status.Active : radio.IsInVehicle ? Status.Vehicle : Status.Ready;
         bool first = !initialized || lastSource != radio;
+        bool canReposition = available && radio.CanRepositionCar;
+        bool blockedRepositionTier = selector && !canReposition &&
+            radio.Charge01 >= 1f / 3f && radio.Charge01 < 2f / 3f;
         if (first) RestorePulse();
+        if (!canReposition && lastCanReposition) RestorePulse();
         SetVisible(selectorRoot, selector);
         SetVisible(placementRoot, placing);
 
@@ -181,7 +187,8 @@ public sealed class RadioMeter : MonoBehaviour
             if (preview == PlayerRadio.CallType.Airstrike) shown = 1f;
             int step = Mathf.FloorToInt(charge * steps);
             int percent = preview == PlayerRadio.CallType.Airstrike ? 100 : Mathf.FloorToInt(charge * 100f);
-            bool tierChanged = first || !lastSelector || preview != lastPreview || state != lastState;
+            bool tierChanged = first || !lastSelector || preview != lastPreview || state != lastState ||
+                canReposition != lastCanReposition || blockedRepositionTier != lastBlockedRepositionTier;
             if (chargeBar != null)
             {
                 if (tierChanged)
@@ -196,10 +203,13 @@ public sealed class RadioMeter : MonoBehaviour
                 SetText(chargePercentText, percent + "%");
             if (tierChanged)
             {
-                DrawCard(reposition, PlayerRadio.CallType.RepositionCar, preview, "REPOSITION", "");
+                DrawCard(reposition, PlayerRadio.CallType.RepositionCar, preview, "REPOSITION", "",
+                    canReposition, radio.carController != null ? "WRECKED" : "UNAVAILABLE");
                 DrawCard(respawn, PlayerRadio.CallType.RespawnCar, preview, "RESPAWN", "");
                 DrawCard(airstrike, PlayerRadio.CallType.Airstrike, preview, "AIRSTRIKE", "");
                 SetText(selectorHint, state == PlayerRadio.RadioState.Opening ? "CONNECTING…" :
+                    blockedRepositionTier ?
+                    "HOLD TAB FOR RESPAWN    C TO CANCEL" :
                     preview == PlayerRadio.CallType.None ? "HOLD TAB TO CHARGE    RELEASE TO CANCEL" :
                     "RELEASE TAB TO SELECT    C TO CANCEL");
                 if (!first && lastSelector && preview != lastPreview && preview != PlayerRadio.CallType.None)
@@ -232,6 +242,8 @@ public sealed class RadioMeter : MonoBehaviour
         lastSeconds = seconds; lastCooldownStep = ringStep; lastCooldownSteps = ringSteps;
         lastSelector = selector; lastPlacement = placing; lastPreview = preview;
         lastSelected = selected; lastValidPlacement = validPlacement;
+        lastCanReposition = canReposition;
+        lastBlockedRepositionTier = blockedRepositionTier;
     }
 
     private void PlayThresholdSound(PlayerRadio.CallType type)
@@ -268,23 +280,25 @@ public sealed class RadioMeter : MonoBehaviour
             default: return "TACTICAL SUPPORT";
         }
     }
-    private void DrawCard(AbilityCard card, PlayerRadio.CallType type, PlayerRadio.CallType preview, string label, string threshold)
+    private void DrawCard(AbilityCard card, PlayerRadio.CallType type, PlayerRadio.CallType preview,
+        string label, string threshold, bool usable = true, string disabledReason = "UNAVAILABLE")
     {
         if (card == null) return;
-        bool selected = type == preview;
-        bool passed = (int)preview > (int)type;
+        bool selected = usable && type == preview;
+        bool passed = usable && (int)preview > (int)type;
         Color c = selected ? CallColor(type) : passed ? normalTextColor : mutedColor;
+        if (!usable) c.a *= 0.45f;
         if (card.panel != null)
         {
             card.panel.fillColor = selected ? selectedCardFill : idleCardFill;
-            card.panel.borderColor = selected ? c : idleBorder;
-            card.panel.accentColor = selected ? c : idleBorder;
+            card.panel.borderColor = !usable ? c : selected ? c : idleBorder;
+            card.panel.accentColor = !usable ? c : selected ? c : idleBorder;
             card.panel.Refresh();
         }
         SetText(card.title, label);
         Tint(card.title, c); Tint(card.icon, c);
-        SetText(card.stateText, selected ? "SELECTED" : passed ? "" : threshold);
-        Tint(card.stateText, c);
+        SetText(card.stateText, !usable ? disabledReason : selected ? "SELECTED" : passed ? "" : threshold);
+        Tint(card.stateText, usable ? c : mutedColor);
     }
     private static void SetText(TMP_Text t, string value) { if (t != null) t.text = value; }
     private static void Tint(Graphic g, Color c) { if (g != null && g.color != c) g.color = c; }

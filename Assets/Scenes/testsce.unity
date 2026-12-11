@@ -73419,7 +73419,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1378
+  m_Name: pb_Mesh-177858
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -74365,7 +74365,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1368
+  m_Name: pb_Mesh-177848
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -74865,6 +74865,7 @@ MonoBehaviour:
   lockCursor: 1
   escapeTogglesCursor: 1
   rotateOnlyWhileRightMouseHeld: 1
+  runOverKickScale: 1
 --- !u!81 &1072711478
 AudioListener:
   m_ObjectHideFlags: 0
@@ -109583,7 +109584,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1388
+  m_Name: pb_Mesh-177868
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
