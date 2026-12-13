@@ -13,7 +13,7 @@ using UnityEngine;
 /// Requires DOTween and the project's ITurretDamageable / AudioManager systems.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class PlayerGun : MonoBehaviour
+public sealed partial class PlayerGun : MonoBehaviour
 {
     [System.Serializable]
     public sealed class WeaponViewmodel
@@ -199,6 +199,9 @@ public sealed class PlayerGun : MonoBehaviour
 
     [SerializeField] private string reloadSpeedParameter = "ReloadSpeed";
 
+    [Header("Bolt Action (optional)")]
+    [SerializeField] private BoltActionAnimationSettings boltAction = new BoltActionAnimationSettings();
+
 
     [Header("Muzzle Flash")]
     [Min(0.01f)]
@@ -254,7 +257,8 @@ public sealed class PlayerGun : MonoBehaviour
     public bool IsReloading => isReloading;
 
     public bool AmmoInitialized { get; private set; }
-    public float ReloadProgress => isReloading && reloadSequence != null && reloadSequence.IsActive()
+    public float ReloadProgress => UsesBoltAction ? BoltReloadProgress :
+        isReloading && reloadSequence != null && reloadSequence.IsActive()
         ? Mathf.Clamp01(reloadSequence.ElapsedPercentage(false)) : 0f;
 
 
@@ -378,6 +382,7 @@ public sealed class PlayerGun : MonoBehaviour
         animationBlendTime = profile.animationBlendTime;
         reloadAnimationReferenceDuration = profile.reloadAnimationReferenceDuration;
         reloadSpeedParameter = profile.reloadSpeedParameter;
+        boltAction = profile.boltAction != null ? profile.boltAction.Copy() : new BoltActionAnimationSettings();
         fireSound = profile.fireSound;
         fireSoundVolume = profile.fireSoundVolume;
         reloadSound = profile.reloadSound;
@@ -430,6 +435,11 @@ public sealed class PlayerGun : MonoBehaviour
             if (hitmarker != null) hitmarker.Clear();
             if (isReloading)
                 CancelReload();
+            else if (UsesBoltAction && boltStage != BoltStage.Idle)
+            {
+                CancelBoltAction();
+                PlayIdleAnimation();
+            }
 
             return;
         }
@@ -441,6 +451,9 @@ public sealed class PlayerGun : MonoBehaviour
 
         if (GameInput.Down(GameAction.Reload))
             BeginReload();
+
+        if (UsesBoltAction && UpdateBoltAction())
+            return;
 
         if (isReloading)
             return;
@@ -550,6 +563,8 @@ public sealed class PlayerGun : MonoBehaviour
         reloadSequence = null;
         isReloading = false;
 
+        CancelBoltAction();
+
         RestoreAnimatorSpeed();
         PlayIdleAnimation();
 
@@ -603,7 +618,7 @@ public sealed class PlayerGun : MonoBehaviour
         if (!hasFireState)
             Debug.LogWarning("PlayerGun: Fire clip/state is missing. Shooting will work without a fire animation.", this);
 
-        if (!hasReloadState)
+        if (!hasReloadState && !UsesBoltAction)
             Debug.LogWarning("PlayerGun: Reload clip/state is missing. Reloading will work without a reload animation.", this);
 
         foreach (AnimatorControllerParameter parameter in weaponAnimator.parameters)
@@ -780,14 +795,17 @@ public sealed class PlayerGun : MonoBehaviour
         nextShotTime = Time.time + 1f / Mathf.Max(0.01f, fireRate);
 
         PlayMuzzleFlash();
-        EjectCasing();
+        if (UsesBoltAction)
+            BeginBoltShot();
+        else
+            EjectCasing();
 
         if (fireSound != null)
         {
             AudioManager.Play2D(fireSound, fireSoundVolume);
         }
 
-        if (currentAmmo <= 0 && reloadAutomaticallyWhenEmpty)
+        if (!UsesBoltAction && currentAmmo <= 0 && reloadAutomaticallyWhenEmpty)
             BeginReload();
     }
 
@@ -1327,6 +1345,12 @@ public sealed class PlayerGun : MonoBehaviour
         if (isReloading || currentAmmo >= magazineSize || !CanUseWeapon)
             return;
 
+        if (UsesBoltAction)
+        {
+            RequestBoltReload();
+            return;
+        }
+
         isReloading = true;
         reloadSequence?.Kill();
 
@@ -1351,6 +1375,7 @@ public sealed class PlayerGun : MonoBehaviour
 
     private void CancelReload()
     {
+        CancelBoltAction();
         reloadSequence?.Kill();
         reloadSequence = null;
         isReloading = false;
@@ -1381,7 +1406,7 @@ public sealed class PlayerGun : MonoBehaviour
 
     public void AnimationEvent_PlayBoltActionSound()
     {
-        PlayReloadEventSound(boltActionSound);
+        PlayReloadEventSound(boltActionSound, UsesBoltAction && boltStage != BoltStage.Idle);
     }
 
     public void AnimationEvent_PlayShellInsertSound()
@@ -1389,10 +1414,10 @@ public sealed class PlayerGun : MonoBehaviour
         PlayReloadEventSound(shellInsertSound);
     }
 
-    private void PlayReloadEventSound(AudioClip clip)
+    private void PlayReloadEventSound(AudioClip clip, bool duringBoltAction = false)
     {
         // Ignore late animation events after reload cancellation or vehicle entry.
-        if (clip == null || !isReloading || !CanUseWeapon)
+        if (clip == null || (!isReloading && !duringBoltAction) || !isActiveAndEnabled || !CanUseWeapon)
             return;
 
         Vector3 soundPosition = weaponAnimator != null

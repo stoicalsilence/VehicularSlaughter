@@ -53,4 +53,8 @@ public sealed class WeaponAnimationEvents : MonoBehaviour
     {
         playerGun?.AnimationEvent_PlayShellInsertSound();
     }
+
+    // Place at extraction on Cycle/Open, and at ammunition seating on each insert.
+    public void EjectCasing() { playerGun?.AnimationEvent_EjectBoltCasing(); }
+    public void InsertAmmo() { playerGun?.AnimationEvent_InsertBoltAmmo(); }
 }

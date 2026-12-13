@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad47aa9ff8cb58042a2ce4bf65259062, type: 3}
+  m_Name: Kar98k
+  m_EditorClassIdentifier:
+  damagePerPellet: 10
+  pelletsPerShot: 1
+  knockbackForce: 5
+  fireRate: 1
+  accuracySpreadDegrees: 0.5
+  criticalChance: 0
+  criticalDamageMultiplier: 2
+  magazineSize: 5
+  reloadDuration: 4.5
+  maxShotDistance: 999
+  pierces: 0
+  automaticFire: 0
+  reloadAutomaticallyWhenEmpty: 1
+  animatorController: {fileID: 9100000, guid: a0e194e14fc5bef45a5518366cf3d603, type: 2}
+  idleAnim: {fileID: 7400000, guid: e548bb7eef79c24439a34d27af9aa93b, type: 2}
+  shootAnim: {fileID: 0}
+  reloadAnim: {fileID: 0}
+  animatorLayer: 0
+  animationBlendTime: 0.04
+  reloadAnimationReferenceDuration: 2
+  reloadSpeedParameter: ReloadSpeed
+  boltAction:
+    enabled: 1
+    cycle: {fileID: 0}
+    open: {fileID: 7400000, guid: 680bba9941a7f534e928498cb5927668, type: 2}
+    insertClip: {fileID: 0}
+    insertRound: {fileID: 0}
+    close: {fileID: 0}
+    roundsPerClip: 5
+    referenceCapacity: 5
+    shotRecoveryDuration: 0.15
+    cycleDuration: 1
+    openDuration: 1
+    insertClipDuration: 1.5
+    insertRoundDuration: 0.6
+    closeDuration: 0.8
+    insertCommitFraction: 0.8
+    ejectFraction: 0.4
+  fireSoundVolume: 1
+  reloadSoundVolume: 0.8
+  muzzleFlashDuration: 0.06
+  muzzleFlashRandomX: {x: 0, y: 360}
+  casingLifetime: 4
+  casingSideForce: {x: -1.2, y: -2.4}
+  casingUpForce: {x: 1.2, y: 1.8}
+  casingRandomTorque: 8
+  maxSwayAngle: 3
+  takeoffDip: 0.012
+  maxLandingDip: 0.035

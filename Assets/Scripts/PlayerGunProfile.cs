@@ -32,6 +32,9 @@ public sealed class PlayerGunProfile : ScriptableObject
     public float reloadAnimationReferenceDuration = 2f;
     public string reloadSpeedParameter = "ReloadSpeed";
 
+    [Header("Bolt Action (optional)")]
+    public BoltActionAnimationSettings boltAction = new BoltActionAnimationSettings();
+
     [Header("Audio")]
     public AudioClip fireSound;
     [Range(0f, 1f)] public float fireSoundVolume = 1f;
