@@ -586,7 +586,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101908
+  m_Name: pb_Mesh276616
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -778,7 +778,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 98.3, y: 8.2}
+  m_AnchoredPosition: {x: 90, y: 0}
   m_SizeDelta: {x: 65, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &15537102
@@ -835,7 +835,7 @@ MonoBehaviour:
   m_fontSizeMin: 10
   m_fontSizeMax: 22
   m_fontStyle: 1
-  m_HorizontalAlignment: 2
+  m_HorizontalAlignment: 4
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -1069,7 +1069,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101642
+  m_Name: pb_Mesh276350
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -1295,7 +1295,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100328
+  m_Name: pb_Mesh275036
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -1924,7 +1924,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100742
+  m_Name: pb_Mesh275450
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -3422,7 +3422,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104164
+  m_Name: pb_Mesh278872
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -3617,7 +3617,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103106
+  m_Name: pb_Mesh277814
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -8261,7 +8261,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103038
+  m_Name: pb_Mesh277746
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -8932,7 +8932,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102470
+  m_Name: pb_Mesh277178
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -9350,7 +9350,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101726
+  m_Name: pb_Mesh276434
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -9872,7 +9872,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105862
+  m_Name: pb_Mesh280570
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -15644,7 +15644,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100304
+  m_Name: pb_Mesh275012
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -18510,7 +18510,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102544
+  m_Name: pb_Mesh277252
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -20804,7 +20804,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh99984
+  m_Name: pb_Mesh274692
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -22161,7 +22161,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 51.6, y: -17.2}
+  m_AnchoredPosition: {x: 51.6, y: -18.7}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &302437652
@@ -22184,7 +22184,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Bruh
+  m_text: FULL
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
   m_sharedMaterial: {fileID: 7027509903271924915, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
@@ -22193,8 +22193,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293781360
+  m_fontColor: {r: 0.4392157, g: 0.90588236, b: 0.92941177, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -22211,8 +22211,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 19
-  m_fontSizeBase: 19
+  m_fontSize: 16
+  m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -23370,7 +23370,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105808
+  m_Name: pb_Mesh280516
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -24123,7 +24123,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103498
+  m_Name: pb_Mesh278206
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -28051,7 +28051,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104000
+  m_Name: pb_Mesh278708
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -29339,7 +29339,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100878
+  m_Name: pb_Mesh275586
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -30391,7 +30391,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104098
+  m_Name: pb_Mesh278806
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -30676,7 +30676,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105886
+  m_Name: pb_Mesh280594
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -32331,7 +32331,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104602
+  m_Name: pb_Mesh279310
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -32495,7 +32495,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101176
+  m_Name: pb_Mesh275884
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -33908,7 +33908,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101562
+  m_Name: pb_Mesh276270
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -39985,7 +39985,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104696
+  m_Name: pb_Mesh279404
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -40387,7 +40387,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101994
+  m_Name: pb_Mesh276702
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -42572,7 +42572,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104766
+  m_Name: pb_Mesh279474
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -45120,7 +45120,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102318
+  m_Name: pb_Mesh277026
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -46464,7 +46464,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101798
+  m_Name: pb_Mesh276506
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -46854,7 +46854,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100658
+  m_Name: pb_Mesh275366
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -47018,7 +47018,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100534
+  m_Name: pb_Mesh275242
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -49562,7 +49562,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101208
+  m_Name: pb_Mesh275916
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -49726,7 +49726,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101010
+  m_Name: pb_Mesh275718
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -52297,7 +52297,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103486
+  m_Name: pb_Mesh278194
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -52461,7 +52461,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101684
+  m_Name: pb_Mesh276392
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -52625,7 +52625,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104418
+  m_Name: pb_Mesh279126
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -53020,7 +53020,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104890
+  m_Name: pb_Mesh279598
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -62031,7 +62031,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102864
+  m_Name: pb_Mesh277572
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -68000,7 +68000,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103666
+  m_Name: pb_Mesh278374
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -71728,7 +71728,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh99960
+  m_Name: pb_Mesh274668
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -74766,6 +74766,88 @@ Mesh:
     offset: 0
     size: 0
     path: 
+--- !u!1 &996742867
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 996742868}
+  - component: {fileID: 996742870}
+  - component: {fileID: 996742869}
+  m_Layer: 0
+  m_Name: SingleBullet
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &996742868
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 996742867}
+  m_LocalRotation: {x: -0.7488341, y: 0.55056125, z: 0.21345145, w: -0.30094573}
+  m_LocalPosition: {x: 2.8578153, y: 0.9444063, z: 0.5400623}
+  m_LocalScale: {x: 0.10734236, y: 0.12278898, z: 0.10734239}
+  m_Children: []
+  m_Father: {fileID: 1732722547}
+  m_RootOrder: 7
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &996742869
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 996742867}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: ec80d25d3063437488952dd3ed5c3775, type: 2}
+  - {fileID: -2653651044934150266, guid: 7e82d9cf196f58f46bb4866b22181d21, type: 3}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &996742870
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 996742867}
+  m_Mesh: {fileID: 3565194019654959770, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
 --- !u!1 &998796907
 GameObject:
   m_ObjectHideFlags: 0
@@ -75341,7 +75423,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100048
+  m_Name: pb_Mesh274756
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -76405,7 +76487,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101512
+  m_Name: pb_Mesh276220
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -78459,7 +78541,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102760
+  m_Name: pb_Mesh277468
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -82556,7 +82638,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104056
+  m_Name: pb_Mesh278764
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -84973,7 +85055,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104852
+  m_Name: pb_Mesh279560
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -86795,7 +86877,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh99666
+  m_Name: pb_Mesh274378
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -87123,7 +87205,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105188
+  m_Name: pb_Mesh279896
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -88282,7 +88364,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102148
+  m_Name: pb_Mesh276856
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -88775,7 +88857,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105118
+  m_Name: pb_Mesh279826
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -91009,7 +91091,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100264
+  m_Name: pb_Mesh274972
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -91859,7 +91941,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104840
+  m_Name: pb_Mesh279548
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -94492,7 +94574,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104510
+  m_Name: pb_Mesh279218
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -98682,7 +98764,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100358
+  m_Name: pb_Mesh275066
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -101205,7 +101287,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103348
+  m_Name: pb_Mesh278056
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -101815,7 +101897,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104524
+  m_Name: pb_Mesh279232
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -101979,7 +102061,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102960
+  m_Name: pb_Mesh277668
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -103026,7 +103108,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101476
+  m_Name: pb_Mesh276184
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -106911,7 +106993,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1433393286}
   m_LocalRotation: {x: -0.092591785, y: 0.06934575, z: 0.013181476, w: 0.993199}
-  m_LocalPosition: {x: 0.11300223, y: -0.316, z: -0.246}
+  m_LocalPosition: {x: 0.11300223, y: -0.316, z: -0.115}
   m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
   m_Children:
   - {fileID: 956031445}
@@ -114815,7 +114897,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103414
+  m_Name: pb_Mesh278122
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -117526,7 +117608,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101926
+  m_Name: pb_Mesh276634
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -118201,7 +118283,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103176
+  m_Name: pb_Mesh277884
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -118905,7 +118987,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100576
+  m_Name: pb_Mesh275284
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -121124,7 +121206,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103884
+  m_Name: pb_Mesh278592
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -122361,7 +122443,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh99996
+  m_Name: pb_Mesh274704
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -123945,7 +124027,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103296
+  m_Name: pb_Mesh278004
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -124109,7 +124191,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102348
+  m_Name: pb_Mesh277056
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -125420,7 +125502,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100646
+  m_Name: pb_Mesh275354
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -125612,6 +125694,7 @@ Transform:
   - {fileID: 913118997}
   - {fileID: 95278538}
   - {fileID: 933331355}
+  - {fileID: 996742868}
   m_Father: {fileID: 29062962}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 11.361, y: -9.463, z: -34.602}
@@ -126709,7 +126792,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100846
+  m_Name: pb_Mesh275554
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -129612,7 +129695,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh99880
+  m_Name: pb_Mesh274592
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -133124,6 +133207,23 @@ MonoBehaviour:
   animationBlendTime: 0.04
   reloadAnimationReferenceDuration: 2
   reloadSpeedParameter: ReloadSpeed
+  boltAction:
+    enabled: 0
+    cycle: {fileID: 0}
+    open: {fileID: 0}
+    insertClip: {fileID: 0}
+    insertRound: {fileID: 0}
+    close: {fileID: 0}
+    roundsPerClip: 5
+    referenceCapacity: 5
+    shotRecoveryDuration: 0.15
+    cycleDuration: 1
+    openDuration: 1
+    insertClipDuration: 1.5
+    insertRoundDuration: 0.6
+    closeDuration: 0.8
+    insertCommitFraction: 0.8
+    ejectFraction: 0.4
   muzzleFlashDuration: 0.06
   muzzleFlashRandomX: {x: 0, y: 360}
   casingPrefab: {fileID: 6300463070397828044, guid: f3f5acc7a09ffca47a1485e5fd9b45f1, type: 3}
@@ -136419,7 +136519,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100618
+  m_Name: pb_Mesh275326
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -136583,7 +136683,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102726
+  m_Name: pb_Mesh277434
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -136881,7 +136981,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105308
+  m_Name: pb_Mesh280016
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -137370,7 +137470,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102528
+  m_Name: pb_Mesh277236
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -139315,9 +139415,9 @@ MonoBehaviour:
   m_fontSize: 22
   m_fontSizeBase: 22
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 10
+  m_fontSizeMax: 22
   m_fontStyle: 1
   m_HorizontalAlignment: 4
   m_VerticalAlignment: 512
@@ -141760,7 +141860,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103634
+  m_Name: pb_Mesh278342
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -143230,7 +143330,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103360
+  m_Name: pb_Mesh278068
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -143425,7 +143525,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105034
+  m_Name: pb_Mesh279742
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -143815,7 +143915,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh105148
+  m_Name: pb_Mesh279856
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -146230,7 +146330,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100204
+  m_Name: pb_Mesh274912
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -146739,7 +146839,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100704
+  m_Name: pb_Mesh275412
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -147631,7 +147731,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103592
+  m_Name: pb_Mesh278300
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -147959,7 +148059,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101264
+  m_Name: pb_Mesh275972
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -148154,7 +148254,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102916
+  m_Name: pb_Mesh277624
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -148666,7 +148766,6 @@ MonoBehaviour:
   unavailableColor: {r: 0.6039216, g: 0.65882355, b: 0.69411767, a: 1}
   unavailableAccent: {r: 0.40784314, g: 0.4745098, b: 0.52156866, a: 1}
   tintPanelAccent: 1
-  showFullStatus: 1
   arcSteps: 120
   rechargePulseStrength: 0.12
   rechargePulseDuration: 0.22
@@ -150720,7 +150819,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102824
+  m_Name: pb_Mesh277532
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -151516,7 +151615,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh102078
+  m_Name: pb_Mesh276786
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -152064,7 +152163,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh103930
+  m_Name: pb_Mesh278638
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -152596,7 +152695,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh101760
+  m_Name: pb_Mesh276468
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -155663,7 +155762,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh100342
+  m_Name: pb_Mesh275050
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -157808,7 +157907,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh99900
+  m_Name: pb_Mesh274612
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -158173,7 +158272,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104204
+  m_Name: pb_Mesh278912
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -158938,7 +159037,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh104438
+  m_Name: pb_Mesh279146
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -159608,11 +159707,6 @@ Transform:
   m_Children:
   - {fileID: 4167280743366273833}
   - {fileID: 8559827376570895949}
-  - {fileID: 954654940275538275}
-  - {fileID: 6663881812553629929}
-  - {fileID: 3962214783771279143}
-  - {fileID: 4697090108422644548}
-  - {fileID: 2052427777380496963}
   - {fileID: 7872824929044946506}
   - {fileID: 2238042363364281325}
   m_Father: {fileID: 1521119384}
@@ -159637,8 +159731,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6154023077618165236, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
-  - {fileID: 658401698297794605, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
+  - {fileID: 2100000, guid: ec80d25d3063437488952dd3ed5c3775, type: 2}
+  - {fileID: -2653651044934150266, guid: 7e82d9cf196f58f46bb4866b22181d21, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -159853,12 +159947,12 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6687928788157230307}
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -1.0355637, y: 1.1906453, z: 1.0156757}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalRotation: {x: -0, y: -0.000000013170881, z: -0.0000000711228, w: 1}
+  m_LocalPosition: {x: 0.00024801612, y: 0, z: 0.002814088}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 2
+  m_Father: {fileID: 7872824929044946506}
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &987523197819573919
 MeshRenderer:
@@ -159920,7 +160014,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 658401698297794605, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
+  - {fileID: 2100000, guid: 321dac0255786c448b8e404fe842ab4d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -160357,12 +160451,12 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2477929902198889418}
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -1.0355637, y: 0.8048254, z: 1.0156757}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalRotation: {x: -0, y: -0.000000013170881, z: -0.0000000711228, w: 1}
+  m_LocalPosition: {x: 0.00024797439, y: 0, z: -0.0010440272}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 6
+  m_Father: {fileID: 7872824929044946506}
+  m_RootOrder: 4
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2093483502151342168
 GameObject:
@@ -160482,7 +160576,7 @@ Transform:
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_Children: []
   m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 8
+  m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &2294383003416580350
 MeshRenderer:
@@ -161004,8 +161098,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6154023077618165236, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
-  - {fileID: 658401698297794605, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
+  - {fileID: 2100000, guid: ec80d25d3063437488952dd3ed5c3775, type: 2}
+  - {fileID: -2653651044934150266, guid: 7e82d9cf196f58f46bb4866b22181d21, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -161131,8 +161225,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6154023077618165236, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
-  - {fileID: 658401698297794605, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
+  - {fileID: 2100000, guid: ec80d25d3063437488952dd3ed5c3775, type: 2}
+  - {fileID: -2653651044934150266, guid: 7e82d9cf196f58f46bb4866b22181d21, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -161342,12 +161436,12 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8659234701110261440}
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -1.0355637, y: 0.9976132, z: 1.0156757}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalRotation: {x: -0, y: -0.000000013170881, z: -0.0000000711228, w: 1}
+  m_LocalPosition: {x: 0.0002482724, y: 0, z: 0.0008838909}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 4
+  m_Father: {fileID: 7872824929044946506}
+  m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &3963014265579076496
 MeshRenderer:
@@ -162606,12 +162700,12 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3353221442007934763}
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -1.0355637, y: 0.9021857, z: 1.0156757}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalRotation: {x: -0, y: -0.000000013170881, z: -0.0000000711228, w: 1}
+  m_LocalPosition: {x: 0.00024797916, y: 0, z: -0.00007055342}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 5
+  m_Father: {fileID: 7872824929044946506}
+  m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4718469482798624505
 GameObject:
@@ -163481,12 +163575,12 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 718052921261913503}
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -1.0355637, y: 1.0949734, z: 1.0156757}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalRotation: {x: -0, y: -0.000000013170881, z: -0.0000000711228, w: 1}
+  m_LocalPosition: {x: 0.00024821042, y: 0, z: 0.0018575577}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 3
+  m_Father: {fileID: 7872824929044946506}
+  m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6678170955611335896
 MeshFilter:
@@ -163574,8 +163668,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6154023077618165236, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
-  - {fileID: 658401698297794605, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
+  - {fileID: 2100000, guid: ec80d25d3063437488952dd3ed5c3775, type: 2}
+  - {fileID: -2653651044934150266, guid: 7e82d9cf196f58f46bb4866b22181d21, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -174945,11 +175039,16 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3856175216548611887}
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -1.0603765, y: 0.9092302, z: 1.0156757}
+  m_LocalPosition: {x: 2.833, y: 0.663, z: 0.54}
   m_LocalScale: {x: 100, y: 100, z: 100}
-  m_Children: []
+  m_Children:
+  - {fileID: 954654940275538275}
+  - {fileID: 6663881812553629929}
+  - {fileID: 3962214783771279143}
+  - {fileID: 4697090108422644548}
+  - {fileID: 2052427777380496963}
   m_Father: {fileID: 543450653592045304}
-  m_RootOrder: 7
+  m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8058122677441083626
 MeshFilter:
@@ -175375,8 +175474,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6154023077618165236, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
-  - {fileID: 658401698297794605, guid: 0a0fec9adc94c01448eb6d6f1770a0d8, type: 3}
+  - {fileID: 2100000, guid: ec80d25d3063437488952dd3ed5c3775, type: 2}
+  - {fileID: -2653651044934150266, guid: 7e82d9cf196f58f46bb4866b22181d21, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

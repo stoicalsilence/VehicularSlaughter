@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using static SalvageMenuLayout;
 
@@ -210,6 +209,8 @@ public sealed class MainMenuStart : MonoBehaviour
 
     private void ApplyMusicVolume()
     {
+        // The loading screen owns the music once the transition starts.
+        if (phase == Phase.Leaving) return;
         float fade = phase == Phase.Reveal ? Mathf.Lerp(.35f, 1f, Mathf.Clamp01(elapsed / .16f)) : 1f;
         music.volume = musicLevel * RunOptions.MusicVolume * fade;
     }
@@ -272,8 +273,11 @@ public sealed class MainMenuStart : MonoBehaviour
     {
         if (phase != Phase.Title) return;
         phase = Phase.Leaving;
+        elapsed = 0f;
+        face.interactable = face.blocksRaycasts = false;
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         RunOptions.Save();
-        SceneManager.LoadScene("testsce");
+        RunLoadingScreen.Begin(font, bodyFont, music);
     }
 
     private static void OpenOtherGames() => Application.OpenURL(OtherGamesUrl);

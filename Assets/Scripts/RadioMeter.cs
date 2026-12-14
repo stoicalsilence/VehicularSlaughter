@@ -151,8 +151,7 @@ public sealed class RadioMeter : MonoBehaviour
         int seconds = Mathf.CeilToInt(remaining);
         if (first || status != lastStatus)
         {
-            SetText(statusText, status == Status.Ready ? "READY" : status == Status.Cooldown ? "RECHARGING" :
-                status == Status.Active ? "ACTIVE" : status == Status.Vehicle ? "IN VEHICLE" : "OFFLINE");
+            SetText(statusText, status == Status.Cooldown ? "RECHARGING" : string.Empty);
             Tint(statusText, statusColor);
             Tint(radioIcon, statusColor);
             Tint(keyOrTimeText, statusColor);

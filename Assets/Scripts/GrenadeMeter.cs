@@ -32,7 +32,6 @@ public sealed class GrenadeMeter : MonoBehaviour
     [SerializeField] private Color unavailableColor = new Color32(154, 168, 177, 255);
     [SerializeField] private Color unavailableAccent = new Color32(104, 121, 133, 255);
     [SerializeField] private bool tintPanelAccent = true;
-    [SerializeField] private bool showFullStatus = true;
     [Tooltip("Only the radial display is quantized. 120 steps is sufficient for a small ring.")]
     [SerializeField, Range(24, 360)] private int arcSteps = 120;
 
@@ -45,7 +44,7 @@ public sealed class GrenadeMeter : MonoBehaviour
     private Context lastContext;
     private int lastCount, lastMax, lastSeconds, lastStep, lastSteps;
     private KeyCode lastKey;
-    private bool hasSnapshot, lastShowFull;
+    private bool hasSnapshot;
     private RectTransform activePulseTarget;
     private Vector3 baseScale;
     private float pulseRemaining;
@@ -102,7 +101,7 @@ public sealed class GrenadeMeter : MonoBehaviour
         bool first = !hasSnapshot || lastSource != source;
         bool stockChanged = first || count != lastCount || max != lastMax;
         bool stateChanged = first || context != lastContext || stockChanged;
-        bool statusChanged = stateChanged || seconds != lastSeconds || lastShowFull != showFullStatus;
+        bool statusChanged = stateChanged || seconds != lastSeconds;
 
         if (first)
         {
@@ -141,7 +140,7 @@ public sealed class GrenadeMeter : MonoBehaviour
         {
             if (countText != null) countText.color = !onFoot ? unavailableColor : count == 0 ? emptyColor : normalTextColor;
             if (capacityText != null) capacityText.color = !onFoot ? unavailableColor : capacityColor;
-            if (keyText != null) keyText.color = onFoot ? normalTextColor : unavailableColor;
+            if (keyText != null) keyText.color = onFoot ? readyColor : unavailableColor;
             if (keyFrame != null) keyFrame.color = onFoot ? capacityColor : unavailableAccent;
             if (grenadeIcon != null) grenadeIcon.color = onFoot ? normalTextColor : unavailableColor;
             if (tintPanelAccent && panel != null && panel.accentColor != accent)
@@ -152,7 +151,7 @@ public sealed class GrenadeMeter : MonoBehaviour
         }
         if (statusChanged && statusText != null)
         {
-            statusText.text = GetStatus(context, charging, seconds);
+            statusText.text = charging ? $"+1 IN {seconds}s" : string.Empty;
             statusText.color = charging ? rechargeColor : onFoot ? readyColor : unavailableColor;
         }
         if (stateChanged || step != lastStep || steps != lastSteps)
@@ -169,21 +168,7 @@ public sealed class GrenadeMeter : MonoBehaviour
         lastStep = step;
         lastSteps = steps;
         lastKey = key;
-        lastShowFull = showFullStatus;
         UpdatePulse();
-    }
-
-    private string GetStatus(Context context, bool charging, int seconds)
-    {
-        if (context == Context.Missing) return "UNAVAILABLE";
-        if (context == Context.Disabled) return "DISABLED";
-        string prefix = context == Context.Unavailable ? "UNAVAILABLE" : string.Empty;
-        if (charging)
-        {
-            string next = seconds > 0 ? $"+1 IN {seconds}s" : "RECHARGING";
-            return prefix.Length == 0 ? next : prefix + "  " + next;
-        }
-        return prefix.Length != 0 ? prefix : showFullStatus ? "FULL" : string.Empty;
     }
 
     private void UpdatePulse()
