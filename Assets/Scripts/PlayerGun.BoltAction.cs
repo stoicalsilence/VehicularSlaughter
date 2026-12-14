@@ -56,14 +56,12 @@ public sealed partial class PlayerGun
         switch (boltStage)
         {
             case BoltStage.ShotRecovery:
-                if (boltReloadRequested || (currentAmmo <= 0 && reloadAutomaticallyWhenEmpty))
-                    StartBoltReload();
-                else
-                    StartBoltStage(BoltStage.Cycle);
+                // Finish at the shot deadline even if recoil ended between frames.
+                StartBoltStage(BoltStage.Cycle, Mathf.Max(.01f, nextShotTime - Time.time));
                 break;
             case BoltStage.Cycle:
                 boltNeedsCycle = false;
-                if (boltReloadRequested) StartBoltReload();
+                if (boltReloadRequested || (currentAmmo <= 0 && reloadAutomaticallyWhenEmpty)) StartBoltReload();
                 else FinishBoltAction();
                 break;
             case BoltStage.Open:
@@ -80,7 +78,7 @@ public sealed partial class PlayerGun
                 FinishBoltAction();
                 break;
         }
-        return true;
+        return boltStage != BoltStage.Idle;
     }
 
     private bool IsBoltInsertStage => boltStage == BoltStage.InsertClip || boltStage == BoltStage.InsertRound;
@@ -126,7 +124,7 @@ public sealed partial class PlayerGun
         StartBoltStage(boltInsertCount > 1 ? BoltStage.InsertClip : BoltStage.InsertRound);
     }
 
-    private void StartBoltStage(BoltStage stage)
+    private void StartBoltStage(BoltStage stage, float remainingCycleTime = 0f)
     {
         boltStage = stage;
         boltStageStart = Time.time;
@@ -141,7 +139,9 @@ public sealed partial class PlayerGun
             default: clip = boltAction.close; fallback = boltAction.closeDuration; break;
         }
         boltStageDuration = BoltClipDuration(clip, fallback);
-        if (stage == BoltStage.Cycle)
+        if (remainingCycleTime > 0f)
+            boltStageDuration = remainingCycleTime;
+        else if (stage == BoltStage.Cycle)
         {
             float recovery = BoltClipDuration(shootAnim, boltAction.shotRecoveryDuration);
             boltStageDuration = (1f / Mathf.Max(.01f, fireRate)) * boltStageDuration / (recovery + boltStageDuration);
@@ -161,7 +161,7 @@ public sealed partial class PlayerGun
         // are needed; gameplay owns branching and each state's effective duration.
         weaponAnimator.speed = originalAnimatorSpeed * clip.length / Mathf.Max(.01f, duration);
         usingAnimatorSpeedFallback = true;
-        weaponAnimator.Play(state, animatorLayer, 0f);
+        weaponAnimator.CrossFadeInFixedTime(state, Mathf.Clamp(animationBlendTime, 0f, clip.length * .25f), animatorLayer, 0f);
     }
 
     private void FinishBoltAction()

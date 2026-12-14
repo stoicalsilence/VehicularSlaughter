@@ -11,23 +11,24 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ad47aa9ff8cb58042a2ce4bf65259062, type: 3}
   m_Name: Kar98k
-  m_EditorClassIdentifier:
-  damagePerPellet: 10
+  m_EditorClassIdentifier: 
+  damagePerPellet: 25
   pelletsPerShot: 1
-  knockbackForce: 5
+  knockbackForce: 15
   fireRate: 1
-  accuracySpreadDegrees: 0.5
-  criticalChance: 0
+  flatFireRateItemMultiplier: 0.125
+  accuracySpreadDegrees: 0.05
+  criticalChance: 15
   criticalDamageMultiplier: 2
   magazineSize: 5
   reloadDuration: 4.5
   maxShotDistance: 999
-  pierces: 0
+  pierces: 1
   automaticFire: 0
   reloadAutomaticallyWhenEmpty: 1
   animatorController: {fileID: 9100000, guid: a0e194e14fc5bef45a5518366cf3d603, type: 2}
   idleAnim: {fileID: 7400000, guid: e548bb7eef79c24439a34d27af9aa93b, type: 2}
-  shootAnim: {fileID: 0}
+  shootAnim: {fileID: 7400000, guid: 646865ba8d66f45448af44d2eaeaa783, type: 2}
   reloadAnim: {fileID: 0}
   animatorLayer: 0
   animationBlendTime: 0.04
@@ -35,25 +36,32 @@ MonoBehaviour:
   reloadSpeedParameter: ReloadSpeed
   boltAction:
     enabled: 1
-    cycle: {fileID: 0}
+    cycle: {fileID: 7400000, guid: 7545ab60156c3e24a9e7de4e737368a1, type: 2}
     open: {fileID: 7400000, guid: 680bba9941a7f534e928498cb5927668, type: 2}
-    insertClip: {fileID: 0}
-    insertRound: {fileID: 0}
-    close: {fileID: 0}
+    insertClip: {fileID: 7400000, guid: c025bca9c9f3d59488849529b7d4b06f, type: 2}
+    insertRound: {fileID: 7400000, guid: 3133c0416a15eb340ac6d4dc57ca2186, type: 2}
+    close: {fileID: 7400000, guid: 66b397c1c7382d7468b73e34a113d58a, type: 2}
     roundsPerClip: 5
     referenceCapacity: 5
-    shotRecoveryDuration: 0.15
-    cycleDuration: 1
+    shotRecoveryDuration: 0.3
+    cycleDuration: 1.3
     openDuration: 1
     insertClipDuration: 1.5
-    insertRoundDuration: 0.6
+    insertRoundDuration: 0.3
     closeDuration: 0.8
-    insertCommitFraction: 0.8
-    ejectFraction: 0.4
+    insertCommitFraction: 1
+    ejectFraction: 1
+  fireSound: {fileID: 8300000, guid: 3d170476c75e116488716911cb74bc76, type: 3}
   fireSoundVolume: 1
+  reloadSound: {fileID: 8300000, guid: d20e879b3a8f5fd428b0e36989040463, type: 3}
+  magazineOutSound: {fileID: 8300000, guid: 88b4999b14cacf548b59b60afee30c1e, type: 3}
+  magazineInSound: {fileID: 8300000, guid: 8b4baddc47701f141a8d6702f3c3a5c1, type: 3}
+  boltActionSound: {fileID: 8300000, guid: 59b4f57a3fe03bb44b768dff0218b791, type: 3}
+  shellInsertSound: {fileID: 8300000, guid: 7608ad21487216249835322c3d3625dd, type: 3}
   reloadSoundVolume: 0.8
   muzzleFlashDuration: 0.06
   muzzleFlashRandomX: {x: 0, y: 360}
+  casingPrefab: {fileID: 1586988044213743082, guid: 9d1c71b00587aec4681edc159905d310, type: 3}
   casingLifetime: 4
   casingSideForce: {x: -1.2, y: -2.4}
   casingUpForce: {x: 1.2, y: 1.8}

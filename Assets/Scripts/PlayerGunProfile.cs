@@ -9,6 +9,8 @@ public sealed class PlayerGunProfile : ScriptableObject
     [Min(1)] public int pelletsPerShot = 1;
     [Min(0f)] public float knockbackForce = 5f;
     [Min(0.01f), Tooltip("Shots per second.")] public float fireRate = 4f;
+    [Min(0f), Tooltip("Multiplier for flat shots-per-second bonuses from items. Percentage bonuses scale with fire rate directly.")]
+    public float flatFireRateItemMultiplier = 1f;
     [Range(0f, 30f)] public float accuracySpreadDegrees = .5f;
     [Min(0f), Tooltip("Percentage, 100 guarantees a critical hit.")] public float criticalChance;
     [Min(1f)] public float criticalDamageMultiplier = 2f;
@@ -68,6 +70,7 @@ public sealed class PlayerGunProfile : ScriptableObject
         stats.gunPelletsPerShot = Mathf.Max(1, pelletsPerShot);
         stats.gunKnockbackForce = Mathf.Max(0f, knockbackForce);
         stats.gunFireRate = Mathf.Max(.01f, fireRate);
+        stats.FlatFireRateItemMultiplier = Mathf.Max(0f, flatFireRateItemMultiplier);
         stats.gunAccuracySpreadDegrees = Mathf.Clamp(accuracySpreadDegrees, 0f, 30f);
         stats.gunCriticalChance = Mathf.Max(0f, criticalChance);
         stats.gunCriticalDamageMultiplier = Mathf.Max(1f, criticalDamageMultiplier);

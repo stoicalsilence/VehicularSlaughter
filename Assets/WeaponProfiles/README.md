@@ -17,29 +17,10 @@ The profile is copied once in `PlayerGun.Awake`. Items and level rewards continu
 
 A future pre-run selector can call `PlayerGun.SetStartingWeapon(profile)` before the player's `Awake`, for example while its GameObject is inactive. It returns false once ammo has initialized. Menu UI and persistence are not implemented here.
 
-## Kar98k animation authoring
+## Kar98k
 
-`Kar98k.asset` is an unfinished authoring profile, with placeholder balance values. It references the existing idle and `Kar98KFullReload` clips. The latter currently ends with the bolt open, so it is assigned to **Bolt Action / Open**. Existing scene selection and animations are preserved.
+The Kar98k is the starting profile in `testsce`. It holds five rounds. Each shot plays the rifle report followed by the bolt cycle. A reload requested during a shot begins after the cycle finishes.
 
-Author these separate clips on `Kar98kArms` (arms and rifle together):
+Reload opens the bolt once, uses one stripper clip per five missing rounds, inserts any remaining rounds individually, then closes the bolt. The insert animations call `InsertAmmo` as the rounds seat. Firing during a reload requests an early close after the current insertion. Press fire again once the rifle is ready.
 
-| Slot | Start and end pose | Purpose |
-| --- | --- | --- |
-| Shoot Anim | Ready -> recoil -> ready hand position | Discharge only, no bolt movement |
-| Cycle | Ready -> open/extract -> close -> ready | Automatic bolt cycle after a shot |
-| Open | Ready -> bolt open, hands ready to load | Enter reload once |
-| Insert Clip | Loading pose -> seat five rounds/remove clip -> same loading pose | Repeat for each five missing rounds |
-| Insert Round | Loading pose -> seat one round -> same loading pose | Repeat for the remainder |
-| Close | Loading pose -> bolt closed -> ready | Exit reload once |
-
-The Open end pose, both insertion boundaries, and Close start pose must match. Make clips non-looping except Idle, key the bolt in every relevant clip, and animate stripper-clip visibility in the insertion clip. Avoid automatic controller transitions: gameplay selects the next state. Use the profile Inspector's **Add missing clip states to controller** button after assigning new clips. All staged states should have speed 1 and no speed multiplier.
-
-Example: with capacity 12 and zero loaded, play Open, Clip, Clip, Round, Round, Close. With capacity 12 and eight loaded, insert four singles. Selection depends on **missing rounds**, not reserve ammo. This project currently has unlimited reserve ammunition. A future finite reserve system must limit both clip selection and ammo commits by the reserve available.
-
-Add `InsertAmmo` events at the seating frame of both insertion clips and `EjectCasing` at extraction in Cycle/Open. Sound events remain separate (`PlayBoltActionSound`, `PlayShellInsertSound`, etc.). Ammo and spent cases are committed once per stage; configurable timing fallbacks keep unfinished clips functional. Place events before their fallback fractions, or set those fractions to 1 to let events drive the timing with a stage-end safety fallback. Missing clips use placeholder timers and cannot show the missing movement.
-
-Firing queues reload until recoil is finished. An empty last shot goes directly into reload Open instead of cycling closed and immediately reopening. Reload during Cycle waits for Cycle to finish. Fire during reload requests a stop after the current insertion, then Close; press fire again once ready (holding fire works for automatic profiles). Interruptions from radio/vehicle keep seated rounds, discard unfinished inserts, and preserve a pending bolt cycle after a shot. The ammo counter includes the chamber; separate live-round ejection/chamber bookkeeping is intentionally simplified.
-
-`Reload Duration` is the full empty reload at `Reference Capacity` (five). Each stage scales by the same reload-speed factor; capacity upgrades add more insertions and time. Fire rate scales recoil plus Cycle together, and no new shot can interrupt them.
-
-To try the rifle, add a third Weapon Viewmodels entry to the scene's PlayerGun for `Kar98k.asset` and the `Kar98kArms` Animator, assign its muzzle/flash/ejection points, then select that starting profile. Finish the missing clips and sounds first for a complete visual result; the profile Inspector flags unassigned clips. Existing MP5/Deagle profiles keep their original reload behavior.
+The profile’s reload duration sets the time for an empty five-round reload. Capacity upgrades add insertion time, and reload-speed upgrades scale every reload stage. The Animator states use the clip names and run at speed one. PlayerGun selects the next state and applies the playback speed and blend.

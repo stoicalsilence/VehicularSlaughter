@@ -225,9 +225,9 @@ public sealed class PlayerInventory : MonoBehaviour
             return baseValue * (1f + totalPercent) + flatTotal;
         }
 
-        public void Add(ItemStatModifier modifier, int addedStacks)
+        public void Add(ItemStatModifier modifier, int addedStacks, float flatMultiplier = 1f)
         {
-            flatTotal += modifier.flatPerStack * addedStacks;
+            flatTotal += modifier.flatPerStack * addedStacks * flatMultiplier;
 
             float percent = modifier.percentPerStack * addedStacks;
 
@@ -753,7 +753,8 @@ public sealed class PlayerInventory : MonoBehaviour
             }
 
             float previousItemBonusValue = totals.CalculateValue();
-            totals.Add(modifier, addedStacks);
+            float flatMultiplier = stat == PlayerStatToModify.GunFireRate ? playerStats.FlatFireRateItemMultiplier : 1f;
+            totals.Add(modifier, addedStacks, flatMultiplier);
             float newItemBonusValue = totals.CalculateValue();
 
             // Apply only the item's incremental contribution. This avoids

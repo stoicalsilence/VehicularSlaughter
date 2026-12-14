@@ -15,11 +15,12 @@ public sealed class PlayerGunProfileEditor : Editor
         EditorGUILayout.HelpBox("Bolt action uses Fire, Cycle, Open, Insert Clip, Insert Round and Close as separate clips. States must match clip names, run at speed 1, and have no automatic transitions. Reload Anim is unused. Missing clips use timing placeholders while you animate.", MessageType.Info);
         var clips = new Dictionary<string, AnimationClip>
         {
-            { "Idle", profile.idleAnim }, { "Fire", profile.shootAnim },
+            { "Idle", profile.idleAnim },
             { "Cycle", profile.boltAction.cycle }, { "Open", profile.boltAction.open },
             { "Insert Clip", profile.boltAction.insertClip },
             { "Insert Round", profile.boltAction.insertRound }, { "Close", profile.boltAction.close }
         };
+        if (profile.shootAnim != null) clips.Add("Fire", profile.shootAnim);
         foreach (var clip in clips)
             if (clip.Value == null)
                 EditorGUILayout.HelpBox(clip.Key + " clip is still unassigned.", MessageType.Warning);

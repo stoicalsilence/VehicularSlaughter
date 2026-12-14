@@ -615,7 +615,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (!hasIdleState)
             Debug.LogWarning($"PlayerGun: Idle clip/state '{(idleAnim != null ? idleAnim.name : "unassigned")}' was not found.", this);
 
-        if (!hasFireState)
+        if (!hasFireState && (!UsesBoltAction || shootAnim != null))
             Debug.LogWarning("PlayerGun: Fire clip/state is missing. Shooting will work without a fire animation.", this);
 
         if (!hasReloadState && !UsesBoltAction)
@@ -744,7 +744,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (muzzleFollowsSway)
             shotOrigin = playerCamera.transform.TransformPoint(swayPivot.InverseTransformPoint(shotOrigin));
 
-        PlayFireAnimation();
+        if (!UsesBoltAction) PlayFireAnimation();
 
         bool hitAnyDamageable = false;
         evilEyeWeakpointKillsThisShot = 0;
