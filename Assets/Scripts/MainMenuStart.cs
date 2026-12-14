@@ -18,12 +18,17 @@ public sealed class MainMenuStart : MonoBehaviour
     [SerializeField] private AudioClip introCameraFlash;
     [SerializeField] private AudioClip introDirtTakeoff;
 
-    private enum Phase { Quiet, Drive, Reveal, Title, Options, Unlocks, Leaving }
+    [SerializeField] private LoadoutCatalog loadoutCatalog;
+
+    private enum Phase { Quiet, Drive, Reveal, Title, Options, Unlocks, Loadout, Leaving }
     private Phase phase;
     private static bool seenIntro;
     private float elapsed, musicLevel;
     private int inputFrame;
-    private SalvageMenuLayout home, unlockScreen;
+    private SalvageMenuLayout home;
+    private LoadoutMenuView loadout;
+    private SupplyMenuView supplies;
+    private TextMeshProUGUI wallet;
     private PauseMenuView options;
     private CanvasGroup face;
     private RectTransform rail;
@@ -93,11 +98,11 @@ public sealed class MainMenuStart : MonoBehaviour
         title.raycastTarget = false;
         Block(rail, "Title rule", 43, 278, 282, 1, new Color32(155, 151, 129, 165));
         Block(rail, "Brass inlay", 43, 277, 49, 3, Gold);
-        start = home.Key(rail, "Start run", 42, 309, 282, 56, StartRun, Brass, Gold);
+        start = home.Key(rail, "Start run", 42, 309, 282, 56, OpenLoadout, Brass, Gold);
         if (VSTokens.HasEarned)
         {
             VSTokens.Icon(rail, 43, 69, 34);
-            home.Label(rail, VSTokens.Balance.ToString("N0") + " VS Tokens", 88, 65, 265, 44, 23, Gold, true);
+            wallet = home.Label(rail, VSTokens.Balance.ToString("N0") + " VS Tokens", 88, 65, 265, 44, 23, Gold, true);
         }
         unlocks = home.Key(rail, "Unlocks", 42, 376, 282, 49, OpenUnlocks, Ink, Edge);
         settings = home.Key(rail, "Options", 42, 436, 282, 49, OpenOptions, Ink, Edge);
@@ -159,8 +164,14 @@ public sealed class MainMenuStart : MonoBehaviour
                 if (t >= 1f) EnableTitle(start);
                 break;
             case Phase.Unlocks:
-                unlockScreen.Animate(dt);
-                if (Input.GetButtonDown("Cancel")) CloseUnlocks();
+                supplies.Tick(dt);
+                if (Input.GetButtonDown("Cancel")) supplies.Cancel();
+                else if (Input.GetKeyDown(KeyCode.Tab)) supplies.StepFocus(TabDirection());
+                break;
+            case Phase.Loadout:
+                loadout.Tick(dt);
+                if (Input.GetButtonDown("Cancel")) CloseLoadout();
+                else if (Input.GetKeyDown(KeyCode.Tab)) loadout.StepFocus(TabDirection());
                 break;
             case Phase.Options:
                 if (options.HandleInput()) { options.Animate(dt); break; }
@@ -204,6 +215,7 @@ public sealed class MainMenuStart : MonoBehaviour
         face.interactable = face.blocksRaycasts = true;
         face.alpha = 1f;
         rail.anchoredPosition = Vector2.zero;
+        if (wallet != null) wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
         home.Wire(home.Count, focus);
     }
 
@@ -224,36 +236,31 @@ public sealed class MainMenuStart : MonoBehaviour
     {
         phase = Phase.Unlocks;
         home.Hide();
-        if (unlockScreen == null) unlockScreen = new SalvageMenuLayout(font, bodyFont, Click, "Unlocks");
-        var ui = unlockScreen;
-        ui.Open();
-        ui.Begin(838, 372);
-        var page = Plate(ui.Sheet, "Unlocks", 0, 0, 838, 372, Ink, Edge, Gold).rectTransform;
-        ui.Label(page, "Unlocks", 32, 18, 455, 77, 54, Paper, true);
-        if (VSTokens.HasEarned)
-        {
-            VSTokens.Icon(page, 572, 38, 35);
-            ui.Label(page, VSTokens.Balance.ToString("N0") + " VS Tokens", 620, 30, 190, 50, 23, Gold, true);
-        }
-        UnlockSlot(page, 32, "Weapons", "Weapon unlocks");
-        UnlockSlot(page, 294, "Cars", "Vehicle unlocks");
-        UnlockSlot(page, 556, "Random item", "Draw a locked item");
-        var back = ui.Key(page, "Back", 32, 290, 202, 52, CloseUnlocks, Surface, Edge);
-        ui.Wire(1, back);
-    }
-
-    private void UnlockSlot(RectTransform page, float x, string titleText, string description)
-    {
-        var slot = Plate(page, titleText, x, 111, 250, 147, Surface, Edge, Edge).rectTransform;
-        unlockScreen.Label(slot, "COMING SOON", 16, 13, 218, 26, 15, Muted, true);
-        unlockScreen.Label(slot, titleText, 16, 48, 218, 47, 31, Paper, true);
-        unlockScreen.Label(slot, description, 16, 100, 218, 31, 19, Muted);
+        if (supplies == null)
+            supplies = new SupplyMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Unlocks"), loadoutCatalog, CloseUnlocks);
+        supplies.Open();
     }
 
     private void CloseUnlocks()
     {
-        unlockScreen.Hide();
+        supplies.Hide();
         EnableTitle(unlocks);
+    }
+
+    private void OpenLoadout()
+    {
+        if (phase != Phase.Title) return;
+        phase = Phase.Loadout;
+        home.Hide();
+        if (loadout == null)
+            loadout = new LoadoutMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Loadout"), loadoutCatalog, CloseLoadout, StartRun);
+        loadout.Open();
+    }
+
+    private void CloseLoadout()
+    {
+        loadout.Hide();
+        EnableTitle(start);
     }
 
     private void OpenOptions()
@@ -271,7 +278,7 @@ public sealed class MainMenuStart : MonoBehaviour
 
     private void StartRun()
     {
-        if (phase != Phase.Title) return;
+        if (phase != Phase.Loadout) return;
         phase = Phase.Leaving;
         elapsed = 0f;
         face.interactable = face.blocksRaycasts = false;
@@ -285,7 +292,8 @@ public sealed class MainMenuStart : MonoBehaviour
     private void OnDestroy()
     {
         RunOptions.MusicChanged -= ApplyMusicVolume;
-        unlockScreen?.Dispose();
+        supplies?.Dispose();
+        loadout?.Dispose();
         options?.Dispose();
         home?.Dispose();
         RunOptions.Save();

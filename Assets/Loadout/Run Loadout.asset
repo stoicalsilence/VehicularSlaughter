@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0594b6961d8540d3b0d83c8d57e561cc, type: 3}
+  m_Name: Run Loadout
+  m_EditorClassIdentifier: 
+  items:
+  - {fileID: 11400000, guid: 654ba89bcda04e08ae403da55643e92c, type: 2}
+  - {fileID: 11400000, guid: b21901e062cb4f96b98524d355b00e8e, type: 2}
+  - {fileID: 11400000, guid: 0c6e80f3a44f4ab28301940520317cae, type: 2}
+  - {fileID: 11400000, guid: b1db9f8045db40fe85e5b24d9f5c308c, type: 2}
+  supplies:
+  - title: Weapon crate
+    price: 5
+    rewards:
+    - {fileID: 11400000, guid: b21901e062cb4f96b98524d355b00e8e, type: 2}
+    - {fileID: 11400000, guid: 0c6e80f3a44f4ab28301940520317cae, type: 2}
+  - title: Vehicle crate
+    price: 5
+    rewards: []
+  - title: Perk crate
+    price: 5
+    rewards: []
+  crateArtwork: {fileID: 2800000, guid: e3b68576d13441e6acdaf17a547b1189, type: 3}
+  latchSound: {fileID: 8300000, guid: 88b4999b14cacf548b59b60afee30c1e, type: 3}
+  revealSound: {fileID: 8300000, guid: 55e6ba07f08c416428f7956bcd6baafe, type: 3}

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 /// <summary>Shares the HUD's chamfered geometry and animates uGUI pointer and keyboard states.</summary>
@@ -10,6 +11,18 @@ public sealed class SalvageMenuButton : Button
     private Color rest, rim;
     private float focusAmount, pressAmount;
     private bool focused, pressed;
+    internal System.Action<int> HorizontalStep { get; set; }
+
+    public override void OnMove(AxisEventData eventData)
+    {
+        if (HorizontalStep != null && (eventData.moveDir == MoveDirection.Left || eventData.moveDir == MoveDirection.Right))
+        {
+            HorizontalStep(eventData.moveDir == MoveDirection.Left ? -1 : 1);
+            eventData.Use();
+            return;
+        }
+        base.OnMove(eventData);
+    }
 
     public void Style(HUDPanel panel, TextMeshProUGUI text, Color fill, Color edge)
     {

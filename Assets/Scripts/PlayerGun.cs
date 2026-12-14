@@ -309,6 +309,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (vehicleInteractor == null)
             vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
 
+        if (RunLoadout.Weapon != null) SetStartingWeapon(RunLoadout.Weapon.weapon);
         if (!ApplyStartingWeapon())
         {
             enabled = false;

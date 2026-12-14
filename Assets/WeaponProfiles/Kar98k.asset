@@ -24,6 +24,7 @@ MonoBehaviour:
   reloadDuration: 4.5
   maxShotDistance: 999
   pierces: 1
+  movementSpeedOffset: -1
   automaticFire: 0
   reloadAutomaticallyWhenEmpty: 1
   animatorController: {fileID: 9100000, guid: a0e194e14fc5bef45a5518366cf3d603, type: 2}

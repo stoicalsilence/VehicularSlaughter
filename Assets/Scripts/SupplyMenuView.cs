@@ -1,0 +1,168 @@
+using System;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using static SalvageMenuLayout;
+
+internal sealed class SupplyMenuView
+{
+    private readonly SalvageMenuLayout ui;
+    private readonly LoadoutCatalog catalog;
+    private readonly Action back;
+    private LoadoutCatalog.Supply[] supplies;
+    private int index;
+    private EquipmentDisplay display;
+    private TextMeshProUGUI title, stock, price, wallet;
+    private SalvageMenuButton open, backKey, previous, next;
+    private CanvasGroup controls;
+    private Image flash;
+    private readonly Image[] sparks = new Image[18];
+    private readonly Vector2 center = new Vector2(280, -231);
+    private LoadoutItem reward;
+    private bool revealed;
+    private float age;
+
+    internal SupplyMenuView(SalvageMenuLayout ui, LoadoutCatalog catalog, Action back)
+    {
+        this.ui = ui;
+        this.catalog = catalog;
+        this.back = back;
+    }
+
+    internal void Open()
+    {
+        ui.Open();
+        ui.Begin(880, 439);
+        var page = Plate(ui.Sheet, "Unlocks", 0, 0, 880, 439, Ink, Edge, Gold).rectTransform;
+        ui.Label(page, "Unlocks", 28, 8, 460, 71, 46, Paper, true);
+        VSTokens.Icon(page, 600, 24, 37);
+        wallet = ui.Label(page, "", 644, 17, 211, 51, 22, Gold, true);
+        Block(page, "Header rule", 28, 83, 824, 1, Edge);
+        display = new EquipmentDisplay(ui, page, 28, 104, 501, 251);
+        title = ui.Label(page, "", 553, 107, 301, 72, 33, Paper, true);
+        stock = ui.Label(page, "", 555, 185, 295, 59, 20, Muted);
+        price = ui.Label(page, "", 555, 251, 296, 41, 22, Gold, true);
+        open = ui.Key(page, "Open crate", 553, 300, 299, 55, PullOrContinue, Brass, Gold, true);
+        Block(page, "Footer rule", 28, 373, 824, 1, Edge);
+        backKey = ui.Key(page, "Back", 28, 386, 145, 39, back, Surface, Edge);
+        previous = ui.Key(page, "<", 742, 386, 46, 39, () => Browse(-1), Surface, Edge, true);
+        next = ui.Key(page, ">", 806, 386, 46, 39, () => Browse(1), Surface, Edge, true);
+        open.HorizontalStep = Browse;
+        flash = Block(page, "Crate flash", 29, 105, 499, 249, Color.clear);
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            sparks[i] = Block(page, "Brass spark", 0, 0, 7 + i % 4 * 3, 2 + i % 2, Color.clear);
+            sparks[i].rectTransform.pivot = Vector2.one * .5f;
+        }
+        controls = page.gameObject.AddComponent<CanvasGroup>();
+        supplies = catalog.supplies.Where(s => s != null).ToArray();
+        index = 0;
+        reward = null;
+        Refresh(0);
+    }
+
+    private void Browse(int direction)
+    {
+        if (reward != null || supplies.Length < 2) return;
+        index = (index + direction + supplies.Length) % supplies.Length;
+        Refresh(direction);
+    }
+
+    private void Refresh(int direction)
+    {
+        var supply = supplies.Length > 0 ? supplies[index] : null;
+        int remaining = supply != null ? catalog.Remaining(supply).Count : 0;
+        bool configured = supply != null && supply.rewards.Any(r => r != null && r.IsConfigured && Array.IndexOf(catalog.items, r) >= 0);
+        bool affordable = supply != null && supply.price >= 0 && VSTokens.Balance >= supply.price;
+        title.text = supply != null ? supply.title : "Supplies";
+        stock.text = !configured ? "No stock" : remaining == 0 ? "Collection complete" :
+            remaining + (remaining == 1 ? " unlock remaining" : " unlocks remaining");
+        price.text = remaining > 0 ? supply.price.ToString("N0") + " VS Tokens" : "";
+        price.color = affordable ? Gold : Rust;
+        wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
+        open.GetComponentInChildren<TextMeshProUGUI>().text = "Open crate";
+        open.interactable = remaining > 0 && affordable;
+        open.SetPalette(open.interactable ? Brass : Ink, open.interactable ? Gold : Edge);
+        previous.gameObject.SetActive(supplies.Length > 1);
+        next.gameObject.SetActive(supplies.Length > 1);
+        display.Show(catalog.crateArtwork, remaining == 0, direction);
+        ui.WireAvailable(open.interactable ? open : supplies.Length > 1 ? next : backKey);
+    }
+
+    private void PullOrContinue()
+    {
+        if (reward != null)
+        {
+            if (age < 1.15f) return;
+            reward = null;
+            Refresh(0);
+            return;
+        }
+        if (supplies.Length == 0) return;
+        reward = catalog.Draw(supplies[index]);
+        if (reward == null) { Refresh(0); return; }
+        age = 0;
+        revealed = false;
+        controls.interactable = false;
+        title.text = supplies[index].title;
+        price.text = stock.text = "";
+        wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
+        previous.gameObject.SetActive(false);
+        next.gameObject.SetActive(false);
+        open.gameObject.SetActive(false);
+        if (catalog.latchSound != null) AudioManager.Play2D(catalog.latchSound, .72f);
+    }
+
+    internal void Tick(float dt)
+    {
+        ui.Animate(dt);
+        display.Tick(dt);
+        if (reward == null) return;
+        age += dt;
+        const float impact = .63f;
+        if (age < impact)
+        {
+            float t = age / impact;
+            display.Art.anchoredPosition = new Vector2(Mathf.Sin(t * 45f) * t * 9f, Mathf.Sin(t * Mathf.PI) * 11f);
+            display.Art.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 42f) * t * 5f);
+            display.Art.localScale = Vector3.one * (1f + .11f * t);
+            flash.color = new Color(1f, .74f, .36f, t * t * .17f);
+            return;
+        }
+        if (!revealed)
+        {
+            revealed = true;
+            display.Show(reward.artwork);
+            title.text = reward.displayName;
+            stock.text = reward.slot + " unlocked";
+            if (catalog.revealSound != null) AudioManager.Play2D(catalog.revealSound, .72f);
+        }
+        float burst = Mathf.Clamp01((age - impact) / .48f);
+        float travel = 1f - (1f - burst) * (1f - burst);
+        flash.color = new Color(1f, .85f, .58f, .77f * (1f - travel));
+        display.Art.localScale = Vector3.one * (1f + .29f * (1f - travel));
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            float angle = (i + .4f) * 2f * Mathf.PI / sparks.Length;
+            var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            sparks[i].rectTransform.anchoredPosition = center + Vector2.Scale(ray, new Vector2(2, 1)) * (30f + travel * (64 + i % 3 * 12));
+            sparks[i].rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(ray.y, 2f * ray.x) * Mathf.Rad2Deg);
+            Color color = i % 3 == 0 ? Paper : Gold;
+            color.a = 1f - burst;
+            sparks[i].color = color;
+        }
+        if (age >= 1.15f && !controls.interactable)
+        {
+            controls.interactable = true;
+            open.gameObject.SetActive(true);
+            open.GetComponentInChildren<TextMeshProUGUI>().text = "Continue";
+            ui.WireAvailable(open);
+        }
+    }
+
+    internal void Cancel() { if (controls.interactable) back(); }
+    internal void StepFocus(int dir) { if (controls.interactable) ui.StepFocus(dir); }
+    internal void Hide() => ui.Hide();
+    internal void Dispose() => ui.Dispose();
+}

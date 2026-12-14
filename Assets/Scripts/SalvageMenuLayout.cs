@@ -233,6 +233,19 @@ internal sealed class SalvageMenuLayout
 
     internal int Count => controls.Count;
 
+    internal void WireAvailable(Selectable first)
+    {
+        var available = controls.FindAll(c => c.isActiveAndEnabled && c.IsInteractable());
+        for (int i = 0; i < available.Count; i++)
+        {
+            var previous = available[(i + available.Count - 1) % available.Count];
+            var next = available[(i + 1) % available.Count];
+            available[i].navigation = new Navigation { mode = Navigation.Mode.Explicit,
+                selectOnLeft = previous, selectOnUp = previous, selectOnRight = next, selectOnDown = next };
+        }
+        if (first != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
+    }
+
     internal void ForgetControlsAfter(int count)
     {
         controls.RemoveRange(count, controls.Count - count);
@@ -243,7 +256,12 @@ internal sealed class SalvageMenuLayout
         if (EventSystem.current == null || controls.Count == 0) return;
         GameObject selected = EventSystem.current.currentSelectedGameObject;
         int i = controls.FindIndex(control => control.gameObject == selected);
-        int next = (Mathf.Max(-1, i) + controls.Count + direction) % controls.Count;
-        EventSystem.current.SetSelectedGameObject(controls[next].gameObject);
+        for (int step = 0; step < controls.Count; step++)
+        {
+            i = (i + controls.Count + direction) % controls.Count;
+            if (!controls[i].isActiveAndEnabled || !controls[i].IsInteractable()) continue;
+            EventSystem.current.SetSelectedGameObject(controls[i].gameObject);
+            break;
+        }
     }
 }

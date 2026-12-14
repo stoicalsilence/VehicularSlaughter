@@ -18,6 +18,8 @@ public sealed class PlayerGunProfile : ScriptableObject
     [Min(0.01f)] public float reloadDuration = 2.2f;
     [Min(0.1f)] public float maxShotDistance = 999f;
     [Min(0f)] public float pierces;
+    [Tooltip("Flat change to the player's starting ground movement speed.")]
+    public float movementSpeedOffset;
     public bool automaticFire = true;
     public bool reloadAutomaticallyWhenEmpty = true;
 
@@ -78,5 +80,6 @@ public sealed class PlayerGunProfile : ScriptableObject
         stats.gunReloadDuration = Mathf.Max(.01f, reloadDuration);
         stats.gunMaxShotDistance = Mathf.Max(.1f, maxShotDistance);
         stats.pierces = Mathf.Max(0f, pierces);
+        stats.groundMoveSpeed = Mathf.Max(0f, stats.groundMoveSpeed + movementSpeedOffset);
     }
 }

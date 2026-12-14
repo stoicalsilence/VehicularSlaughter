@@ -10,6 +10,16 @@ internal static class VSTokens
     // The wallet is first created by a positive credit, including in older saves.
     internal static bool HasEarned => PlayerPrefs.HasKey(Key);
 
+    internal static bool TryUnlock(LoadoutItem reward, int price)
+    {
+        long balance = Balance;
+        if (reward == null || reward.Owned || price < 0 || balance < price) return false;
+        if (price > 0) PlayerPrefs.SetString(Key, (balance - price).ToString());
+        PlayerPrefs.SetInt(reward.OwnershipKey, 1);
+        PlayerPrefs.Save();
+        return true;
+    }
+
     internal static void Credit(long amount)
     {
         if (amount <= 0) return;

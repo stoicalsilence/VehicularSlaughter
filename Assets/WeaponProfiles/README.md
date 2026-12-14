@@ -15,7 +15,7 @@ The profile is copied once in `PlayerGun.Awake`. Items and level rewards continu
 4. Put `WeaponAnimationEvents` on the Animator object. `PlayerGun` also adds and binds it at startup if missing. Reload clips call `PlayReloadSound`, `PlayMagazineOutSound`, `PlayMagazineInSound`, `PlayBoltActionSound` or `PlayShellInsertSound` at the appropriate frames. The MP5's existing `PlayShellInsertSound` event plays its charging-handle-back sound.
 5. Select the profile in Starting Weapon Profile before playing. The selected rig is enabled and other registered rigs are disabled at startup. The radio automatically uses the selected rig.
 
-A future pre-run selector can call `PlayerGun.SetStartingWeapon(profile)` before the player's `Awake`, for example while its GameObject is inactive. It returns false once ammo has initialized. Menu UI and persistence are not implemented here.
+Runs launched from the main menu use the confirmed loadout, including on retry. Direct play in a development scene uses the Inspector's Starting Weapon Profile. The item assets in `Assets/Loadout` hold the display name, preview art and bullet text (one line per bullet). On the Run Loadout catalog, add items to the roster and assign rewards and VS Token prices under Supplies. Keep each item's save ID unique and stable across releases.
 
 ## Kar98k
 
