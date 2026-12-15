@@ -12,22 +12,19 @@ internal sealed class RunBuildDetails
     private const float ViewWidth = 974f, ViewHeight = 432f, ColumnWidth = 480f;
     private readonly SalvageMenuLayout ui;
     private readonly RunReport report;
-    private readonly string backLabel, actionLabel;
-    private readonly Action back, primaryAction;
+    private readonly string backLabel;
+    private readonly Action back;
     private bool byRarity;
     private readonly float[] positions = { 1f, 1f, 1f };
     private Tab active;
     private ScrollRect scroll;
 
-    internal RunBuildDetails(SalvageMenuLayout ui, RunReport report, string backLabel, Action back,
-        string actionLabel, Action primaryAction)
+    internal RunBuildDetails(SalvageMenuLayout ui, RunReport report, string backLabel, Action back)
     {
         this.ui = ui;
         this.report = report;
         this.backLabel = backLabel;
         this.back = back;
-        this.actionLabel = actionLabel;
-        this.primaryAction = primaryAction;
     }
 
     internal void Open()
@@ -89,7 +86,6 @@ internal sealed class RunBuildDetails
 
         Block(r, "Footer", 26, 550, 998, 1, Edge);
         ui.Key(r, backLabel, 26, 564, 211, 42, back, Surface, Edge);
-        if (primaryAction != null) ui.Key(r, actionLabel, 248, 564, 135, 42, primaryAction, Brass, Gold);
         Button selected = active == Tab.Items ? items : active == Tab.Tarot ? tarot : stats;
         if (active == Tab.Items && report.Items.Count > 1)
         {
@@ -168,10 +164,17 @@ internal sealed class RunBuildDetails
         return y - 7f;
     }
 
+    internal static Color RarityColor(ItemRarity rarity) =>
+        rarity == ItemRarity.Legendary ? new Color32(255, 191, 87, 255)
+                : rarity == ItemRarity.Epic ? new Color32(196, 138, 255, 255)
+                : rarity == ItemRarity.Rare ? new Color32(105, 185, 255, 255)
+                : new Color32(166, 179, 187, 255);
+
     private float Entry(RectTransform parent, RunReport.Entry entry, float x, float y, bool card)
     {
         float width = card ? ViewWidth : ColumnWidth;
-        float start = card || entry.ItemArt != null ? 75 : 12;
+        var portrait = ItemPortraits.Get(entry.PreviewPrefab);
+        float start = card || portrait != null ? 75 : 12;
         float textWidth = width - start - 12;
         var row = Plate(parent, entry.Name, x, y, width, 76, Surface, Edge, card ? Gold : Edge, 6).rectTransform;
         var name = ui.Label(row, entry.Name, start, 4, textWidth - (card ? 0 : 124), 29, 22, card ? Gold : Paper, true);
@@ -191,16 +194,13 @@ internal sealed class RunBuildDetails
         }
         else
         {
-            if (entry.ItemArt != null)
+            if (portrait != null)
             {
                 var image = Box(row, "Item artwork", 8, 8, 57, 57).gameObject.AddComponent<RawImage>();
-                image.texture = entry.ItemArt;
+                image.texture = portrait;
                 image.raycastTarget = false;
             }
-            Color rarityColor = entry.Rarity == ItemRarity.Legendary ? new Color32(255, 191, 87, 255)
-                : entry.Rarity == ItemRarity.Epic ? new Color32(196, 138, 255, 255)
-                : entry.Rarity == ItemRarity.Rare ? new Color32(105, 185, 255, 255)
-                : new Color32(166, 179, 187, 255);
+            Color rarityColor = RarityColor(entry.Rarity);
             ui.Label(row, entry.Detail, width - 133, 5, 81, 26, 16, rarityColor, false, TextAlignmentOptions.MidlineRight);
             ui.Label(row, "×" + entry.Stacks, width - 52, 4, 41, 28, 22, Gold, true, TextAlignmentOptions.MidlineRight);
         }

@@ -13,13 +13,16 @@ internal sealed class SupplyMenuView
     private LoadoutCatalog.Supply[] supplies;
     private int index;
     private EquipmentDisplay display;
-    private TextMeshProUGUI title, stock, price, wallet;
+    private TextMeshProUGUI title, stock, price, wallet, description;
+#if UNITY_EDITOR
+    private int itemResetVersion;
+#endif
     private SalvageMenuButton open, backKey, previous, next;
     private CanvasGroup controls;
     private Image flash;
     private readonly Image[] sparks = new Image[18];
     private readonly Vector2 center = new Vector2(280, -231);
-    private LoadoutItem reward;
+    private LoadoutCatalog.Reward reward;
     private bool revealed;
     private float age;
 
@@ -41,7 +44,14 @@ internal sealed class SupplyMenuView
         Block(page, "Header rule", 28, 83, 824, 1, Edge);
         display = new EquipmentDisplay(ui, page, 28, 104, 501, 251);
         title = ui.Label(page, "", 553, 107, 301, 72, 33, Paper, true);
-        stock = ui.Label(page, "", 555, 185, 295, 59, 20, Muted);
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 18;
+        title.fontSizeMax = 33;
+        stock = ui.Label(page, "", 555, 178, 295, 33, 20, Muted);
+        description = ui.Label(page, "", 554, 210, 298, 143, 20, Paper, false, TextAlignmentOptions.TopLeft);
+        description.enableAutoSizing = true;
+        description.fontSizeMin = 12;
+        description.fontSizeMax = 20;
         price = ui.Label(page, "", 555, 251, 296, 41, 22, Gold, true);
         open = ui.Key(page, "Open crate", 553, 300, 299, 55, PullOrContinue, Brass, Gold, true);
         Block(page, "Footer rule", 28, 373, 824, 1, Edge);
@@ -71,10 +81,22 @@ internal sealed class SupplyMenuView
 
     private void Refresh(int direction)
     {
+#if UNITY_EDITOR
+        itemResetVersion = ProgressionEditorTools.ItemResetVersion;
+#endif
+        ItemPortraits.StopReveal();
+        description.text = "";
+        var button = (RectTransform)open.transform;
+        button.anchoredPosition = new Vector2(553, -300);
+        button.sizeDelta = new Vector2(299, 55);
         var supply = supplies.Length > 0 ? supplies[index] : null;
-        int remaining = supply != null ? catalog.Remaining(supply).Count : 0;
-        bool configured = supply != null && supply.rewards.Any(r => r != null && r.IsConfigured && Array.IndexOf(catalog.items, r) >= 0);
+        bool itemCrate = supply != null && supply.itemPool != null;
+        int remaining = itemCrate ? LoadoutCatalog.RemainingItems(supply).Count :
+            supply != null ? catalog.Remaining(supply).Count : 0;
+        bool configured = itemCrate ? supply.itemPool.items.Exists(LoadoutCatalog.IsItemReward) :
+            supply != null && supply.rewards.Any(r => r != null && r.IsConfigured && Array.IndexOf(catalog.items, r) >= 0);
         bool affordable = supply != null && supply.price >= 0 && VSTokens.Balance >= supply.price;
+        title.color = Paper;
         title.text = supply != null ? supply.title : "Supplies";
         stock.text = !configured ? "No stock" : remaining == 0 ? "Collection complete" :
             remaining + (remaining == 1 ? " unlock remaining" : " unlocks remaining");
@@ -95,7 +117,7 @@ internal sealed class SupplyMenuView
     {
         if (reward != null)
         {
-            if (age < 1.15f) return;
+            if (!controls.interactable) return;
             reward = null;
             Refresh(0);
             return;
@@ -119,29 +141,45 @@ internal sealed class SupplyMenuView
     {
         ui.Animate(dt);
         display.Tick(dt);
+#if UNITY_EDITOR
+        if (reward == null && itemResetVersion != ProgressionEditorTools.ItemResetVersion) Refresh(0);
+#endif
         if (reward == null) return;
         age += dt;
-        const float impact = .63f;
+        int tier = (int)(reward.rarity ?? ItemRarity.Common);
+        Color accent = reward.rarity.HasValue ? RunBuildDetails.RarityColor(reward.rarity.Value) : Gold;
+        float impact = .63f + tier * .08f;
         if (age < impact)
         {
             float t = age / impact;
-            display.Art.anchoredPosition = new Vector2(Mathf.Sin(t * 45f) * t * 9f, Mathf.Sin(t * Mathf.PI) * 11f);
+            display.Art.anchoredPosition = new Vector2(Mathf.Sin(t * 45f) * t * (9f + tier * 1.5f), Mathf.Sin(t * Mathf.PI) * 11f);
             display.Art.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 42f) * t * 5f);
             display.Art.localScale = Vector3.one * (1f + .11f * t);
-            flash.color = new Color(1f, .74f, .36f, t * t * .17f);
+            flash.color = new Color(accent.r, accent.g, accent.b, t * t * .25f);
             return;
         }
         if (!revealed)
         {
             revealed = true;
-            display.Show(reward.artwork);
-            title.text = reward.displayName;
-            stock.text = reward.slot + " unlocked";
-            if (catalog.revealSound != null) AudioManager.Play2D(catalog.revealSound, .72f);
+            if (reward.rarity.HasValue)
+            {
+                var texture = ItemPortraits.StartReveal(reward.previewPrefab, catalog.itemRotationSpeed);
+                float brightness = catalog.itemBrightness;
+                display.Show(texture, tint: new Color(brightness, brightness, brightness, 1f));
+                description.text = reward.description;
+                var button = (RectTransform)open.transform;
+                button.anchoredPosition = new Vector2(553, -382);
+                button.sizeDelta = new Vector2(299, 45);
+            }
+            else display.Show(reward.artwork);
+            title.text = reward.name;
+            title.color = accent;
+            stock.text = reward.detail;
+            if (catalog.revealSound != null) AudioManager.Play2D(catalog.revealSound, .72f, 1f + tier * .06f);
         }
         float burst = Mathf.Clamp01((age - impact) / .48f);
         float travel = 1f - (1f - burst) * (1f - burst);
-        flash.color = new Color(1f, .85f, .58f, .77f * (1f - travel));
+        flash.color = new Color(accent.r, accent.g, accent.b, .77f * (1f - travel));
         display.Art.localScale = Vector3.one * (1f + .29f * (1f - travel));
         for (int i = 0; i < sparks.Length; i++)
         {
@@ -149,11 +187,11 @@ internal sealed class SupplyMenuView
             var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             sparks[i].rectTransform.anchoredPosition = center + Vector2.Scale(ray, new Vector2(2, 1)) * (30f + travel * (64 + i % 3 * 12));
             sparks[i].rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(ray.y, 2f * ray.x) * Mathf.Rad2Deg);
-            Color color = i % 3 == 0 ? Paper : Gold;
+            Color color = i % 3 == 0 ? Paper : accent;
             color.a = 1f - burst;
             sparks[i].color = color;
         }
-        if (age >= 1.15f && !controls.interactable)
+        if (burst >= 1f && !controls.interactable)
         {
             controls.interactable = true;
             open.gameObject.SetActive(true);
@@ -164,6 +202,6 @@ internal sealed class SupplyMenuView
 
     internal void Cancel() { if (controls.interactable) back(); }
     internal void StepFocus(int dir) { if (controls.interactable) ui.StepFocus(dir); }
-    internal void Hide() => ui.Hide();
-    internal void Dispose() => ui.Dispose();
+    internal void Hide() { ItemPortraits.StopReveal(); ui.Hide(); }
+    internal void Dispose() { ItemPortraits.StopReveal(); ui.Dispose(); }
 }

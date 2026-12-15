@@ -21,6 +21,15 @@ public sealed class PlayerInventoryEditor : Editor
             EditorGUILayout.HelpBox("Select the Player Inventory in the running scene to grant items.", MessageType.Info);
 
         DrawDefaultInspector();
+        serializedObject.Update();
+        var pool = serializedObject.FindProperty("sharedItemPool").objectReferenceValue;
+        var source = pool != null ? new SerializedObject(pool) : serializedObject;
+        var items = source.FindProperty(pool != null ? "items" : "itemPool");
+        using (new EditorGUI.DisabledScope(Application.isPlaying && pool != null))
+        {
+            EditorGUILayout.PropertyField(items, new GUIContent("Item Pool"), true);
+            source.ApplyModifiedProperties();
+        }
     }
 
     private void DrawGrantPanel(PlayerInventory inventory)
@@ -62,7 +71,7 @@ public sealed class PlayerInventoryEditor : Editor
     {
         int current = inventory.GetStackCount(item);
         int cap = item.allowDuplicates ? item.maxStacks : 1;
-        bool eligible = !inventory.IsBanished(item) && (cap == 0 || current < cap);
+        bool eligible = item.Unlocked && !inventory.IsBanished(item) && (cap == 0 || current < cap);
 
         using (new EditorGUILayout.HorizontalScope())
         {

@@ -180,7 +180,13 @@ public sealed class ItemDefinition
 
     [Header("3D Preview")]
     public GameObject previewPrefab;
-    public Texture2D buildArtwork;
+
+    [Header("Crate availability")]
+    [Tooltip("Clear to require a permanent unlock from the main menu item crate.")]
+    public bool unlockedByDefault = true;
+    [HideInInspector] public string unlockId;
+    internal string OwnershipKey => "VS.Item.Owned." + unlockId;
+    public bool Unlocked => unlockedByDefault || (!string.IsNullOrEmpty(unlockId) && PlayerPrefs.GetInt(OwnershipKey) == 1);
 
     [Header("Stat Effects")]
     public List<ItemStatModifier> statModifiers =
@@ -259,12 +265,13 @@ public sealed class PlayerInventory : MonoBehaviour
     }
 
     [Header("Item Pool")]
-    [SerializeField]
+    [SerializeField] private InventoryItemPool sharedItemPool;
+    [SerializeField, HideInInspector]
     private List<ItemDefinition> itemPool =
         new List<ItemDefinition>();
 
     /// <summary>The live definitions used by the item roll and collection paths.</summary>
-    public IReadOnlyList<ItemDefinition> ItemPool => itemPool;
+    public IReadOnlyList<ItemDefinition> ItemPool => sharedItemPool != null ? sharedItemPool.items : itemPool;
 
     [Header("Rarity Drop Weights")]
     [Tooltip("These are relative weights, not individual item weights.")]
@@ -514,7 +521,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
         // First remove banished, exhausted and otherwise
         // ineligible items.
-        foreach (ItemDefinition item in itemPool)
+        foreach (ItemDefinition item in ItemPool)
         {
             if (CanAcquire(item))
                 candidatesByRarity[(int)item.rarity].Add(item);
@@ -619,7 +626,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
     private bool CanAcquire(ItemDefinition item)
     {
-        if (item == null || banishedItems.Contains(item))
+        if (item == null || !item.Unlocked || banishedItems.Contains(item))
             return false;
 
         int currentStacks = GetStackCount(item);
@@ -1906,7 +1913,7 @@ public sealed class PlayerInventory : MonoBehaviour
             ItemRarity rarity = (ItemRarity)i;
             bool hasEligibleItem = false;
 
-            foreach (ItemDefinition item in itemPool)
+            foreach (ItemDefinition item in ItemPool)
             {
                 if (item != null &&
                     item.rarity == rarity &&

@@ -11,6 +11,8 @@ public sealed class LoadoutCatalog : ScriptableObject
         public string title;
         public Color crateTint = Color.white;
         [Min(0)] public int price = 5;
+        [Tooltip("Assign the inventory pool to draw locked items from it instead of equipment.")]
+        public InventoryItemPool itemPool;
         public LoadoutItem[] rewards = new LoadoutItem[0];
     }
 
@@ -19,6 +21,9 @@ public sealed class LoadoutCatalog : ScriptableObject
     public Supply[] supplies = new Supply[0];
     public Texture2D crateArtwork;
     public AudioClip latchSound, revealSound;
+    [Header("Item reveal")]
+    public float itemRotationSpeed = 25f;
+    [Range(.25f, 1f)] public float itemBrightness = .85f;
 
     internal List<LoadoutItem> Choices(LoadoutSlot slot)
     {
@@ -39,11 +44,49 @@ public sealed class LoadoutCatalog : ScriptableObject
         return available;
     }
 
-    internal LoadoutItem Draw(Supply supply)
+    internal sealed class Reward
     {
+        internal readonly string name, detail, description;
+        internal readonly GameObject previewPrefab;
+        internal readonly Texture artwork;
+        internal readonly ItemRarity? rarity;
+
+        internal Reward(LoadoutItem item)
+        {
+            name = item.displayName;
+            detail = item.slot + " unlocked";
+            artwork = item.artwork;
+        }
+
+        internal Reward(ItemDefinition item)
+        {
+            name = item.displayName;
+            detail = item.rarity + " item unlocked";
+            description = item.description;
+            previewPrefab = item.previewPrefab;
+            rarity = item.rarity;
+        }
+    }
+
+    internal static bool IsItemReward(ItemDefinition item) =>
+        item != null && !item.unlockedByDefault && !string.IsNullOrEmpty(item.unlockId) &&
+        !string.IsNullOrWhiteSpace(item.displayName);
+
+    internal static List<ItemDefinition> RemainingItems(Supply supply) =>
+        supply.itemPool.items.FindAll(item => IsItemReward(item) && !item.Unlocked);
+
+    internal Reward Draw(Supply supply)
+    {
+        if (supply.itemPool != null)
+        {
+            var itemsLeft = RemainingItems(supply);
+            if (itemsLeft.Count == 0) return null;
+            var item = itemsLeft[UnityEngine.Random.Range(0, itemsLeft.Count)];
+            return VSTokens.TryUnlock(item.OwnershipKey, supply.price) ? new Reward(item) : null;
+        }
         var available = Remaining(supply);
         if (available.Count == 0 || supply.price < 0) return null;
         var reward = available[UnityEngine.Random.Range(0, available.Count)];
-        return VSTokens.TryUnlock(reward, supply.price) ? reward : null;
+        return VSTokens.TryUnlock(reward.OwnershipKey, supply.price) ? new Reward(reward) : null;
     }
 }

@@ -16,8 +16,24 @@ internal static class ProgressionEditorTools
         }
         foreach (LoadoutSlot slot in System.Enum.GetValues(typeof(LoadoutSlot)))
             PlayerPrefs.DeleteKey(RunLoadout.Key(slot));
-        PlayerPrefs.Save();
+        ResetUnlockedItems();
     }
+
+    [MenuItem(Menu + "Reset Unlocked Items")]
+    private static void ResetUnlockedItems()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:InventoryItemPool"))
+        {
+            var pool = AssetDatabase.LoadAssetAtPath<InventoryItemPool>(AssetDatabase.GUIDToAssetPath(guid));
+            if (pool == null) continue;
+            foreach (var item in pool.items)
+                if (item != null) PlayerPrefs.DeleteKey(item.OwnershipKey);
+        }
+        PlayerPrefs.Save();
+        ItemResetVersion++;
+    }
+
+    internal static int ItemResetVersion { get; private set; }
 
     [MenuItem(Menu + "Reset VS Tokens")]
     private static void ResetTokens()

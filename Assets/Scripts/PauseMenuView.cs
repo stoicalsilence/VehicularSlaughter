@@ -237,7 +237,7 @@ internal sealed class PauseMenuView
     private void OpenBuild()
     {
         page = Page.BuildDetails;
-        build = new RunBuildDetails(ui, new RunReport(player, horde), "Back to pause", Back, null, null);
+        build = new RunBuildDetails(ui, new RunReport(player, horde), "Back to pause", Back);
         build.Open();
     }
 

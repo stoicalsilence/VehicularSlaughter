@@ -8,11 +8,11 @@ internal sealed class RunReport
     {
         internal readonly string Name, Description, Detail;
         internal readonly Sprite Art;
-        internal readonly Texture2D ItemArt;
+        internal readonly GameObject PreviewPrefab;
         internal readonly int Stacks;
         internal readonly ItemRarity Rarity;
 
-        internal Entry(string name, string description, string detail, int stacks = 0, Sprite art = null, ItemRarity rarity = ItemRarity.Common, Texture2D itemArt = null)
+        internal Entry(string name, string description, string detail, int stacks = 0, Sprite art = null, ItemRarity rarity = ItemRarity.Common, GameObject previewPrefab = null)
         {
             Name = name;
             Description = description;
@@ -20,7 +20,7 @@ internal sealed class RunReport
             Stacks = stacks;
             Rarity = rarity;
             Art = art;
-            ItemArt = itemArt;
+            PreviewPrefab = previewPrefab;
         }
     }
 
@@ -64,7 +64,7 @@ internal sealed class RunReport
         {
             if (stack == null || stack.definition == null || stack.stackCount <= 0) continue;
             var item = stack.definition;
-            Items.Add(new Entry(item.displayName, item.description, item.rarity.ToString(), stack.stackCount, rarity: item.rarity, itemArt: item.buildArtwork));
+            Items.Add(new Entry(item.displayName, item.description, item.rarity.ToString(), stack.stackCount, rarity: item.rarity, previewPrefab: item.previewPrefab));
             TotalStacks += stack.stackCount;
         }
     }

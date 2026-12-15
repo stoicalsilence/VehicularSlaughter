@@ -269,7 +269,8 @@ public sealed class PlayerHealth : MonoBehaviour
 
         float gracePeriod = Mathf.Max(0.05f, enemyContactGracePeriod);
 
-        if (!enemyDamageStates.TryGetValue(enemy, out EnemyDamageState state))
+        bool newContact = !enemyDamageStates.TryGetValue(enemy, out EnemyDamageState state);
+        if (newContact)
         {
             state = new EnemyDamageState();
             enemyDamageStates.Add(enemy, state);
@@ -278,6 +279,7 @@ public sealed class PlayerHealth : MonoBehaviour
         {
             // This is a genuinely new contact after the grace period. Allow
             // an immediate hit instead of inheriting the previous contact's cooldown.
+            newContact = true;
             state.nextDamageTime = 0f;
         }
 
@@ -287,6 +289,9 @@ public sealed class PlayerHealth : MonoBehaviour
 
         if (enemy.ChunkyImpact != null)
             enemy.ChunkyImpact.TryLaunchPlayer(this);
+
+        if (newContact && currentHealth > 0f && (vehicleInteractor == null || !vehicleInteractor.IsInVehicle))
+            enemy.PushFromPlayer(transform.position, playerStats.gunKnockbackForce);
 
         TakeDamage(enemy.contactDamage, enemy);
     }

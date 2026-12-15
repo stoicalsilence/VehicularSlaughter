@@ -923,6 +923,19 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         return true;
     }
 
+    internal void PushFromPlayer(Vector3 position, float knockback)
+    {
+        if (isDead || rb == null || rb.isKinematic || knockbackTimer > 0f) return;
+        float distance = Mathf.Clamp(2f + knockback * .2f, 2f, 5f);
+        float duration = Mathf.Max(Time.fixedDeltaTime, knockbackDuration);
+        // Cancel inward movement so a fast approach does not swallow the push.
+        Vector3 away = Vector3.ProjectOnPlane(rb.position - position, Vector3.up);
+        if (away.sqrMagnitude < .001f) away = -transform.forward;
+        away.Normalize();
+        float speed = Mathf.Max(0f, distance / duration - Vector3.Dot(rb.velocity, away));
+        ApplyKnockback(position, speed);
+    }
+
     private void ApplyKnockback(Vector3 impactPosition, float force)
     {
         if (rb == null || force <= 0f)

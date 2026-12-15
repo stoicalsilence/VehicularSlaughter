@@ -27,6 +27,11 @@ MonoBehaviour:
     crateTint: {r: 0.64, g: 0.91, b: 0.57, a: 1}
     price: 5
     rewards: []
+  - title: Item crate
+    crateTint: {r: 0.67, g: 0.92, b: 1, a: 1}
+    itemPool: {fileID: 11400000, guid: ad154cdecea345049955b6aa54a5af79, type: 2}
+    price: 5
+    rewards: []
   - title: Perk crate
     crateTint: {r: 1, g: 0.98, b: 0.59, a: 1}
     price: 5

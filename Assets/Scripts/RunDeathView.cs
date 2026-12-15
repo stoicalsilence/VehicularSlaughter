@@ -21,7 +21,7 @@ internal sealed class RunDeathView
         this.report = report;
         ui.Open();
         signal = new DeathSignal(ui);
-        build = new RunBuildDetails(ui, report, "Back to report", () => Summary(true), "Retry", () => owner.Leave(false));
+        build = new RunBuildDetails(ui, report, "Back to report", () => Summary(true));
     }
 
     internal void Impact(float t) => signal.Animate(t);

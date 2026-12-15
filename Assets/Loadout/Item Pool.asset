@@ -1,0 +1,793 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f8a3dd11cde48419c0b4b3192ef1d4b, type: 3}
+  m_Name: Item Pool
+  m_EditorClassIdentifier: 
+  items:
+  - displayName: Health Pack
+    description: Regenerate 1 HP per second
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 761868898729899723, guid: ccf1c211c83b9b248a90bfeeb8e2d78f, type: 3}
+    unlockedByDefault: 1
+    unlockId: 066c469148dc499ebac38e95a1c9c902
+    statModifiers:
+    - target: 0
+      playerStat: 6
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Coin of Quaternius
+    description: 
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 5861210053045348879, guid: 492027260ce67d64392318b564b89746, type: 3}
+    unlockedByDefault: 1
+    unlockId: a3b0133fd4eb44cfa43915405a44976d
+    statModifiers:
+    - target: 0
+      playerStat: 1
+      carStat: 0
+      flatPerStack: 3
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Bean
+    description: +15 Max Player HP
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 2311514784870284134, guid: c815621329b5a4d4a8affc956d940994, type: 3}
+    unlockedByDefault: 1
+    unlockId: 2d28eab3d9394e95aafcaa817ab389db
+    statModifiers:
+    - target: 0
+      playerStat: 3
+      carStat: 0
+      flatPerStack: 15
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Radar Dish
+    description: 'Car Turret: +5 meters to Detection Range'
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 3295662577375106750, guid: 9d3f97f3d0f99ba4da5456200f34c98f, type: 3}
+    unlockedByDefault: 0
+    unlockId: e77380c4543e48b0a1d8888d7d1190df
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 30
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Latest Model Walkie Talkie
+    description: Reduce Airstrike Cooldown by 5 seconds
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 8
+    previewPrefab: {fileID: 919132149155446097, guid: 466c56d384085d84ca2d10d069ff79d6, type: 3}
+    unlockedByDefault: 0
+    unlockId: 1d345e1253204ad0a42b09b6ef5d3539
+    statModifiers:
+    - target: 0
+      playerStat: 34
+      carStat: 0
+      flatPerStack: -5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Pokey boi
+    description: +15 Player Thorns & Car Thorns
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 4674858166017604952, guid: 93fe256dcb6383940a03ad62dc7d2497, type: 3}
+    unlockedByDefault: 1
+    unlockId: be8941d12bfe49ffae1539cc39303a93
+    statModifiers:
+    - target: 0
+      playerStat: 5
+      carStat: 0
+      flatPerStack: 15
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 19
+      flatPerStack: 15
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: A Single Sneaker
+    description: Increases Player Movement Speed
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 2536454699101967908, guid: 145308c5b279bb64d85b7e725721d060, type: 3}
+    unlockedByDefault: 1
+    unlockId: 583518f4540241ba8c9cc413e09fd78b
+    statModifiers:
+    - target: 0
+      playerStat: 7
+      carStat: 0
+      flatPerStack: 0.7
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 8
+      carStat: 0
+      flatPerStack: 0.7
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Putey (Happy)
+    description: +15 Max Car Durability
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 2776864903580773233, guid: 7d7a424239d52e84f85cb73c66ec48fe, type: 3}
+    unlockedByDefault: 1
+    unlockId: bb97b5e8b7464c4d9c38a910c8173748
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 9
+      flatPerStack: 15
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Putey (Angry)
+    description: +5 Bullet Damage
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 8286232946932809587, guid: fa4582ea41db304459fc8f8c771df39c, type: 3}
+    unlockedByDefault: 1
+    unlockId: 298ca239a475477bb27b305cb190d0ec
+    statModifiers:
+    - target: 0
+      playerStat: 20
+      carStat: 0
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 22
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Spicy Slice
+    description: +10% Crit Chance for Player Gun and Car Turret
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 5237072361488731970, guid: e2e7c2c20175c6344ae11f361d4b0adc, type: 3}
+    unlockedByDefault: 1
+    unlockId: 9fe21e102f2244a1b02fd61d8ee3a69a
+    statModifiers:
+    - target: 0
+      playerStat: 25
+      carStat: 0
+      flatPerStack: 10
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 26
+      flatPerStack: 10
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Bunny Ears
+    description: Improves Player Bunnyhopping
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 6923793556829693603, guid: 97c6fb30cd8bdf14a87c360670b1b37f, type: 3}
+    unlockedByDefault: 0
+    unlockId: 6228f9cd9a7a4db5bddef763c5a85eb5
+    statModifiers:
+    - target: 0
+      playerStat: 10
+      carStat: 0
+      flatPerStack: 0.5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 11
+      carStat: 0
+      flatPerStack: 0.5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 13
+      carStat: 0
+      flatPerStack: 0.5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 14
+      carStat: 0
+      flatPerStack: 0.5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Scrap
+    description: Every Player Gun kill heals Car Durability by 1
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 7805608063900908734, guid: 9ccdf13176f4c9c4b831e5467e90aaa0, type: 3}
+    unlockedByDefault: 0
+    unlockId: 4075bd2390384931b75850d88db5011e
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Advanced Computer System
+    description: Car Turret deals +12 damage if the car is unpiloted
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 585750037815515359, guid: e853b37d45189fc4e8d6da5548fc77b9, type: 3}
+    unlockedByDefault: 1
+    unlockId: 61fc64c2b8f74f9b98dc7f894b7b6a51
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Wind Bullets
+    description: Increases Bullet Knockback. A knocked enemy hitting a wall or another
+      enemy bursts for 20% of the hit's damage per stack.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 5523733703105892284, guid: 9a9c5908b2ad6af489e54b30e6c0d3b2, type: 3}
+    unlockedByDefault: 0
+    unlockId: a2d23161265d46fc87459a7a9514519e
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 23
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 22
+      carStat: 0
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Lucky Bullet
+    description: The first shot of each magazine has +25% Crit Chance per stack
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 919132149155446097, guid: b14130b4ee607d24095d178be58c06a4, type: 3}
+    unlockedByDefault: 1
+    unlockId: 9ad4fdd104954f58a5bfabd62beb59e1
+    statModifiers: []
+  - displayName: Thunder Round
+    description: First shot of every magazine creates a shockwave at each enemy hit,
+      dealing 25% of that hit's damage per stack to nearby enemies
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 919132149155446097, guid: d8e916e58969bd0428c6440a1eca5d34, type: 3}
+    unlockedByDefault: 1
+    unlockId: 5c2b9a9a19be485dbbc3c3d567d39e09
+    statModifiers: []
+  - displayName: AP-46
+    description: Increases Gun and Turret's Fire Rate.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 7601791583016422088, guid: 5ce737fdae11eee498df82a7d0224195, type: 3}
+    unlockedByDefault: 1
+    unlockId: 11d02c9b9b8d4745b4773d10209d923d
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 24
+      flatPerStack: 1.3
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 23
+      carStat: 0
+      flatPerStack: 1.3
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Hot Wheel
+    description: Increase Car Speed & Ram Damage
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 9030237585706895221, guid: 26965b514d64c6446ba29c0bff42962a, type: 3}
+    unlockedByDefault: 1
+    unlockId: 7f7edbd4c4fb445ca13044e1b2d4fb70
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 1
+      flatPerStack: 20
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 3
+      flatPerStack: 3
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 2
+      flatPerStack: 10
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 17
+      flatPerStack: 15
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 16
+      flatPerStack: 15
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Ammo Box
+    description: +10 Car Magazine Capacity & -0.20s Reload Time
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 1329484641463470796, guid: ca8e2eb0df35e4f4f8adb711dda3db4c, type: 3}
+    unlockedByDefault: 1
+    unlockId: 5c662be9d1ea4d9c95a80dc021581d11
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 28
+      flatPerStack: 10
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 29
+      flatPerStack: -0.2
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Loot Goblin
+    description: When opening an Item Crate, gain Movement Speed + Car Max Speed
+      & Acceleration
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 5064933814203051938, guid: 2124a1c197b54d34f9bdaba5e016035e, type: 3}
+    unlockedByDefault: 1
+    unlockId: 52b9b7379f384ea0b6b929eb7c7f6cab
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Gas Can
+    description: +25 Car Explosion Damage and increase Explosion Radius by 5 meters.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 8816792845116015537, guid: ccf9504bee426dc46b4da0daf1522872, type: 3}
+    unlockedByDefault: 1
+    unlockId: 8445ba4b21fd413b99631385318276d3
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 20
+      flatPerStack: 25
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 21
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Set of Armor
+    description: Reduce incoming damage by 10% and gain 5 Thorns Damage per stack
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 9
+    previewPrefab: {fileID: 3160885456103283147, guid: 23c6a9a53953a8948bf9d8b6fcc1af35, type: 3}
+    unlockedByDefault: 1
+    unlockId: f484495582bb465f8e05b26dcd5eb628
+    statModifiers:
+    - target: 0
+      playerStat: 5
+      carStat: 0
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 19
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 46
+      carStat: 0
+      flatPerStack: 0
+      percentPerStack: -0.11111111
+      stackingMode: 1
+    - target: 1
+      playerStat: 0
+      carStat: 33
+      flatPerStack: 0
+      percentPerStack: -0.11111111
+      stackingMode: 1
+  - displayName: Overclocked GPU
+    description: Killing a *marked* Elite / EMP enemy overclocks your turret, temporarily
+      increasing fire rate and reload speed.
+    rarity: 1
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 5158661034931090287, guid: 2d5ec58421a2ce843bebce3500f07236, type: 3}
+    unlockedByDefault: 1
+    unlockId: 18f0581603a448668150f9cd9441e494
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Ghoul Figurine
+    description: Increase Player Jump Height
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 5152200675953253980, guid: 89c80b6dfe6f71d428bccfe9fa7cc897, type: 3}
+    unlockedByDefault: 1
+    unlockId: d4931238d616462cacd8dcc9ca186050
+    statModifiers:
+    - target: 0
+      playerStat: 18
+      carStat: 0
+      flatPerStack: 2.5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Bow
+    description: Bullets pierce +1 Enemy
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 698126929551453640, guid: 60e5c8871a95c2e4d966e019ae49195c, type: 3}
+    unlockedByDefault: 0
+    unlockId: f17ebdd2c11d40b490ed130c4ef7f017
+    statModifiers:
+    - target: 0
+      playerStat: 30
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Support Beams
+    description: While Parking Brake is active, each stack grants the Car Turret
+      +20% Fire Rate, -20% Reload Duration, and +15% Detection Range.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 4
+    previewPrefab: {fileID: 2675405662478285869, guid: 023564dce7c703e4a8d166bf73691258, type: 3}
+    unlockedByDefault: 1
+    unlockId: 728749fc4bf443be9e38b78df0d038fd
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Scatter Bombs
+    description: Killing an enemy has a (5% * Stacks) chance to drop scatter bombs.
+      Amount of bombs = Item Stacks
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 20
+    previewPrefab: {fileID: 1785796432161113204, guid: 7b0994f2eb3777f408a7cd4ea31db1fc, type: 3}
+    unlockedByDefault: 1
+    unlockId: 7e856514969746778cdf1c1e3cac6a39
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Arrow
+    description: Every shot ricochets to 1 nearby enemy per stack with partial damage
+      per jump.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 10
+    previewPrefab: {fileID: 4893344909188521390, guid: 8ffce5400d73f1a47bf7b7b05aa140c6, type: 3}
+    unlockedByDefault: 1
+    unlockId: aea33141fec54ef9b0c452f0aedf04bd
+    statModifiers: []
+  - displayName: Ram Rod
+    description: First shot of every magazine deals +100% damage
+    rarity: 2
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 1772579380246722853, guid: 76e1817fdec888b488746ef92532f39e, type: 3}
+    unlockedByDefault: 1
+    unlockId: c359e0cb18ca4aafbd5e65742df35c94
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Bonus Soda
+    description: Add 10% of Max HP to Bullet Damage per stack
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 6092025552908699499, guid: c4d217e70b6569a4fabba9e9ede3267d, type: 3}
+    unlockedByDefault: 1
+    unlockId: b1e97767afef4feaad2b79af0a0f5a18
+    statModifiers: []
+  - displayName: Assorted Popsicles
+    description: Greatly Increase Gun & Turret Fire Rate, but also increase bullet
+      spread (too much sugar)
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 5593582987753031332, guid: b146e4d6df37ae54abbc29593754000c, type: 3}
+    unlockedByDefault: 0
+    unlockId: ad0fcdc38d044c3d8821e6e1cb0a4069
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 24
+      flatPerStack: 4
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 25
+      flatPerStack: 2
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 23
+      carStat: 0
+      flatPerStack: 4
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 24
+      carStat: 0
+      flatPerStack: 2
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: CEO Grindset Self-Help Book
+    description: Gain extra XP Gain for each banked level up (5% more XP per level)
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 10
+    previewPrefab: {fileID: 4728493438278112072, guid: 252b25437425a694ba2d45a941b6f620, type: 3}
+    unlockedByDefault: 0
+    unlockId: 088e50263d1e45a89956b5c7905f8dcf
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 3
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Angerjuice Injection
+    description: Player Gun deals +50% more Damage at below 50% HP
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 10
+    previewPrefab: {fileID: 1831310128827376176, guid: 9b207959de684734380832b833be078b, type: 3}
+    unlockedByDefault: 1
+    unlockId: 1e173f141dd64cd69ed1cf68c0aaa973
+    statModifiers: []
+  - displayName: Cauldron
+    description: Gain 4 Max HP for every 50 Kills
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 3113354137200544489, guid: e049bcb302afa1e47ba6dfe467e9a7d0, type: 3}
+    unlockedByDefault: 1
+    unlockId: a06c737aea43472ea8eca113e01ca44b
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 0
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: An Actual Rabbit
+    description: Automatic Perfect Bunnyhop (Hold down Jump) & Better Bunnyhop
+    rarity: 3
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 4808381459007322532, guid: 6aec12b1b2658c34b907d04277260ebe, type: 3}
+    unlockedByDefault: 1
+    unlockId: 5fc1a507a47641319901fc8f00bb89dc
+    statModifiers:
+    - target: 0
+      playerStat: 10
+      carStat: 0
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 0
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 0
+      playerStat: 11
+      carStat: 0
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Matchbox
+    description: Adds additional Warheads to Radio Airstrike + Increase Airstrike
+      Scale
+    rarity: 3
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 6337611062659846258, guid: 7f7fbab16fb34b64b94b763d9688797d, type: 3}
+    unlockedByDefault: 1
+    unlockId: 94ced0413bc74a259202b73f78b7b1a9
+    statModifiers:
+    - target: 0
+      playerStat: 36
+      carStat: 0
+      flatPerStack: 2
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: OP Turret
+    description: "Permanently applies a \xD72 multiplier to Car Turret's damage."
+    rarity: 3
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 8139016167512805577, guid: 2f8a50c9b33e5324b8a04075d96f1e0f, type: 3}
+    unlockedByDefault: 0
+    unlockId: 88853854b0734bd083697ebe5aaf9409
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Dead Man's Beacon
+    description: Killing a marked Elite or EMP enemy automatically calls an airstrike
+      at it's death location
+    rarity: 3
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 5208160193702494182, guid: a64565167ee1e8c4fa073438a31dda3c, type: 3}
+    unlockedByDefault: 1
+    unlockId: aa8b0326f5064c9bb136822946ec9e51
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Zoomy Boi
+    description: Against marked targets, increase the Car Turret's Detection Range
+      Bonus from 2x to 4x.
+    rarity: 3
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 3003439499362793208, guid: 2413c93e282eaf9449f08117d831dcd9, type: 3}
+    unlockedByDefault: 1
+    unlockId: 932d75d2b5db4718ad3c103bea535f03
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Bootleg Nitro
+    description: The car leaves a trail of fire that burns enemies. Driving fast
+      widens the spread. Stacks increase damage and size.
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 5542672764991865759, guid: b714d9d7914196247b8c4540aae43dc0, type: 3}
+    unlockedByDefault: 1
+    unlockId: c47706fc5bbf4d51914148171743b6e6
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Decoy Car
+    description: Reposition your car by radio to leave a decoy behind. It lures nearby
+      enemies and explodes after 4 seconds using your car's explosion damage and
+      radius.
+    rarity: 3
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 4612445770274900489, guid: 377adeab92823fb49b3a12b8dbf9191c, type: 3}
+    unlockedByDefault: 0
+    unlockId: 7223215fe6cf4498bcc6d5d760e8f37c
+    statModifiers: []
+  - displayName: Evil Eye
+    description: 'Player Gun: Each kill via weakpoint permanently grants +1 Damage
+      per stack.'
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 2076038035900577504, guid: 2b92df32a798f6b4fadb09013a861e06, type: 3}
+    unlockedByDefault: 1
+    unlockId: 0d89267b302b4503ade11dd5b2fc7cac
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 3
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Duplex Rounds
+    description: 'Player Gun & Car Turret: +1 Projectile per shot.'
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 919132149155446097, guid: 958e7af3a3cb8964ca3ea9cbd0ee2c87, type: 3}
+    unlockedByDefault: 1
+    unlockId: 7d3b93c5219f4ed08ca12272b44f84b0
+    statModifiers:
+    - target: 0
+      playerStat: 21
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+    - target: 1
+      playerStat: 0
+      carStat: 32
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+  - displayName: Grenade Launcher
+    description: Your car periodically lobs grenades at nearby enemies, dealing area
+      damage.
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 6668750622815711443, guid: 832cffd5af5e58b49b2c3d645786e761, type: 3}
+    unlockedByDefault: 1
+    unlockId: 75fc38df0eff4bbfb2b570624dd9db6b
+    statModifiers: []

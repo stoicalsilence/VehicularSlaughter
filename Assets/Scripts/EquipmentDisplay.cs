@@ -33,7 +33,7 @@ internal sealed class EquipmentDisplay
         empty = ui.Label(clip, "", 0, 0, w - 8, h - 8, 64, Edge, false, TextAlignmentOptions.Center);
     }
 
-    internal void Show(Texture2D texture, bool concealed = false, int step = 0, string symbol = "", Color? tint = null)
+    internal void Show(Texture texture, bool concealed = false, int step = 0, string symbol = "", Color? tint = null)
     {
         front = 1 - front;
         var face = faces[front];

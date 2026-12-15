@@ -62,7 +62,7 @@ MonoBehaviour:
   reloadSoundVolume: 0.8
   muzzleFlashDuration: 0.06
   muzzleFlashRandomX: {x: 0, y: 360}
-  casingPrefab: {fileID: 6300463070397828044, guid: f3f5acc7a09ffca47a1485e5fd9b45f1, type: 3}
+  casingPrefab: {fileID: 1586988044213743082, guid: 9d1c71b00587aec4681edc159905d310, type: 3}
   casingLifetime: 4
   casingSideForce: {x: 0.9, y: 1.5}
   casingUpForce: {x: 1.2, y: 1.8}
