@@ -23,7 +23,7 @@ internal sealed class SupplyMenuView
     private readonly Image[] sparks = new Image[18];
     private readonly Vector2 center = new Vector2(280, -231);
     private LoadoutCatalog.Reward reward;
-    private bool revealed;
+    private bool revealed, cracked;
     private float age;
 
     internal SupplyMenuView(SalvageMenuLayout ui, LoadoutCatalog catalog, Action back)
@@ -96,6 +96,8 @@ internal sealed class SupplyMenuView
         bool configured = itemCrate ? supply.itemPool.items.Exists(LoadoutCatalog.IsItemReward) :
             supply != null && supply.rewards.Any(r => r != null && r.IsConfigured && Array.IndexOf(catalog.items, r) >= 0);
         bool affordable = supply != null && supply.price >= 0 && VSTokens.Balance >= supply.price;
+        title.rectTransform.anchoredPosition = new Vector2(553, -107);
+        stock.rectTransform.anchoredPosition = new Vector2(555, -178);
         title.color = Paper;
         title.text = supply != null ? supply.title : "Supplies";
         stock.text = !configured ? "No stock" : remaining == 0 ? "Collection complete" :
@@ -118,6 +120,8 @@ internal sealed class SupplyMenuView
         if (reward != null)
         {
             if (!controls.interactable) return;
+            if (reward.rarity.HasValue && catalog.takeItemSound != null)
+                AudioManager.Play2D(catalog.takeItemSound, .72f);
             reward = null;
             Refresh(0);
             return;
@@ -126,7 +130,7 @@ internal sealed class SupplyMenuView
         reward = catalog.Draw(supplies[index]);
         if (reward == null) { Refresh(0); return; }
         age = 0;
-        revealed = false;
+        revealed = cracked = false;
         controls.interactable = false;
         title.text = supplies[index].title;
         price.text = stock.text = "";
@@ -149,6 +153,16 @@ internal sealed class SupplyMenuView
         int tier = (int)(reward.rarity ?? ItemRarity.Common);
         Color accent = reward.rarity.HasValue ? RunBuildDetails.RarityColor(reward.rarity.Value) : Gold;
         float impact = .63f + tier * .08f;
+        if (reward.rarity.HasValue && !cracked && age >= impact - .16f)
+        {
+            cracked = true;
+            var breaks = catalog.breakCrateSounds;
+            if (breaks != null && breaks.Length > 0)
+            {
+                var clip = breaks[UnityEngine.Random.Range(0, breaks.Length)];
+                if (clip != null) AudioManager.Play2D(clip, .6f);
+            }
+        }
         if (age < impact)
         {
             float t = age / impact;
@@ -166,6 +180,8 @@ internal sealed class SupplyMenuView
                 var texture = ItemPortraits.StartReveal(reward.previewPrefab, catalog.itemRotationSpeed);
                 float brightness = catalog.itemBrightness;
                 display.Show(texture, tint: new Color(brightness, brightness, brightness, 1f));
+                stock.rectTransform.anchoredPosition = new Vector2(555, -101);
+                title.rectTransform.anchoredPosition = new Vector2(553, -134);
                 description.text = reward.description;
                 var button = (RectTransform)open.transform;
                 button.anchoredPosition = new Vector2(553, -382);
@@ -175,7 +191,9 @@ internal sealed class SupplyMenuView
             title.text = reward.name;
             title.color = accent;
             stock.text = reward.detail;
-            if (catalog.revealSound != null) AudioManager.Play2D(catalog.revealSound, .72f, 1f + tier * .06f);
+            var cue = reward.rarity.HasValue ? catalog.ItemCue(reward.rarity.Value) : null;
+            if (cue != null) AudioManager.Play2D(cue, .9f);
+            else if (catalog.revealSound != null) AudioManager.Play2D(catalog.revealSound, .72f, 1f + tier * .06f);
         }
         float burst = Mathf.Clamp01((age - impact) / .48f);
         float travel = 1f - (1f - burst) * (1f - burst);
@@ -193,6 +211,8 @@ internal sealed class SupplyMenuView
         }
         if (burst >= 1f && !controls.interactable)
         {
+            if (reward.rarity.HasValue && catalog.choirSound != null)
+                AudioManager.Play2D(catalog.choirSound, .38f + .1f * tier);
             controls.interactable = true;
             open.gameObject.SetActive(true);
             open.GetComponentInChildren<TextMeshProUGUI>().text = "Continue";

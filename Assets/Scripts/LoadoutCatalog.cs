@@ -22,7 +22,22 @@ public sealed class LoadoutCatalog : ScriptableObject
     public Texture2D crateArtwork;
     public AudioClip latchSound, revealSound;
     [Header("Item reveal")]
+    public AudioClip[] breakCrateSounds;
+    public AudioClip getCommonSound, getRareSound, getEpicSound, getLegendarySound;
+    public AudioClip choirSound, takeItemSound;
     public float itemRotationSpeed = 25f;
+
+    internal AudioClip ItemCue(ItemRarity rarity)
+    {
+        switch (rarity)
+        {
+            case ItemRarity.Legendary: return getLegendarySound;
+            case ItemRarity.Epic: return getEpicSound;
+            case ItemRarity.Rare: return getRareSound;
+            default: return getCommonSound;
+        }
+    }
+
     [Range(.25f, 1f)] public float itemBrightness = .85f;
 
     internal List<LoadoutItem> Choices(LoadoutSlot slot)

@@ -173,7 +173,7 @@ internal sealed class RunBuildDetails
     private float Entry(RectTransform parent, RunReport.Entry entry, float x, float y, bool card)
     {
         float width = card ? ViewWidth : ColumnWidth;
-        var portrait = ItemPortraits.Get(entry.PreviewPrefab);
+        var portrait = entry.PreviewPrefab;
         float start = card || portrait != null ? 75 : 12;
         float textWidth = width - start - 12;
         var row = Plate(parent, entry.Name, x, y, width, 76, Surface, Edge, card ? Gold : Edge, 6).rectTransform;
@@ -197,7 +197,7 @@ internal sealed class RunBuildDetails
             if (portrait != null)
             {
                 var image = Box(row, "Item artwork", 8, 8, 57, 57).gameObject.AddComponent<RawImage>();
-                image.texture = portrait;
+                ItemPortraits.Bind(scroll.viewport, image, portrait);
                 image.raycastTarget = false;
             }
             Color rarityColor = RarityColor(entry.Rarity);

@@ -39,3 +39,12 @@ MonoBehaviour:
   crateArtwork: {fileID: 2800000, guid: e3b68576d13441e6acdaf17a547b1189, type: 3}
   latchSound: {fileID: 8300000, guid: 88b4999b14cacf548b59b60afee30c1e, type: 3}
   revealSound: {fileID: 8300000, guid: 55e6ba07f08c416428f7956bcd6baafe, type: 3}
+  getCommonSound: {fileID: 8300000, guid: 3c64b992d36be3e44ad92fecbce8be27, type: 3}
+  getRareSound: {fileID: 8300000, guid: 719b505f5598ef94f8a866ac9b62c448, type: 3}
+  getEpicSound: {fileID: 8300000, guid: 204a9054c0bf45e4ead3708517e76b45, type: 3}
+  getLegendarySound: {fileID: 8300000, guid: f17a9f628f32af4498ceba812a7ccece, type: 3}
+  choirSound: {fileID: 8300000, guid: 2221b36451ba9e74b885f33e3377852a, type: 3}
+  takeItemSound: {fileID: 8300000, guid: 86cb40bd6ca5547448b5f65989493895, type: 3}
+  breakCrateSounds:
+  - {fileID: 8300000, guid: 17d2da37465b9a94bba5b1283e522c04, type: 3}
+  - {fileID: 8300000, guid: 8e4ee08a3ec3bf54b8f0354d0c25341f, type: 3}
