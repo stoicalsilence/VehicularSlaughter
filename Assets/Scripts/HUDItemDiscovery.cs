@@ -135,11 +135,14 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     private void LateUpdate()
     {
         if(!ready||EventSystem.current==null)return;
+        if (descriptionScroll != null && GamepadInput.Look.y != 0f)
+            descriptionScroll.verticalNormalizedPosition = Mathf.Clamp01(
+                descriptionScroll.verticalNormalizedPosition + GamepadInput.Look.y * Time.unscaledDeltaTime);
         Vector2 mouse=Input.mousePosition;
         if(mouse!=lastPointer){lastPointer=mouse;if(focused!=null){focused=null;ClearMenuFocus();RefreshPointer(true);}}
         if(EventSystem.current.currentSelectedGameObject!=null)return;
         bool reverse=Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow);
-        if(!reverse&&!Input.GetKeyDown(KeyCode.RightArrow)&&!Input.GetKeyDown(KeyCode.DownArrow))return;
+        if(!GamepadInput.Active&&!reverse&&!Input.GetKeyDown(KeyCode.RightArrow)&&!Input.GetKeyDown(KeyCode.DownArrow))return;
         if(actions==null)return;
         for(int i=0;i<actions.Length;i++)
         {var a=actions[reverse?actions.Length-1-i:i];if(a!=null&&a.Available){EventSystem.current.SetSelectedGameObject(a.gameObject);break;}}

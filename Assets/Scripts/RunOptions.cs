@@ -10,6 +10,12 @@ public static class RunOptions
     public static float MasterVolume { get; private set; }
     public static float MusicVolume { get; private set; }
     public static float LookSensitivity { get; private set; }
+    public static float PadHorizontal { get; private set; }
+    public static float PadVertical { get; private set; }
+    public static float MoveDeadZone { get; private set; }
+    public static float LookDeadZone { get; private set; }
+    public static bool PadInvertY { get; private set; }
+    public static bool SwapSticks { get; private set; }
     public static bool InvertLook { get; private set; }
     public static bool DamageNumbers { get; private set; }
     public static bool Hitmarkers { get; private set; }
@@ -42,6 +48,16 @@ public static class RunOptions
         MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Music", 1f));
         LookSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Look", 1f), .25f, 3f);
         InvertLook = PlayerPrefs.GetInt(Prefix + "InvertY", 0) != 0;
+        PadHorizontal = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "PadX", LookSensitivity), .25f, 3f);
+        PadVertical = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "PadY", LookSensitivity), .25f, 3f);
+        MoveDeadZone = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "MoveDead", .19f), 0f, .5f);
+        LookDeadZone = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "LookDead", .16f), 0f, .5f);
+        PadInvertY = PlayerPrefs.GetInt(Prefix + "PadInvertY", InvertLook ? 1 : 0) != 0;
+        // Snapshot legacy shared preferences once, before the mouse can be tuned separately.
+        if (!PlayerPrefs.HasKey(Prefix + "PadX")) SetPadHorizontal(PadHorizontal);
+        if (!PlayerPrefs.HasKey(Prefix + "PadY")) SetPadVertical(PadVertical);
+        if (!PlayerPrefs.HasKey(Prefix + "PadInvertY")) SetPadInvert(PadInvertY);
+        SwapSticks = PlayerPrefs.GetInt(Prefix + "SwapSticks", 0) != 0;
         DamageNumbers = PlayerPrefs.GetInt(Prefix + "DamageNumbers", 1) != 0;
         Hitmarkers = PlayerPrefs.GetInt(Prefix + "Hitmarkers", 1) != 0;
         AudioListener.volume = MasterVolume;
@@ -74,6 +90,26 @@ public static class RunOptions
         LookSensitivity = Mathf.Clamp(multiplier, .25f, 3f);
         PlayerPrefs.SetFloat(Prefix + "Look", LookSensitivity);
         dirty = true;
+    }
+
+    private static float SetPadValue(string key, float value, float min, float max)
+    {
+        value = Mathf.Clamp(value, min, max);
+        PlayerPrefs.SetFloat(Prefix + key, value);
+        dirty = true;
+        return value;
+    }
+
+    public static void SetPadHorizontal(float v) => PadHorizontal = SetPadValue("PadX", v, .25f, 3f);
+    public static void SetPadVertical(float v) => PadVertical = SetPadValue("PadY", v, .25f, 3f);
+    public static void SetMoveDeadZone(float v) => MoveDeadZone = SetPadValue("MoveDead", v, 0f, .5f);
+    public static void SetLookDeadZone(float v) => LookDeadZone = SetPadValue("LookDead", v, 0f, .5f);
+    public static void SetPadInvert(bool on) { PadInvertY = on; SetFlag("PadInvertY", on); }
+    public static void SetSwapSticks(bool on)
+    {
+        SwapSticks = on;
+        SetFlag("SwapSticks", on);
+        GameInput.RefreshPrompts();
     }
 
     public static void SetInvert(bool on) { InvertLook = on; SetFlag("InvertY", on); }

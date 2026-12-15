@@ -102,14 +102,11 @@ public class VehicleOrbitCamera : MonoBehaviour
             ? Cursor.lockState == CursorLockMode.Locked
             : (!rotateOnlyWhileRightMouseHeld || Input.GetMouseButton(1));
 
-        if (!canReadMouse)
-            return;
-
-        float sensitivity = mouseSensitivity * RunOptions.LookSensitivity;
-        yaw += Input.GetAxis("Mouse X") * sensitivity;
-
-        float mouseY = Input.GetAxis("Mouse Y");
-        pitch += ((invertY ^ RunOptions.InvertLook) ? mouseY : -mouseY) * sensitivity;
+        Vector2 delta = GameInput.LookDelta;
+        if (canReadMouse)
+            delta += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y") * (RunOptions.InvertLook ? -1f : 1f)) * (mouseSensitivity * RunOptions.LookSensitivity);
+        yaw += delta.x;
+        pitch += invertY ? delta.y : -delta.y;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
         float scroll = GameInput.ZoomDelta;

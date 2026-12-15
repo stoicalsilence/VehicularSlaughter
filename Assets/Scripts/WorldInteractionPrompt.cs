@@ -16,6 +16,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     [SerializeField] private HUDPanel keycap;
     private IWorldInteraction nearest, displayed;
     private float nearestDistance;
+    private int bindingVersion;
     private int offeredFrame = -1;
 
     private void Awake()
@@ -48,7 +49,8 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
             return;
         }
 
-        bool changed = displayed != nearest;
+        bool changed = displayed != nearest || bindingVersion != GameInput.Version;
+        bindingVersion = GameInput.Version;
         displayed = nearest;
         if (changed)
         {
@@ -76,7 +78,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         action.text = verb;
         action.color = available ? SalvageMenuLayout.Paper : SalvageMenuLayout.Muted;
         keycap.gameObject.SetActive(available);
-        if (available) keyLabel.text = GameInput.KeyName(key);
+        if (available) keyLabel.text = GameInput.Display(GameAction.WorldInteract);
         var offset = action.rectTransform.offsetMin;
         offset.x = available ? 73f : 20f;
         action.rectTransform.offsetMin = offset;

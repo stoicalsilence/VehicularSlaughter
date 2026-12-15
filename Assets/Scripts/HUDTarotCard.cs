@@ -21,7 +21,7 @@ public sealed class HUDTarotCard : MonoBehaviour
     {
         if(captured)return;captured=true;RestPosition=Rect.anchoredPosition;RestScale=Rect.localScale;
         rimBase=captionFrame.borderColor;fillBase=captionFrame.fillColor;accentBase=captionFrame.accentColor;thicknessBase=captionFrame.borderThickness;
-        var nav=button.navigation;nav.mode=Navigation.Mode.None;button.navigation=nav;
+        var nav=button.navigation;nav.mode=Navigation.Mode.Horizontal;button.navigation=nav;
         button.transition=Selectable.Transition.None;
     }
     public void Bind(TarotCardDefinition card,int index)

@@ -43,7 +43,7 @@ public sealed class GrenadeMeter : MonoBehaviour
     private PlayerGrenades lastSource;
     private Context lastContext;
     private int lastCount, lastMax, lastSeconds, lastStep, lastSteps;
-    private KeyCode lastKey;
+    private int lastBindingVersion;
     private bool hasSnapshot;
     private RectTransform activePulseTarget;
     private Vector3 baseScale;
@@ -127,9 +127,9 @@ public sealed class GrenadeMeter : MonoBehaviour
                 capacityText.text = valid ? $"/ {max}" : "/ --";
         }
 
-        if (first || key != lastKey)
+        if (first || GameInput.Version != lastBindingVersion)
         {
-            if (keyText != null) keyText.text = key == KeyCode.None ? "--" : GameInput.CompactKeyName(key).ToUpperInvariant();
+            if (keyText != null) keyText.text = !GamepadInput.Active && key == KeyCode.None ? "--" : GameInput.CompactDisplay(GameAction.Grenade).ToUpperInvariant();
         }
 
         bool onFoot = context == Context.OnFoot;
@@ -167,7 +167,7 @@ public sealed class GrenadeMeter : MonoBehaviour
         lastSeconds = seconds;
         lastStep = step;
         lastSteps = steps;
-        lastKey = key;
+        lastBindingVersion = GameInput.Version;
         UpdatePulse();
     }
 

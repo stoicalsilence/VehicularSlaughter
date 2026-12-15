@@ -257,7 +257,12 @@ public sealed class StatTradeSystem : MonoBehaviour
         }
         inputReady = true;
         choiceCanvasGroup.interactable = true;
-        // Refresh real mouse focus once. No automatic first-option selection.
+        if (GamepadInput.Active)
+        {
+            optionA.button.Select();
+            return;
+        }
+        // Refresh real mouse focus once.
         if (EventSystem.current != null)
         {
             pointerHits.Clear();
@@ -274,6 +279,13 @@ public sealed class StatTradeSystem : MonoBehaviour
 #endif
         }
     }
+    private void LateUpdate()
+    {
+        if (IsOpen && inputReady && !resolving && GamepadInput.Active && EventSystem.current != null &&
+            EventSystem.current.currentSelectedGameObject == null)
+            optionA.button.Select();
+    }
+
     private void HighlightCard(HUDStatTradeCard card, bool enter)
     {
         if (!IsOpen || !inputReady || resolving || card == null) return;

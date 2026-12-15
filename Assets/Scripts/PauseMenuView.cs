@@ -8,8 +8,8 @@ internal sealed class PauseMenuView
 {
     internal enum ExitAction { Restart, MainMenu, Quit }
     private enum Page { Overview, BuildDetails, Options, Confirmation, Window, DisplayPreview, Bindings, FrameRate }
-    private enum Tab { Audio, Display, Controls, Gameplay, Camera }
-    private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay", "Camera" };
+    private enum Tab { Audio, Display, Controls, Gameplay, Camera, Gamepad }
+    private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay", "Camera", "Gamepad" };
     private static readonly int[] FrameLimits = { 0, 30, 60, 90, 120, 144, 165, 240, 360 };
 
     private readonly PauseMenu menu;
@@ -28,7 +28,9 @@ internal sealed class PauseMenuView
     private RunBuildDetails build;
     private DesktopDisplaySettings window;
     private ControlBindingsView bindings;
-    private TextMeshProUGUI timeLeft;
+    private TextMeshProUGUI timeLeft, resumeHint;
+    private bool lastDisconnected;
+    private int lastHintVersion;
     private int lastSeconds;
     private TarotEncounterDirector tarot;
     private int tarotIndex;
@@ -68,6 +70,9 @@ internal sealed class PauseMenuView
     internal void Animate(float dt)
     {
         ui.Animate(dt);
+        if (page == Page.Overview && resumeHint != null &&
+            (lastDisconnected != GamepadInput.Disconnected || lastHintVersion != GameInput.Version))
+            UpdateResumeHint();
         if (page == Page.DisplayPreview) UpdatePreviewTimer();
         if (page == Page.BuildDetails) build.ReadScrollKeys();
         if (page == Page.Bindings) bindings?.Animate(dt);
@@ -125,6 +130,13 @@ internal sealed class PauseMenuView
         return ui.Key(r, label, 24, y, 254, height, click, primary ? Brass : Surface, primary ? Gold : Edge);
     }
 
+    private void UpdateResumeHint()
+    {
+        lastDisconnected = GamepadInput.Disconnected;
+        lastHintVersion = GameInput.Version;
+        resumeHint.text = lastDisconnected ? "Controller disconnected" : PauseShortcut + "   Resume";
+    }
+
     private void Overview(string focus = "Resume")
     {
         page = Page.Overview;
@@ -151,7 +163,8 @@ internal sealed class PauseMenuView
             var main = RailKey(rail, "Main Menu", y, menu.MainMenu, height: 54);
             if (focus == "Main Menu") selected = main;
         }
-        ui.Label(rail, PauseShortcut + "   Resume", 25, 527, 251, 32, 17, Muted);
+        resumeHint = ui.Label(rail, "", 25, 527, 251, 32, 17, Muted);
+        UpdateResumeHint();
 
         int railCount = ui.Count;
         var r = Workspace("Run overview");
@@ -251,7 +264,7 @@ internal sealed class PauseMenuView
         for (int i = 0; i < TabNames.Length; ++i)
         {
             Tab target = (Tab)i;
-            tabButtons[i] = RailKey(rail, TabNames[i], 152 + 53 * i, () => ShowTab(target));
+            tabButtons[i] = RailKey(rail, TabNames[i], 148 + 49 * i, () => ShowTab(target), height: 45);
         }
         RailKey(rail, "Back", 450, Back);
         ui.Label(rail, PauseShortcut + "   Back", 25, 520, 251, 32, 17, Muted);
@@ -316,16 +329,28 @@ internal sealed class PauseMenuView
                 ui.Key(r, "Frame-rate limit", 362, 501, 310, 47, () => FrameRateSettings(), Surface, Edge);
                 break;
             case Tab.Controls:
-                ui.Range(r, "Look sensitivity", 124, 5, 60, Mathf.Round(RunOptions.LookSensitivity * 20),
+                ui.Range(r, "Mouse sensitivity", 124, 5, 60, Mathf.Round(RunOptions.LookSensitivity * 20),
                     v => (v / 20f).ToString("0.00") + "×", v => RunOptions.SetSensitivity(v / 20f));
-                Switch(r, 222, "Invert vertical look", () => RunOptions.InvertLook, RunOptions.SetInvert);
+                Switch(r, 222, "Invert mouse Y", () => RunOptions.InvertLook, RunOptions.SetInvert);
                 Switch(r, 300, "Radio charging", () => RunOptions.ToggleRadioCharge, RunOptions.SetToggleRadioCharge, HoldToggle);
-                ui.Key(r, "Keyboard & mouse bindings", 32, 416, 640, 62, () =>
+                ui.Key(r, "Keyboard, mouse & gamepad", 32, 416, 640, 62, () =>
                 {
                     page = Page.Bindings;
                     bindings = new ControlBindingsView(ui, OpenOptions);
                     bindings.Open();
                 }, Surface, Edge);
+                break;
+            case Tab.Gamepad:
+                ui.Range(r, "Horizontal sensitivity", 112, 5, 60, Mathf.Round(RunOptions.PadHorizontal * 20),
+                    v => (v / 20f).ToString("0.00") + "×", v => RunOptions.SetPadHorizontal(v / 20f));
+                ui.Range(r, "Vertical sensitivity", 190, 5, 60, Mathf.Round(RunOptions.PadVertical * 20),
+                    v => (v / 20f).ToString("0.00") + "×", v => RunOptions.SetPadVertical(v / 20f));
+                ui.Range(r, "Movement dead zone", 268, 0, 50, Mathf.Round(RunOptions.MoveDeadZone * 100),
+                    Percent, v => RunOptions.SetMoveDeadZone(v / 100f));
+                ui.Range(r, "Look dead zone", 346, 0, 50, Mathf.Round(RunOptions.LookDeadZone * 100),
+                    Percent, v => RunOptions.SetLookDeadZone(v / 100f));
+                Switch(r, 426, "Invert stick Y", () => RunOptions.PadInvertY, RunOptions.SetPadInvert);
+                Switch(r, 495, "Swap movement and look sticks", () => RunOptions.SwapSticks, RunOptions.SetSwapSticks);
                 break;
             case Tab.Gameplay:
                 Switch(r, 124, "Damage numbers", () => RunOptions.DamageNumbers, RunOptions.SetNumbers);
@@ -474,7 +499,7 @@ internal sealed class PauseMenuView
         return value;
     }
 
-    private static string PauseShortcut => GameInput.PrimaryKey(GameAction.Pause) == KeyCode.None
+    private static string PauseShortcut => GamepadInput.Active ? "MENU" : GameInput.PrimaryKey(GameAction.Pause) == KeyCode.None
         ? "ESC" : "ESC / " + GameInput.Display(GameAction.Pause).ToUpperInvariant();
 
     private static string Percent(float v) => Mathf.RoundToInt(v) + "%";

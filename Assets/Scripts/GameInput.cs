@@ -10,7 +10,7 @@ public enum GameAction
     Radio, ConfirmCall, AlternateCall, CancelCall, ZoomIn, ZoomOut
 }
 
-/// <summary>Keyboard/mouse action bindings shared by gameplay, settings and prompts.</summary>
+/// <summary>Keyboard, mouse and gamepad action bindings shared by gameplay, settings and prompts.</summary>
 public static class GameInput
 {
     [Flags] public enum Context { Foot = 1, Vehicle = 2, Radio = 4, All = 7 }
@@ -118,7 +118,12 @@ public static class GameInput
     { EnsureLoaded(); return bindings[(int)action, slot]; }
     public static KeyCode PrimaryKey(GameAction action) => GetBinding(action, 0) != KeyCode.None
         ? GetBinding(action, 0) : GetBinding(action, 1);
-    public static string Display(GameAction action) => KeyName(PrimaryKey(action));
+    internal static void RefreshPrompts() => Version++;
+    public static string Display(GameAction action) => GamepadInput.Active ? GamepadInput.Label(action) : KeyName(PrimaryKey(action));
+    public static string CompactDisplay(GameAction action) => GamepadInput.Active ? GamepadInput.Label(action).Replace("D-pad ", "D-") : CompactKeyName(PrimaryKey(action));
+    public static Vector2 LookDelta => Blocked ? Vector2.zero :
+        Vector2.Scale(GamepadInput.Look, new Vector2(220f * RunOptions.PadHorizontal,
+            (RunOptions.PadInvertY ? -160f : 160f) * RunOptions.PadVertical)) * Time.deltaTime;
     public static string CompactKeyName(KeyCode key)
     {
         switch (key)
@@ -176,6 +181,7 @@ public static class GameInput
 
     public static void ResetDefaults()
     {
+        GamepadInput.ResetBindings();
         EnsureLoaded();
         foreach (Definition definition in definitions)
         {
@@ -198,6 +204,14 @@ public static class GameInput
     {
         if (Blocked) return false;
         if (phase == 2 && Held(action)) return false;
+        return GamepadInput.Value(action, phase) > 0 || ReadBinding(action, phase, reserved);
+    }
+
+    public static float Strength(GameAction action) => Blocked ? 0f :
+        ReadBinding(action, 0) ? 1f : GamepadInput.Value(action);
+
+    private static bool ReadBinding(GameAction action, int phase, GameAction? reserved = null)
+    {
         for (int slot = 0; slot < 2; slot++)
         {
             KeyCode key = GetBinding(action, slot);
@@ -230,7 +244,8 @@ public static class GameInput
         get
         {
             if (Blocked) return 0f;
-            return ZoomAmount(GameAction.ZoomIn) - ZoomAmount(GameAction.ZoomOut);
+            return ZoomAmount(GameAction.ZoomIn) - ZoomAmount(GameAction.ZoomOut) +
+                (GamepadInput.Value(GameAction.ZoomIn) - GamepadInput.Value(GameAction.ZoomOut)) * Time.deltaTime;
         }
     }
     private static float ZoomAmount(GameAction action)
@@ -244,22 +259,8 @@ public static class GameInput
         return 0f;
     }
 
-    public static float Horizontal => MovementAxis(GameAction.MoveLeft, GameAction.MoveRight, "Horizontal",
-        KeyCode.A, KeyCode.D, KeyCode.LeftArrow, KeyCode.RightArrow);
-    public static float Vertical => MovementAxis(GameAction.MoveBackward, GameAction.MoveForward, "Vertical",
-        KeyCode.S, KeyCode.W, KeyCode.DownArrow, KeyCode.UpArrow);
-    private static float MovementAxis(GameAction negative, GameAction positive, string legacyAxis,
-        KeyCode oldNegative, KeyCode oldPositive, KeyCode oldAltNegative, KeyCode oldAltPositive)
-    {
-        if (Blocked) return 0f;
-        bool neg = Held(negative), pos = Held(positive);
-        if (neg || pos) return (pos ? 1f : 0f) - (neg ? 1f : 0f);
-        // Legacy axes combine keyboard and joystick. Ignore their old keyboard keys
-        // after rebinding, while preserving the existing analog stick fallback.
-        if (Input.GetKey(oldNegative) || Input.GetKey(oldPositive) ||
-            Input.GetKey(oldAltNegative) || Input.GetKey(oldAltPositive)) return 0f;
-        return Input.GetAxisRaw(legacyAxis);
-    }
+    public static float Horizontal => Strength(GameAction.MoveRight) - Strength(GameAction.MoveLeft);
+    public static float Vertical => Strength(GameAction.MoveForward) - Strength(GameAction.MoveBackward);
 
     public static string KeyName(KeyCode key)
     {

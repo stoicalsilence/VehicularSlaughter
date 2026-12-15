@@ -1208,7 +1208,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         }
         if (menuSelected) return;
         bool reverse = Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.UpArrow);
-        if (!reverse && !Input.GetKeyDown(KeyCode.RightArrow) && !Input.GetKeyDown(KeyCode.DownArrow)) return;
+        if (!GamepadInput.Active && !reverse && !Input.GetKeyDown(KeyCode.RightArrow) && !Input.GetKeyDown(KeyCode.DownArrow)) return;
         for (int n = 0; n < MaxChoiceCount; n++)
         {
             int index = reverse ? MaxChoiceCount - 1 - n : n;

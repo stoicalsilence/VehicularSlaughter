@@ -400,7 +400,17 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     {
         Camera eventCamera=uiCanvas.renderMode==RenderMode.ScreenSpaceOverlay?null:uiCanvas.worldCamera;
         Vector2 mouse=Input.mousePosition;int hit=-1;
-        for(int i=0;i<3;i++)if(RectTransformUtility.RectangleContainsScreenPoint(cards[i].Rect,mouse,eventCamera)){hit=i;break;}
+        if (GamepadInput.Active && EventSystem.current != null)
+        {
+            var selected = EventSystem.current.currentSelectedGameObject;
+            if (selected == null) cards[0].button.Select();
+            for (int i = 0; i < 3; i++)
+                if (EventSystem.current.currentSelectedGameObject == cards[i].button.gameObject) hit = i;
+        }
+        else
+        {
+            for(int i=0;i<3;i++)if(RectTransformUtility.RectangleContainsScreenPoint(cards[i].Rect,mouse,eventCamera)){hit=i;break;}
+        }
         if(hit!=hovered)
         {
             hovered=hit;
@@ -411,7 +421,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         for(int i=0;i<3;i++)
         {
             var c=cards[i];bool focus=i==hovered;Vector2 p=Vector2.zero;
-            if(focus && RectTransformUtility.ScreenPointToLocalPointInRectangle(c.Rect,mouse,eventCamera,out Vector2 local))
+            if(focus && !GamepadInput.Active && RectTransformUtility.ScreenPointToLocalPointInRectangle(c.Rect,mouse,eventCamera,out Vector2 local))
                 p=new Vector2(Mathf.Clamp(local.x/Mathf.Max(1f,c.Rect.rect.width*.5f),-1f,1f),Mathf.Clamp(local.y/Mathf.Max(1f,c.Rect.rect.height*.5f),-1f,1f));
             hoverAmount[i]=Mathf.Lerp(hoverAmount[i],focus?1f:0f,k);
             poseYaw[i]=Mathf.Lerp(poseYaw[i],-p.x*hoverTilt,k);posePitch[i]=Mathf.Lerp(posePitch[i],p.y*hoverTilt,k);poseLight[i]=Mathf.Lerp(poseLight[i],p.x,k);

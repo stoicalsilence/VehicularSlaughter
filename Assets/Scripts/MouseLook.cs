@@ -51,7 +51,10 @@ namespace Q3Movement
         {
             float yRot = Input.GetAxis("Mouse X") * m_XSensitivity * RunOptions.LookSensitivity;
             float xRot = Input.GetAxis("Mouse Y") * m_YSensitivity * RunOptions.LookSensitivity;
+            Vector2 stick = GameInput.LookDelta;
+            yRot += stick.x;
             if (RunOptions.InvertLook) xRot = -xRot;
+            xRot += stick.y;
 
             m_CharacterTargetRot *= Quaternion.Euler(0f, yRot, 0f);
             m_CameraTargetRot *= Quaternion.Euler(-xRot, 0f, 0f);

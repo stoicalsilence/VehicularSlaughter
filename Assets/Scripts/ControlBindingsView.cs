@@ -61,14 +61,25 @@ internal sealed class ControlBindingsView
         {
             if (!navigationSuppressed)
                 return mode == Mode.List && Input.GetKeyDown(KeyCode.Backspace) && ClearFocusedBinding();
-            if (Input.GetKeyDown(KeyCode.Escape)) { Back(); return true; }
-            if (Time.frameCount <= resumeFrame || Input.anyKey) return true;
+            if (Input.GetButtonDown("Cancel")) { Back(); return true; }
+            if (Time.frameCount <= resumeFrame || Input.anyKey || (slot == 2 && GamepadInput.AwaitingRelease)) return true;
             GameInput.Capturing = false;
             RestoreNavigation();
             return true;
         }
         if (Time.frameCount <= captureFrame) return true;
-        if (Input.GetKeyDown(KeyCode.Escape)) { Finish(); return true; }
+        if (slot == 2)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton7))
+            {
+                Finish();
+                return true;
+            }
+            var control = GamepadInput.Pressed();
+            if (control != GamepadInput.Control.Count) PreviewPad(control);
+            return true;
+        }
+        if (Input.GetButtonDown("Cancel")) { Finish(); return true; }
         if (!released)
         {
             if (!Input.anyKey) released = true;
@@ -106,7 +117,7 @@ internal sealed class ControlBindingsView
         mode = Mode.List;
         ui.Begin();
         var rail = Plate(ui.Sheet, "Controls", 0, 0, 302, 574, Ink, Edge, Gold, 18).rectTransform;
-        ui.Label(rail, "KEYBOARD & MOUSE", 24, 24, 254, 30, 17, Muted, true);
+        ui.Label(rail, "INPUT SETTINGS", 24, 24, 254, 30, 17, Muted, true);
         ui.Label(rail, "Controls", 22, 58, 260, 74, 57, Paper, true);
         Block(rail, "Divider", 24, 140, 254, 1, Edge);
         for (int i = 0; i < Groups.Length; i++)
@@ -145,8 +156,9 @@ internal sealed class ControlBindingsView
         ui.Label(r, Groups[group] + " bindings", 32, 20, 640, 67, 39, Paper, true);
         Block(r, "Divider", 32, 97, 640, 1, Edge);
         ui.Label(r, "ACTION", 32, 108, 284, 30, 15, Muted, true);
-        ui.Label(r, "PRIMARY", 334, 108, 158, 30, 15, Muted, true, TextAlignmentOptions.Center);
-        ui.Label(r, "ALTERNATE", 506, 108, 166, 30, 15, Muted, true, TextAlignmentOptions.Center);
+        ui.Label(r, "PRIMARY", 288, 108, 122, 30, 15, Muted, true, TextAlignmentOptions.Center);
+        ui.Label(r, "ALTERNATE", 419, 108, 122, 30, 15, Muted, true, TextAlignmentOptions.Center);
+        ui.Label(r, "GAMEPAD", 550, 108, 122, 30, 15, Gold, true, TextAlignmentOptions.Center);
         float y = 148;
         Selectable first = active;
         var rows = new List<Selectable[]>();
@@ -154,27 +166,33 @@ internal sealed class ControlBindingsView
         {
             if (definition.Group != group) continue;
             bool unbound = GameInput.PrimaryKey(definition.Action) == KeyCode.None;
-            var actionLabel = ui.Label(r, definition.Label, 32, y, 294, 34, 17, unbound ? Rust : Paper);
+            var actionLabel = ui.Label(r, definition.Label, 32, y, 248, 34, 17, unbound ? Rust : Paper);
             actionLabel.enableAutoSizing = true;
             actionLabel.fontSizeMin = 13f;
             actionLabel.fontSizeMax = 17f;
             actionLabel.enableWordWrapping = false;
-            var row = new Selectable[2];
-            for (int bindingSlot = 0; bindingSlot < 2; bindingSlot++)
+            var row = new Selectable[3];
+            for (int bindingSlot = 0; bindingSlot < 3; bindingSlot++)
             {
                 GameAction target = definition.Action;
                 int targetSlot = bindingSlot;
-                KeyCode key = GameInput.GetBinding(target, targetSlot);
-                var button = ui.Key(r, GameInput.KeyName(key), bindingSlot == 0 ? 334 : 506, y,
-                    bindingSlot == 0 ? 158 : 166, 34, () => Capture(target, targetSlot),
-                    Surface, key == KeyCode.None ? Edge : Cyan, true);
+                bool pad = targetSlot == 2;
+                float x = 288 + 131 * targetSlot;
+                if (pad && !GamepadInput.CanBind(GamepadInput.Binding(target)))
+                {
+                    ui.Label(r, GamepadInput.Label(target), x, y, 122, 34, 17, Muted, true, TextAlignmentOptions.Center);
+                    continue;
+                }
+                KeyCode key = pad ? KeyCode.None : GameInput.GetBinding(target, targetSlot);
+                var button = ui.Key(r, pad ? GamepadInput.Label(target) : GameInput.KeyName(key), x, y,
+                    122, 34, () => Capture(target, targetSlot), Surface, pad ? Gold : key == KeyCode.None ? Edge : Cyan, true);
                 var keyLabel = button.GetComponentInChildren<TMP_Text>();
                 keyLabel.enableAutoSizing = true;
                 keyLabel.fontSizeMin = 12f;
                 keyLabel.fontSizeMax = 20f;
                 keyLabel.enableWordWrapping = false;
                 row[bindingSlot] = button;
-                bindingSlots.Add(button.gameObject, new BindingSlot(target, targetSlot));
+                if (!pad) bindingSlots.Add(button.gameObject, new BindingSlot(target, targetSlot));
                 if (focusBinding && target == action && targetSlot == slot) first = button;
             }
             rows.Add(row);
@@ -182,14 +200,18 @@ internal sealed class ControlBindingsView
         }
         ui.Wire(railCount, first, active);
         for (int row = 0; row < rows.Count; row++)
-            for (int column = 0; column < 2; column++)
+            for (int column = 0; column < 3; column++)
             {
                 var button = rows[row][column];
+                if (button == null) continue;
                 var navigation = button.navigation;
-                navigation.selectOnUp = rows[Mathf.Max(0, row - 1)][column];
-                navigation.selectOnDown = rows[Mathf.Min(rows.Count - 1, row + 1)][column];
-                navigation.selectOnLeft = column == 0 ? (Selectable)active : rows[row][0];
-                navigation.selectOnRight = rows[row][1];
+                int above = row - 1, below = row + 1;
+                while (above >= 0 && rows[above][column] == null) above--;
+                while (below < rows.Count && rows[below][column] == null) below++;
+                navigation.selectOnUp = above >= 0 ? rows[above][column] : button;
+                navigation.selectOnDown = below < rows.Count ? rows[below][column] : button;
+                navigation.selectOnLeft = column == 0 ? (Selectable)active : rows[row][column - 1];
+                navigation.selectOnRight = rows[row][Mathf.Min(2, column + 1)] ?? button;
                 button.navigation = navigation;
             }
     }
@@ -208,15 +230,51 @@ internal sealed class ControlBindingsView
         released = false; captureFrame = Time.frameCount;
         SuppressNavigation();
         GameInput.Capturing = true;
+        if (slot == 2)
+        {
+            var pad = Modal("Choose a gamepad input", 335);
+            ui.Label(pad, GameInput.Describe(action).Label, 32, 107, 644, 43, 26, Gold, true);
+            ui.Label(pad, "Press a button, trigger or D-pad direction. Menu / Esc to cancel.", 32, 157, 644, 72, 21, Paper);
+            ui.Key(pad, "Cancel", 30, 250, 648, 51, Finish, Surface, Edge);
+            return;
+        }
         var r = Modal("Choose an input", 335);
         ui.Label(r, GameInput.Describe(action).Label + " / " + (slot == 0 ? "Primary" : "Alternate"),
             32, 107, 644, 43, 26, Gold, true);
-        ui.Label(r, "Make an input to replace. Esc to cancel", 32, 162, 644, 58, 22, Paper);
+        ui.Label(r, "Make an input to replace. Esc / B to cancel", 32, 162, 644, 58, 22, Paper);
         var clear = ui.Key(r, "Clear this slot", 30, 250, 315, 51, () => Accept(KeyCode.None), Surface, Edge);
         var cancel = ui.Key(r, "Cancel", 363, 250, 315, 51, Finish, Surface, Edge);
         clearRect = (RectTransform)clear.transform;
         cancelRect = (RectTransform)cancel.transform;
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    private void PreviewPad(GamepadInput.Control target)
+    {
+        var changes = GamepadInput.PlanSwap(action, target);
+        if (changes.Count == 0) { Finish(); return; }
+        mode = Mode.Conflict;
+        Quarantine();
+        var panel = Modal("Apply gamepad changes?", 482);
+        var summary = new StringBuilder();
+        foreach (var entry in changes)
+        {
+            var def = GameInput.Describe(entry.Key);
+            summary.Append(Groups[def.Group]).Append(" / ").Append(def.Label)
+                .Append("    ").Append(GamepadInput.Label(entry.Key)).Append(" -> ")
+                .AppendLine(GamepadInput.Name(entry.Value));
+        }
+        var text = ui.Label(panel, summary.ToString(), 32, 103, 644, 278, 21, Paper);
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 14;
+        text.fontSizeMax = 21;
+        var apply = ui.Key(panel, "Apply", 30, 401, 315, 51, () =>
+        {
+            GamepadInput.Rebind(action, target);
+            Finish();
+        }, Brass, Gold);
+        ui.Key(panel, "Cancel", 363, 401, 315, 51, Finish, Surface, Edge);
+        ui.Wire(0, apply);
     }
 
     private void Accept(KeyCode key)
@@ -259,7 +317,7 @@ internal sealed class ControlBindingsView
     {
         mode = Mode.Reset;
         var r = Modal("Reset all key bindings?", 311);
-        ui.Label(r, "Restore default keyboard and mouse controls in every category?", 32, 112, 644, 78, 24, Paper);
+        ui.Label(r, "Restore default keyboard, mouse and gamepad bindings in every category?", 32, 112, 644, 78, 24, Paper);
         ui.Key(r, "Reset all bindings", 30, 228, 315, 51, () => { GameInput.ResetDefaults(); Finish(); }, Brass, Gold);
         var cancel = ui.Key(r, "Cancel", 363, 228, 315, 51, Finish, Surface, Edge);
         ui.Wire(0, cancel);

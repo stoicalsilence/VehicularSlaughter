@@ -1249,28 +1249,23 @@ public class CarController : MonoBehaviour
 
         //CAR PHYSICS
 
-        // Keyboard controls: W/S drive, A/D steer, and Space applies the handbrake.
+        // Preserve the ramp rates while following analog trigger and steering targets.
         if (forwardInput)
         {
             CancelInvoke("DecelerateCar");
             deceleratingCar = false;
-            GoForward();
+            DriveForward(GameInput.Strength(GameAction.Accelerate));
         }
         if (reverseInput)
         {
             CancelInvoke("DecelerateCar");
             deceleratingCar = false;
-            GoReverse();
+            DriveReverse(GameInput.Strength(GameAction.Reverse));
         }
 
-        if (playerDrivingEnabled && GameInput.Held(GameAction.SteerLeft))
-        {
-            TurnLeft();
-        }
-        if (playerDrivingEnabled && GameInput.Held(GameAction.SteerRight))
-        {
-            TurnRight();
-        }
+        float steering = playerDrivingEnabled
+            ? GameInput.Strength(GameAction.SteerRight) - GameInput.Strength(GameAction.SteerLeft) : 0f;
+        if (steering != 0f) Steer(steering);
         if (handbrakeInput)
         {
             CancelInvoke("DecelerateCar");
@@ -1290,7 +1285,7 @@ public class CarController : MonoBehaviour
             InvokeRepeating("DecelerateCar", 0f, 0.1f);
             deceleratingCar = true;
         }
-        if (!GameInput.Held(GameAction.SteerLeft) && !GameInput.Held(GameAction.SteerRight) && steeringAxis != 0f)
+        if (steering == 0f && (steeringAxis != 0f || frontLeftCollider.steerAngle != 0f))
         {
             ResetSteeringAngle();
         }
@@ -1446,54 +1441,24 @@ public class CarController : MonoBehaviour
     //
 
     //The following method turns the front car wheels to the left. The speed of this movement will depend on the steeringSpeed variable.
-    public void TurnLeft()
+    public void TurnLeft() => Steer(-1f);
+    public void TurnRight() => Steer(1f);
+
+    private void Steer(float target)
     {
         if (vehicleWrecked || IsEmpDisabled) return;
-        steeringAxis = steeringAxis - (Time.deltaTime * 10f * steeringSpeed);
-        if (steeringAxis < -1f)
-        {
-            steeringAxis = -1f;
-        }
+        steeringAxis = Mathf.MoveTowards(steeringAxis, target, Time.deltaTime * 10f * steeringSpeed);
         var steeringAngle = steeringAxis * maxSteeringAngle;
+        if (steeringAxis == 0f && Mathf.Abs(frontLeftCollider.steerAngle) < .05f)
+        {
+            frontLeftCollider.steerAngle = frontRightCollider.steerAngle = 0f;
+            return;
+        }
         frontLeftCollider.steerAngle = Mathf.Lerp(frontLeftCollider.steerAngle, steeringAngle, steeringSpeed);
         frontRightCollider.steerAngle = Mathf.Lerp(frontRightCollider.steerAngle, steeringAngle, steeringSpeed);
     }
 
-    //The following method turns the front car wheels to the right. The speed of this movement will depend on the steeringSpeed variable.
-    public void TurnRight()
-    {
-        if (vehicleWrecked || IsEmpDisabled) return;
-        steeringAxis = steeringAxis + (Time.deltaTime * 10f * steeringSpeed);
-        if (steeringAxis > 1f)
-        {
-            steeringAxis = 1f;
-        }
-        var steeringAngle = steeringAxis * maxSteeringAngle;
-        frontLeftCollider.steerAngle = Mathf.Lerp(frontLeftCollider.steerAngle, steeringAngle, steeringSpeed);
-        frontRightCollider.steerAngle = Mathf.Lerp(frontRightCollider.steerAngle, steeringAngle, steeringSpeed);
-    }
-
-    //The following method takes the front car wheels to their default position (rotation = 0). The speed of this movement will depend
-    // on the steeringSpeed variable.
-    public void ResetSteeringAngle()
-    {
-        if (vehicleWrecked || IsEmpDisabled) return;
-        if (steeringAxis < 0f)
-        {
-            steeringAxis = steeringAxis + (Time.deltaTime * 10f * steeringSpeed);
-        }
-        else if (steeringAxis > 0f)
-        {
-            steeringAxis = steeringAxis - (Time.deltaTime * 10f * steeringSpeed);
-        }
-        if (Mathf.Abs(frontLeftCollider.steerAngle) < 1f)
-        {
-            steeringAxis = 0f;
-        }
-        var steeringAngle = steeringAxis * maxSteeringAngle;
-        frontLeftCollider.steerAngle = Mathf.Lerp(frontLeftCollider.steerAngle, steeringAngle, steeringSpeed);
-        frontRightCollider.steerAngle = Mathf.Lerp(frontRightCollider.steerAngle, steeringAngle, steeringSpeed);
-    }
+    public void ResetSteeringAngle() => Steer(0f);
 
     // This method matches both the position and rotation of the WheelColliders with the WheelMeshes.
     void AnimateWheelMeshes()
@@ -1535,7 +1500,9 @@ public class CarController : MonoBehaviour
     //
 
     // This method apply positive torque to the wheels in order to go forward.
-    public void GoForward()
+    public void GoForward() => DriveForward(1f);
+
+    private void DriveForward(float pressure)
     {
         if (vehicleWrecked || IsEmpDisabled) return;
         //If the forces aplied to the rigidbody in the 'x' asis are greater than
@@ -1551,17 +1518,13 @@ public class CarController : MonoBehaviour
             DriftCarPS();
         }
         // The following part sets the throttle power to 1 smoothly.
-        throttleAxis = throttleAxis + (Time.deltaTime * 3f);
-        if (throttleAxis > 1f)
-        {
-            throttleAxis = 1f;
-        }
+        throttleAxis = Mathf.MoveTowards(throttleAxis, pressure, Time.deltaTime * 3f);
         //If the car is going backwards, then apply brakes in order to avoid strange
         //behaviours. If the local velocity in the 'z' axis is less than -1f, then it
         //is safe to apply positive torque to go forward.
         if (localVelocityZ < -1f)
         {
-            Brakes();
+            ApplyBrakes(pressure);
         }
         else
         {
@@ -1591,7 +1554,9 @@ public class CarController : MonoBehaviour
     }
 
     // This method apply negative torque to the wheels in order to go backwards.
-    public void GoReverse()
+    public void GoReverse() => DriveReverse(1f);
+
+    private void DriveReverse(float pressure)
     {
         if (vehicleWrecked || IsEmpDisabled) return;
         //If the forces aplied to the rigidbody in the 'x' asis are greater than
@@ -1607,17 +1572,13 @@ public class CarController : MonoBehaviour
             DriftCarPS();
         }
         // The following part sets the throttle power to -1 smoothly.
-        throttleAxis = throttleAxis - (Time.deltaTime * 6f);
-        if (throttleAxis < -1f)
-        {
-            throttleAxis = -1f;
-        }
+        throttleAxis = Mathf.MoveTowards(throttleAxis, -pressure, Time.deltaTime * 6f);
         //If the car is still going forward, then apply brakes in order to avoid strange
         //behaviours. If the local velocity in the 'z' axis is greater than 1f, then it
         //is safe to apply negative torque to go reverse.
         if (localVelocityZ > 1f)
         {
-            Brakes();
+            ApplyBrakes(pressure);
         }
         else
         {
@@ -1720,7 +1681,9 @@ public class CarController : MonoBehaviour
     }
 
     // This function applies brake torque to the wheels according to the brake force given by the user.
-    public void Brakes()
+    public void Brakes() => ApplyBrakes(1f);
+
+    private void ApplyBrakes(float pressure)
     {
         // Do not apply drive torque and braking torque at the same time when
         // changing between forward and reverse.
@@ -1729,10 +1692,10 @@ public class CarController : MonoBehaviour
         rearLeftCollider.motorTorque = 0f;
         rearRightCollider.motorTorque = 0f;
 
-        frontLeftCollider.brakeTorque = brakeForce;
-        frontRightCollider.brakeTorque = brakeForce;
-        rearLeftCollider.brakeTorque = brakeForce;
-        rearRightCollider.brakeTorque = brakeForce;
+        frontLeftCollider.brakeTorque = brakeForce * pressure;
+        frontRightCollider.brakeTorque = brakeForce * pressure;
+        rearLeftCollider.brakeTorque = brakeForce * pressure;
+        rearRightCollider.brakeTorque = brakeForce * pressure;
     }
 
     // This function is used to make the car lose traction. By using this, the car will start drifting. The amount of traction lost
