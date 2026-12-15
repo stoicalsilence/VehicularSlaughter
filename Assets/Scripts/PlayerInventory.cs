@@ -180,6 +180,7 @@ public sealed class ItemDefinition
 
     [Header("3D Preview")]
     public GameObject previewPrefab;
+    public Texture2D buildArtwork;
 
     [Header("Stat Effects")]
     public List<ItemStatModifier> statModifiers =

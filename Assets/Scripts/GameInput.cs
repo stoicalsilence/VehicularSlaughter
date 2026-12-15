@@ -45,7 +45,7 @@ public static class GameInput
         new Definition(GameAction.Pause, "Pause (Esc always available)", 0, Context.All, KeyCode.P),
         new Definition(GameAction.Fire, "Fire weapon", 1, Context.Foot, KeyCode.Mouse0),
         new Definition(GameAction.Reload, "Reload weapon", 1, Context.Foot, KeyCode.R),
-        new Definition(GameAction.Grenade, "Throw grenade", 1, Context.Foot | Context.Radio, KeyCode.G),
+        new Definition(GameAction.Grenade, "Throw grenade", 1, Context.Foot | Context.Radio, KeyCode.Mouse1, KeyCode.G),
         new Definition(GameAction.MarkTarget, "Mark turret target", 1, Context.Foot | Context.Radio, KeyCode.Q),
         new Definition(GameAction.WorldInteract, "Interact", 1, Context.Foot | Context.Radio, KeyCode.F),
         new Definition(GameAction.Accelerate, "Accelerate", 2, Context.Vehicle, KeyCode.W, KeyCode.UpArrow),
@@ -193,7 +193,8 @@ public static class GameInput
     public static bool Held(GameAction action) => Read(action, 0);
     public static bool Down(GameAction action) => Read(action, 1);
     public static bool Up(GameAction action) => Read(action, 2);
-    private static bool Read(GameAction action, int phase)
+    internal static bool DownExcept(GameAction action, GameAction reserved) => Read(action, 1, reserved);
+    private static bool Read(GameAction action, int phase, GameAction? reserved = null)
     {
         if (Blocked) return false;
         if (phase == 2 && Held(action)) return false;
@@ -201,6 +202,7 @@ public static class GameInput
         {
             KeyCode key = GetBinding(action, slot);
             if (key == KeyCode.None) continue;
+            if (reserved.HasValue && (key == GetBinding(reserved.Value, 0) || key == GetBinding(reserved.Value, 1))) continue;
             if (ReadKey(key, phase)) return true;
         }
         return false;

@@ -24,7 +24,6 @@ public sealed class PlayerGrenades : MonoBehaviour
     [SerializeField] private GameObject explosionPrefab;
 
     [Header("Throw Feel")]
-    [SerializeField] private KeyCode throwKey = KeyCode.G;
     [Tooltip("Upward bias applied to the camera look direction for a reliable lob.")]
     [SerializeField, Range(0f, 1.5f)] private float upwardLob = 0.38f;
     [Tooltip("How much of the player's current movement velocity is inherited.")]
@@ -76,7 +75,6 @@ public sealed class PlayerGrenades : MonoBehaviour
 
     private void Awake()
     {
-        GameInput.RegisterLegacyDefault(GameAction.Grenade, throwKey);
         if (playerStats == null)
             playerStats = GetComponentInParent<PlayerStats>();
         if (vehicleInteractor == null)
@@ -112,7 +110,8 @@ public sealed class PlayerGrenades : MonoBehaviour
         // Recharge runs even in a vehicle or while the radio is equipped.
         UpdateRecharge(Time.deltaTime);
 
-        if (GameInput.Down(GameAction.Grenade))
+        bool radioOut = playerRadio != null && playerRadio.State != PlayerRadio.RadioState.WeaponReady;
+        if (radioOut ? GameInput.DownExcept(GameAction.Grenade, GameAction.AlternateCall) : GameInput.Down(GameAction.Grenade))
             TryThrow();
 
         RefreshHud();

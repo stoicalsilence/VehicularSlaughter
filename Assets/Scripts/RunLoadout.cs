@@ -11,7 +11,7 @@ public static class RunLoadout
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset() { Weapon = Vehicle = Perk = null; }
 
-    private static string Key(LoadoutSlot slot) => "VS.Loadout.Selected." + slot;
+    internal static string Key(LoadoutSlot slot) => "VS.Loadout.Selected." + slot;
 
     internal static LoadoutItem Recall(LoadoutSlot slot, List<LoadoutItem> choices)
     {

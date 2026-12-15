@@ -33,14 +33,14 @@ internal sealed class EquipmentDisplay
         empty = ui.Label(clip, "", 0, 0, w - 8, h - 8, 64, Edge, false, TextAlignmentOptions.Center);
     }
 
-    internal void Show(Texture2D texture, bool concealed = false, int step = 0, string symbol = "")
+    internal void Show(Texture2D texture, bool concealed = false, int step = 0, string symbol = "", Color? tint = null)
     {
         front = 1 - front;
         var face = faces[front];
         face.transform.SetAsLastSibling();
         face.texture = texture;
         face.enabled = texture != null;
-        face.color = concealed ? (Color)new Color32(52, 70, 77, 255) : Color.white;
+        face.color = concealed ? (Color)new Color32(52, 70, 77, 255) : (tint ?? Color.white);
         if (texture != null)
         {
             float scale = Mathf.Min((window.sizeDelta.x - 100f) / texture.width, (window.sizeDelta.y - 28f) / texture.height);

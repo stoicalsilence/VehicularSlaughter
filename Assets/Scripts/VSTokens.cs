@@ -5,7 +5,7 @@ internal static class VSTokens
 {
     internal const int KillsPerToken = 50;
     internal const int VictoryBonus = 10;
-    private const string Key = "VS.TokenBalance";
+    internal const string Key = "VS.TokenBalance";
     internal static long Balance => long.TryParse(PlayerPrefs.GetString(Key, "0"), out var value) ? value : 0L;
     // The wallet is first created by a positive credit, including in older saves.
     internal static bool HasEarned => PlayerPrefs.HasKey(Key);

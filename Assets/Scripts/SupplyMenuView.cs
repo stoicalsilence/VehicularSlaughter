@@ -86,7 +86,8 @@ internal sealed class SupplyMenuView
         open.SetPalette(open.interactable ? Brass : Ink, open.interactable ? Gold : Edge);
         previous.gameObject.SetActive(supplies.Length > 1);
         next.gameObject.SetActive(supplies.Length > 1);
-        display.Show(catalog.crateArtwork, remaining == 0, direction);
+        var tint = supply != null ? supply.crateTint : Color.white;
+        display.Show(catalog.crateArtwork, false, direction, tint: remaining == 0 ? tint * new Color(.65f, .65f, .65f, 1f) : tint);
         ui.WireAvailable(open.interactable ? open : supplies.Length > 1 ? next : backKey);
     }
 

@@ -9,6 +9,7 @@ public sealed class LoadoutCatalog : ScriptableObject
     public sealed class Supply
     {
         public string title;
+        public Color crateTint = Color.white;
         [Min(0)] public int price = 5;
         public LoadoutItem[] rewards = new LoadoutItem[0];
     }

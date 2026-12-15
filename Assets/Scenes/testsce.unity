@@ -39361,7 +39361,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: 771ce407ce807b74885ec23ebd1e6647, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 0.85
   m_Pitch: 0.75
   Loop: 1
@@ -133462,6 +133462,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 761868898729899723, guid: ccf1c211c83b9b248a90bfeeb8e2d78f, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 292350f04ef44dd4afbafa1da82f238c, type: 3}
     statModifiers:
     - target: 0
       playerStat: 6
@@ -133475,6 +133476,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 5861210053045348879, guid: 492027260ce67d64392318b564b89746, type: 3}
+    buildArtwork: {fileID: 2800000, guid: ed3e77d376f14998a534cd74948a88e7, type: 3}
     statModifiers:
     - target: 0
       playerStat: 1
@@ -133488,6 +133490,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 2311514784870284134, guid: c815621329b5a4d4a8affc956d940994, type: 3}
+    buildArtwork: {fileID: 2800000, guid: f97bd592689f4f84943c1ea3b90a7b4c, type: 3}
     statModifiers:
     - target: 0
       playerStat: 3
@@ -133501,6 +133504,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 3295662577375106750, guid: 9d3f97f3d0f99ba4da5456200f34c98f, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 0cb7c78f9d74488f83ec5095d5f93451, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133514,6 +133518,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 8
     previewPrefab: {fileID: 919132149155446097, guid: 466c56d384085d84ca2d10d069ff79d6, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 845df886bf1e4dffa4f28e7ac9014432, type: 3}
     statModifiers:
     - target: 0
       playerStat: 34
@@ -133527,6 +133532,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 4674858166017604952, guid: 93fe256dcb6383940a03ad62dc7d2497, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 68ca25e81abd4e55965fccd3b811b1b4, type: 3}
     statModifiers:
     - target: 0
       playerStat: 5
@@ -133546,6 +133552,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 2536454699101967908, guid: 145308c5b279bb64d85b7e725721d060, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 13fec73e8c5846148cf5fdf0efb643f1, type: 3}
     statModifiers:
     - target: 0
       playerStat: 7
@@ -133565,6 +133572,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 2776864903580773233, guid: 7d7a424239d52e84f85cb73c66ec48fe, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 2f8a21eaf60245caa4c297a4315d61c7, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133578,6 +133586,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 8286232946932809587, guid: fa4582ea41db304459fc8f8c771df39c, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 9b27aaad61e047e68a77c3bd1cd081eb, type: 3}
     statModifiers:
     - target: 0
       playerStat: 20
@@ -133597,6 +133606,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 5237072361488731970, guid: e2e7c2c20175c6344ae11f361d4b0adc, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 894924e413d14710a6bd004850031fad, type: 3}
     statModifiers:
     - target: 0
       playerStat: 25
@@ -133616,6 +133626,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 6923793556829693603, guid: 97c6fb30cd8bdf14a87c360670b1b37f, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 16a6af630a054424a610523eb3a5bf2a, type: 3}
     statModifiers:
     - target: 0
       playerStat: 10
@@ -133647,6 +133658,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 7805608063900908734, guid: 9ccdf13176f4c9c4b831e5467e90aaa0, type: 3}
+    buildArtwork: {fileID: 2800000, guid: db1f57f506214401b9aaad990672f788, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133660,6 +133672,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 585750037815515359, guid: e853b37d45189fc4e8d6da5548fc77b9, type: 3}
+    buildArtwork: {fileID: 2800000, guid: ec4beba91bda4c9d902cf83af1907837, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133674,6 +133687,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 5
     previewPrefab: {fileID: 5523733703105892284, guid: 9a9c5908b2ad6af489e54b30e6c0d3b2, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 16c6041424c04c8c8d81d6484d510cce, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133693,6 +133707,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 919132149155446097, guid: b14130b4ee607d24095d178be58c06a4, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 4dc0f5b037944c728d50bd913c3b2bdc, type: 3}
     statModifiers: []
   - displayName: Thunder Round
     description: First shot of every magazine creates a shockwave at each enemy hit,
@@ -133701,6 +133716,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 5
     previewPrefab: {fileID: 919132149155446097, guid: d8e916e58969bd0428c6440a1eca5d34, type: 3}
+    buildArtwork: {fileID: 2800000, guid: e411a865b4e843fa944bda34abbfa0a2, type: 3}
     statModifiers: []
   - displayName: AP-46
     description: Increases Gun and Turret's Fire Rate.
@@ -133708,6 +133724,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 7601791583016422088, guid: 5ce737fdae11eee498df82a7d0224195, type: 3}
+    buildArtwork: {fileID: 2800000, guid: bce1965016fa41f380636ceb11849f0b, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133727,6 +133744,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 9030237585706895221, guid: 26965b514d64c6446ba29c0bff42962a, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 6202799f8f0e415595c5a9d7b09919ff, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133764,6 +133782,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 1329484641463470796, guid: ca8e2eb0df35e4f4f8adb711dda3db4c, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 5497ef10c53a43199f87bd14682770bf, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133784,6 +133803,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 5064933814203051938, guid: 2124a1c197b54d34f9bdaba5e016035e, type: 3}
+    buildArtwork: {fileID: 2800000, guid: f2222fdd55e1494ba8679a47e1e8d6b7, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133797,6 +133817,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 8816792845116015537, guid: ccf9504bee426dc46b4da0daf1522872, type: 3}
+    buildArtwork: {fileID: 2800000, guid: eaaa2cc96d3d48c9885b449a096d13f7, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133816,6 +133837,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 9
     previewPrefab: {fileID: 3160885456103283147, guid: 23c6a9a53953a8948bf9d8b6fcc1af35, type: 3}
+    buildArtwork: {fileID: 2800000, guid: a5d78e3dd7bd49bfa8e13a81d8773445, type: 3}
     statModifiers:
     - target: 0
       playerStat: 5
@@ -133848,6 +133870,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 5158661034931090287, guid: 2d5ec58421a2ce843bebce3500f07236, type: 3}
+    buildArtwork: {fileID: 2800000, guid: ae432fae4b584089a3eba58fc74bd5f4, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133861,6 +133884,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 5152200675953253980, guid: 89c80b6dfe6f71d428bccfe9fa7cc897, type: 3}
+    buildArtwork: {fileID: 2800000, guid: e264b0c9b4c547d1a705e9013589059f, type: 3}
     statModifiers:
     - target: 0
       playerStat: 18
@@ -133874,6 +133898,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 698126929551453640, guid: 60e5c8871a95c2e4d966e019ae49195c, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 76e33e0a22bc4d3483d1e086020d48b3, type: 3}
     statModifiers:
     - target: 0
       playerStat: 30
@@ -133888,6 +133913,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 4
     previewPrefab: {fileID: 2675405662478285869, guid: 023564dce7c703e4a8d166bf73691258, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 1b9354010fa940f3941cb23a2e033616, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133902,6 +133928,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 20
     previewPrefab: {fileID: 1785796432161113204, guid: 7b0994f2eb3777f408a7cd4ea31db1fc, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 2cdcba94853045b09cb3f9a41900b8db, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133916,6 +133943,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 10
     previewPrefab: {fileID: 4893344909188521390, guid: 8ffce5400d73f1a47bf7b7b05aa140c6, type: 3}
+    buildArtwork: {fileID: 2800000, guid: de623438124945df8a4180ca78895448, type: 3}
     statModifiers: []
   - displayName: Ram Rod
     description: First shot of every magazine deals +100% damage
@@ -133923,6 +133951,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 1772579380246722853, guid: 76e1817fdec888b488746ef92532f39e, type: 3}
+    buildArtwork: {fileID: 2800000, guid: d94cbefa89a84971a35f0b60c723767b, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133936,6 +133965,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 5
     previewPrefab: {fileID: 6092025552908699499, guid: c4d217e70b6569a4fabba9e9ede3267d, type: 3}
+    buildArtwork: {fileID: 2800000, guid: dbe9da354be448daa220a4b6e5199558, type: 3}
     statModifiers: []
   - displayName: Assorted Popsicles
     description: Greatly Increase Gun & Turret Fire Rate, but also increase bullet
@@ -133944,6 +133974,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 5593582987753031332, guid: b146e4d6df37ae54abbc29593754000c, type: 3}
+    buildArtwork: {fileID: 2800000, guid: a6f565d100c3474dbccabf8b8f01522e, type: 3}
     statModifiers:
     - target: 1
       playerStat: 0
@@ -133975,6 +134006,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 10
     previewPrefab: {fileID: 4728493438278112072, guid: 252b25437425a694ba2d45a941b6f620, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 1847e62bd9ce4d299af98e51953318b0, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -133988,6 +134020,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 10
     previewPrefab: {fileID: 1831310128827376176, guid: 9b207959de684734380832b833be078b, type: 3}
+    buildArtwork: {fileID: 2800000, guid: aa500e888bd14e749b4d60ef5421d3bc, type: 3}
     statModifiers: []
   - displayName: Cauldron
     description: Gain 4 Max HP for every 50 Kills
@@ -133995,6 +134028,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 5
     previewPrefab: {fileID: 3113354137200544489, guid: e049bcb302afa1e47ba6dfe467e9a7d0, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 8b9d20cbffee45ca87ab01f47449022b, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -134008,6 +134042,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 4808381459007322532, guid: 6aec12b1b2658c34b907d04277260ebe, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 5f9c7c9b9b954950916eee09e5d2b14f, type: 3}
     statModifiers:
     - target: 0
       playerStat: 10
@@ -134034,6 +134069,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 6337611062659846258, guid: 7f7fbab16fb34b64b94b763d9688797d, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 294f8a1bb0a140ab98e5f1753af588e6, type: 3}
     statModifiers:
     - target: 0
       playerStat: 36
@@ -134047,6 +134083,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 8139016167512805577, guid: 2f8a50c9b33e5324b8a04075d96f1e0f, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 100a67621c1d4c7ba0ef6f022f455d2f, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -134061,6 +134098,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 5208160193702494182, guid: a64565167ee1e8c4fa073438a31dda3c, type: 3}
+    buildArtwork: {fileID: 2800000, guid: fd2df823acc04931ba750ae7aff4e4ac, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -134075,6 +134113,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 3003439499362793208, guid: 2413c93e282eaf9449f08117d831dcd9, type: 3}
+    buildArtwork: {fileID: 2800000, guid: ac4b38d148344820925105a33dff2336, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -134089,6 +134128,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 5542672764991865759, guid: b714d9d7914196247b8c4540aae43dc0, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 4ab61e2666da40b4ab25319935d1feab, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -134104,6 +134144,7 @@ MonoBehaviour:
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 4612445770274900489, guid: 377adeab92823fb49b3a12b8dbf9191c, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 0d8572d0e93c4f478a008cfb808773fa, type: 3}
     statModifiers: []
   - displayName: Evil Eye
     description: 'Player Gun: Each kill via weakpoint permanently grants +1 Damage
@@ -134112,6 +134153,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 3
     previewPrefab: {fileID: 2076038035900577504, guid: 2b92df32a798f6b4fadb09013a861e06, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 42c5477c60c4490c919604497552c120, type: 3}
     statModifiers:
     - target: 0
       playerStat: 0
@@ -134125,6 +134167,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 919132149155446097, guid: 958e7af3a3cb8964ca3ea9cbd0ee2c87, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 77a348e4f65246499072b4c1d93ea1c6, type: 3}
     statModifiers:
     - target: 0
       playerStat: 21
@@ -134145,6 +134188,7 @@ MonoBehaviour:
     allowDuplicates: 1
     maxStacks: 15
     previewPrefab: {fileID: 6668750622815711443, guid: 832cffd5af5e58b49b2c3d645786e761, type: 3}
+    buildArtwork: {fileID: 2800000, guid: 5b1082ebcdfc4dd3b77cfecade378680, type: 3}
     statModifiers: []
   commonWeight: 55
   rareWeight: 25
@@ -135072,10 +135116,10 @@ MonoBehaviour:
       epic: {x: 3, y: 4}
       legendary: {x: 4, y: 6}
     customIntegerRanges:
-      common: {x: 1, y: 2}
-      rare: {x: 2, y: 3}
-      epic: {x: 3, y: 4}
-      legendary: {x: 5, y: 6}
+      common: {x: 1, y: 1}
+      rare: {x: 1, y: 2}
+      epic: {x: 2, y: 3}
+      legendary: {x: 4, y: 5}
   - enabled: 1
     playerStat: 40
     carStat: 0

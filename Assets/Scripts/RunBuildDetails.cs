@@ -89,7 +89,7 @@ internal sealed class RunBuildDetails
 
         Block(r, "Footer", 26, 550, 998, 1, Edge);
         ui.Key(r, backLabel, 26, 564, 211, 42, back, Surface, Edge);
-        ui.Key(r, actionLabel, 248, 564, 135, 42, primaryAction, Brass, Gold);
+        if (primaryAction != null) ui.Key(r, actionLabel, 248, 564, 135, 42, primaryAction, Brass, Gold);
         Button selected = active == Tab.Items ? items : active == Tab.Tarot ? tarot : stats;
         if (active == Tab.Items && report.Items.Count > 1)
         {
@@ -171,7 +171,7 @@ internal sealed class RunBuildDetails
     private float Entry(RectTransform parent, RunReport.Entry entry, float x, float y, bool card)
     {
         float width = card ? ViewWidth : ColumnWidth;
-        float start = card ? 75 : 12;
+        float start = card || entry.ItemArt != null ? 75 : 12;
         float textWidth = width - start - 12;
         var row = Plate(parent, entry.Name, x, y, width, 76, Surface, Edge, card ? Gold : Edge, 6).rectTransform;
         var name = ui.Label(row, entry.Name, start, 4, textWidth - (card ? 0 : 124), 29, 22, card ? Gold : Paper, true);
@@ -191,6 +191,12 @@ internal sealed class RunBuildDetails
         }
         else
         {
+            if (entry.ItemArt != null)
+            {
+                var image = Box(row, "Item artwork", 8, 8, 57, 57).gameObject.AddComponent<RawImage>();
+                image.texture = entry.ItemArt;
+                image.raycastTarget = false;
+            }
             Color rarityColor = entry.Rarity == ItemRarity.Legendary ? new Color32(255, 191, 87, 255)
                 : entry.Rarity == ItemRarity.Epic ? new Color32(196, 138, 255, 255)
                 : entry.Rarity == ItemRarity.Rare ? new Color32(105, 185, 255, 255)
@@ -201,7 +207,7 @@ internal sealed class RunBuildDetails
         var desc = ui.Label(row, entry.Description, start, 34, textWidth, 32, 18, Muted, false, TextAlignmentOptions.TopLeft);
         float descHeight = Mathf.Ceil(desc.GetPreferredValues(entry.Description ?? "", textWidth, Mathf.Infinity).y);
         desc.rectTransform.sizeDelta = new Vector2(textWidth, descHeight + 2);
-        float height = Mathf.Max(card ? 87 : 61, 43 + descHeight);
+        float height = Mathf.Max(card ? 87 : 75, 43 + descHeight);
         row.sizeDelta = new Vector2(width, height);
         return height;
     }

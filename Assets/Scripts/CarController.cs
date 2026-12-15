@@ -1,4 +1,4 @@
-﻿/*
+/*
 MESSAGE FROM CREATOR: This script was coded by Mena. You can use it in your games either these are commercial or
 personal projects. You can even add or remove functions as you wish. However, you cannot sell copies of this
 script by itself, since it is originally distributed as a free product.
@@ -1396,10 +1396,13 @@ public class CarController : MonoBehaviour
         if (vehicleWrecked || IsEmpDisabled) return;
         if (useSounds)
         {
-            if (carEngineSound != null && !carEngineSound.isPlaying)
+            if (PlayerDrivingEnabled && carEngineSound != null && !carEngineSound.isPlaying)
             {
                 carEngineSound.Play();
             }
+
+            if (!PlayerDrivingEnabled && carEngineSound != null && carEngineSound.isPlaying)
+                carEngineSound.Stop();
 
             bool hasRearWheelContact = HasRearWheelContact();
             try

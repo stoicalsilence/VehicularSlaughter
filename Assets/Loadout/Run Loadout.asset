@@ -24,9 +24,11 @@ MonoBehaviour:
     - {fileID: 11400000, guid: b21901e062cb4f96b98524d355b00e8e, type: 2}
     - {fileID: 11400000, guid: 0c6e80f3a44f4ab28301940520317cae, type: 2}
   - title: Vehicle crate
+    crateTint: {r: 0.64, g: 0.91, b: 0.57, a: 1}
     price: 5
     rewards: []
   - title: Perk crate
+    crateTint: {r: 1, g: 0.98, b: 0.59, a: 1}
     price: 5
     rewards: []
   crateArtwork: {fileID: 2800000, guid: e3b68576d13441e6acdaf17a547b1189, type: 3}

@@ -1308,6 +1308,8 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (casingPrefab == null || casingEjectPoint == null)
             return;
 
+        // The animated bolt rotates during extraction. Keep the ejection direction relative to the view.
+        Transform axes = UsesBoltAction && playerCamera != null ? playerCamera.transform : casingEjectPoint;
         GameObject casing = Instantiate(
             casingPrefab,
             casingEjectPoint.position,
@@ -1318,8 +1320,8 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (casingBody != null)
         {
             Vector3 ejectionForce =
-                casingEjectPoint.right * Random.Range(casingSideForce.x, casingSideForce.y) +
-                casingEjectPoint.up * Random.Range(casingUpForce.x, casingUpForce.y);
+                axes.right * Random.Range(casingSideForce.x, casingSideForce.y) +
+                axes.up * Random.Range(casingUpForce.x, casingUpForce.y);
 
             casingBody.AddForce(ejectionForce, ForceMode.Impulse);
             casingBody.AddTorque(

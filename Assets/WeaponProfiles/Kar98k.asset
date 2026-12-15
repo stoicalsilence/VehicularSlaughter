@@ -51,7 +51,7 @@ MonoBehaviour:
     insertRoundDuration: 0.3
     closeDuration: 0.8
     insertCommitFraction: 1
-    ejectFraction: 1
+    ejectFraction: 0.35
   fireSound: {fileID: 8300000, guid: 3d170476c75e116488716911cb74bc76, type: 3}
   fireSoundVolume: 1
   reloadSound: {fileID: 8300000, guid: d20e879b3a8f5fd428b0e36989040463, type: 3}
@@ -62,9 +62,9 @@ MonoBehaviour:
   reloadSoundVolume: 0.8
   muzzleFlashDuration: 0.06
   muzzleFlashRandomX: {x: 0, y: 360}
-  casingPrefab: {fileID: 1586988044213743082, guid: 9d1c71b00587aec4681edc159905d310, type: 3}
+  casingPrefab: {fileID: 6300463070397828044, guid: f3f5acc7a09ffca47a1485e5fd9b45f1, type: 3}
   casingLifetime: 4
-  casingSideForce: {x: -1.2, y: -2.4}
+  casingSideForce: {x: 0.9, y: 1.5}
   casingUpForce: {x: 1.2, y: 1.8}
   casingRandomTorque: 8
   maxSwayAngle: 3
