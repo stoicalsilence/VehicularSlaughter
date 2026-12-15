@@ -24,7 +24,7 @@ public sealed class LoadoutCatalog : ScriptableObject
     [Header("Item reveal")]
     public AudioClip[] breakCrateSounds;
     public AudioClip getCommonSound, getRareSound, getEpicSound, getLegendarySound;
-    public AudioClip choirSound, takeItemSound;
+    public AudioClip choirSound;
     public float itemRotationSpeed = 25f;
 
     internal AudioClip ItemCue(ItemRarity rarity)

@@ -197,7 +197,7 @@ internal sealed class RunBuildDetails
             if (portrait != null)
             {
                 var image = Box(row, "Item artwork", 8, 8, 57, 57).gameObject.AddComponent<RawImage>();
-                ItemPortraits.Bind(scroll.viewport, image, portrait);
+                ItemPortraits.Bind(scroll.viewport, image, portrait, report.PreviewRotationSpeed);
                 image.raycastTarget = false;
             }
             Color rarityColor = RarityColor(entry.Rarity);

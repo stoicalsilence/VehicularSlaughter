@@ -120,8 +120,6 @@ internal sealed class SupplyMenuView
         if (reward != null)
         {
             if (!controls.interactable) return;
-            if (reward.rarity.HasValue && catalog.takeItemSound != null)
-                AudioManager.Play2D(catalog.takeItemSound, .72f);
             reward = null;
             Refresh(0);
             return;

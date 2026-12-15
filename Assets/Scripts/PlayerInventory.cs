@@ -376,6 +376,7 @@ public sealed class PlayerInventory : MonoBehaviour
     [SerializeField] private int previewLayer = 30;
 
     [SerializeField] private float previewRotationSpeed = 25f;
+    internal float PreviewRotationSpeed => previewRotationSpeed;
 
     private GameObject previewInstance;
 

@@ -50,7 +50,7 @@ internal sealed class ItemPortraits : MonoBehaviour
         instance = null;
     }
 
-    internal static void Bind(RectTransform viewport, RawImage image, GameObject prefab)
+    internal static void Bind(RectTransform viewport, RawImage image, GameObject prefab, float speed)
     {
         if (instance == null || instance.viewport != viewport)
         {
@@ -58,8 +58,9 @@ internal sealed class ItemPortraits : MonoBehaviour
             instance = new GameObject("Build portraits").AddComponent<ItemPortraits>();
             instance.viewport = viewport;
             instance.Initialize(Columns);
-            instance.rotationSpeed = 25f;
+            instance.rotationSpeed = speed;
         }
+        image.enabled = false;
         image.texture = instance.texture;
         instance.rows.Add(new Row { prefab = prefab, image = image });
     }
@@ -92,9 +93,9 @@ internal sealed class ItemPortraits : MonoBehaviour
             {
                 row.prepared = true;
                 row.pivot = CreateModel(row.prefab);
-                if (row.pivot == null) row.image.enabled = false;
             }
             if (row.pivot == null) continue;
+            row.image.enabled = visible;
             if (row.pivot.gameObject.activeSelf != visible)
             {
                 row.pivot.gameObject.SetActive(visible);
@@ -113,7 +114,7 @@ internal sealed class ItemPortraits : MonoBehaviour
             row.pivot.localRotation = rotation;
             slot++;
         }
-        if (slot > 0 && (changed || Time.unscaledTime >= nextFrame))
+        if (slot > 0 && (changed || (rotationSpeed != 0f && Time.unscaledTime >= nextFrame)))
         {
             studio.Render();
             nextFrame = Time.unscaledTime + 1f / 30f;

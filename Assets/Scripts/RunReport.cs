@@ -25,6 +25,7 @@ internal sealed class RunReport
     }
 
     internal readonly RunStatSnapshot Stats;
+    internal readonly float PreviewRotationSpeed;
     internal readonly List<Entry> Items = new List<Entry>();
     internal readonly List<Entry> Tarot = new List<Entry>();
     internal readonly float Elapsed, Duration;
@@ -60,6 +61,7 @@ internal sealed class RunReport
         Stats = new RunStatSnapshot(player.playerStats, levels, inventory != null ? inventory.CurrentCarStats : null,
             horde != null ? horde.StartingStats : null);
         if (inventory == null) return;
+        PreviewRotationSpeed = inventory.PreviewRotationSpeed;
         foreach (var stack in inventory.OwnedItems)
         {
             if (stack == null || stack.definition == null || stack.stackCount <= 0) continue;
