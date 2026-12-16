@@ -192,13 +192,8 @@ public sealed class StatTradeSystem : MonoBehaviour
     private void SetupAtmosphere()
     {
         if (presentationRoot == null) return;
-        var go = new GameObject("CorruptionAtmosphere (Runtime)", typeof(RectTransform), typeof(CanvasRenderer));
-        go.layer = choicePanel.layer;
-        var r = (RectTransform)go.transform; r.SetParent(choicePanel.transform, false);
-        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
-        r.SetAsFirstSibling();
-        atmosphere = go.AddComponent<HUDCorruptionAtmosphere>();
-        atmosphere.raycastTarget = false;
+        atmosphere = Instantiate(HudWidgets.Current.corruption, choicePanel.transform, false);
+        atmosphere.transform.SetAsFirstSibling();
         if (enhancedVisibility)
         {
             var background = choicePanel.GetComponent<Image>();

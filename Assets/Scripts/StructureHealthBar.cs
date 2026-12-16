@@ -52,25 +52,18 @@ public sealed class StructureHealthBar : MonoBehaviour
         if (viewSource == null) viewSource = FindObjectOfType<PlayerVehicleInteractor>();
         if (root == null)
         {
-            var obj = new GameObject("Structure Health (runtime)", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
-            root = obj.GetComponent<RectTransform>();
-            // Keep under the structure for lifecycle ownership. Scale compensated below.
-            root.SetParent(transform, false);
-            canvas = obj.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            group = obj.GetComponent<CanvasGroup>();
-            group.interactable = false;
-            group.blocksRaycasts = false;
-            borderImage = MakeImage("Border", root);
-            trackImage = MakeImage("Track", root);
-            track = trackImage.rectTransform;
-            var innerObject = new GameObject("Interior", typeof(RectTransform));
-            interior = innerObject.GetComponent<RectTransform>();
-            interior.SetParent(track, false);
-            chipImage = MakeImage("Recent damage", interior);
-            chip = chipImage.rectTransform;
-            fillImage = MakeImage("Health", interior);
-            fill = fillImage.rectTransform;
+            var view = Instantiate(HudWidgets.Current.structure, transform, false);
+            root = (RectTransform)view.transform;
+            canvas = view.GetComponent<Canvas>();
+            group = view.GetComponent<CanvasGroup>();
+            borderImage = view.border;
+            trackImage = view.track;
+            track = view.track.rectTransform;
+            interior = view.interior;
+            chipImage = view.chip;
+            chip = view.chip.rectTransform;
+            fillImage = view.fill;
+            fill = view.fill.rectTransform;
         }
         displayed = trail = Fraction();
         lastHealth = owner.CurrentHealth;
@@ -79,17 +72,6 @@ public sealed class StructureHealthBar : MonoBehaviour
         SetFill(fill, displayed);
         SetFill(chip, trail);
         canvas.enabled = false;
-    }
-
-    private static Image MakeImage(string label, RectTransform parent)
-    {
-        var go = new GameObject(label, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        var rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        Stretch(rect, 0f);
-        var image = go.GetComponent<Image>();
-        image.raycastTarget = false;
-        return image;
     }
 
     private static void Stretch(RectTransform rect, float inset)

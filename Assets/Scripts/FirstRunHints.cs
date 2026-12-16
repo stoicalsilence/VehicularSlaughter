@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using static SalvageMenuLayout;
 
 internal sealed class FirstRunHints : MonoBehaviour
 {
@@ -10,6 +9,7 @@ internal sealed class FirstRunHints : MonoBehaviour
     private PlayerVehicleInteractor vehicle;
     private PlayerLevelSystem levels;
     private RectTransform card;
+    private Vector2 origin;
     private CanvasGroup group;
     private TextMeshProUGUI label;
     private int shown = -1;
@@ -29,19 +29,11 @@ internal sealed class FirstRunHints : MonoBehaviour
         hints.run = run;
         hints.vehicle = player.GetComponentInParent<PlayerVehicleInteractor>();
         hints.levels = levels;
-        hints.card = Plate((RectTransform)canvas.transform, "First run hint", 0, 0, 464, 76, Ink, Edge, Gold).rectTransform;
-        hints.group = hints.card.gameObject.AddComponent<CanvasGroup>();
-        hints.group.blocksRaycasts = hints.group.interactable = false;
+        hints.card = Instantiate(HudWidgets.Current.hint, canvas.transform, false).rectTransform;
+        hints.origin = hints.card.anchoredPosition;
+        hints.group = hints.card.GetComponent<CanvasGroup>();
         hints.group.alpha = 0f;
-        hints.label = Box(hints.card, "Hint", 18, 3, 428, 70).gameObject.AddComponent<TextMeshProUGUI>();
-        hints.label.font = timer.font;
-        hints.label.fontSize = 23f;
-        hints.label.enableAutoSizing = true;
-        hints.label.fontSizeMin = 16f;
-        hints.label.fontSizeMax = 23f;
-        hints.label.color = Paper;
-        hints.label.alignment = TextAlignmentOptions.MidlineLeft;
-        hints.label.raycastTarget = false;
+        hints.label = hints.card.GetComponentInChildren<TextMeshProUGUI>();
     }
 
     internal static void FountainUsed(PlayerLevelSystem player)
@@ -96,7 +88,7 @@ internal sealed class FirstRunHints : MonoBehaviour
         cardAge += Time.deltaTime;
         float slide = Mathf.SmoothStep(0f, 1f, cardAge / .3f);
         group.alpha = slide * (1f - Mathf.InverseLerp(4.2f, Duration, cardAge));
-        card.anchoredPosition = new Vector2(12f - (1f - slide) * 12f, -70f);
+        card.anchoredPosition = origin + Vector2.left * ((1f - slide) * 12f);
         if (shown == 3 && radioShown && cardAge >= Duration) Destroy(this);
     }
 

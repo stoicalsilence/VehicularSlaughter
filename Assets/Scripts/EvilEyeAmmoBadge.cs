@@ -4,35 +4,9 @@ using UnityEngine.UI;
 
 public sealed class EvilEyeAmmoBadge : MaskableGraphic
 {
-    private TextMeshProUGUI label;
+    [SerializeField] private TextMeshProUGUI label;
     private int previous = -1;
     private float hop;
-
-    internal static EvilEyeAmmoBadge Create(RectTransform parent, TMP_Text style)
-    {
-        var root = new GameObject("Evil Eye damage", typeof(RectTransform), typeof(CanvasRenderer));
-        var badge = root.AddComponent<EvilEyeAmmoBadge>();
-        badge.raycastTarget = false;
-        RectTransform rect = badge.rectTransform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
-        rect.pivot = new Vector2(1f, 0f);
-        rect.sizeDelta = new Vector2(112f, 30f);
-        rect.anchoredPosition = new Vector2(-4f, 5f);
-        badge.label = new GameObject("Damage bonus", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-        RectTransform count = badge.label.rectTransform;
-        count.SetParent(rect, false);
-        count.anchorMin = new Vector2(0f, 0f);
-        count.anchorMax = Vector2.one;
-        count.offsetMin = new Vector2(33f, 0f);
-        count.offsetMax = Vector2.zero;
-        badge.label.raycastTarget = false;
-        badge.label.alignment = TextAlignmentOptions.MidlineLeft;
-        badge.label.fontSize = 17f;
-        badge.label.enableWordWrapping = false;
-        if (style != null) badge.label.font = style.font;
-        return badge;
-    }
 
     internal void Present(int damage)
     {

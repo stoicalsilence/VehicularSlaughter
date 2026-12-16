@@ -135,7 +135,7 @@ public sealed class RunDeathSequence : MonoBehaviour
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
-        view = new RunDeathView(this, pause.CreateLayout("Run report"), snapshot);
+        view = new RunDeathView(this, pause.CreateLayout(), snapshot);
         phase = Phase.Falling;
     }
 

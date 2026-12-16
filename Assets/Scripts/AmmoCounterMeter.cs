@@ -41,7 +41,7 @@ public sealed class AmmoCounterMeter : MonoBehaviour
     internal void PresentEvilEye(int bonusDamage, RectTransform ammoRoot)
     {
         if (eyeBadge == null && bonusDamage >= 0)
-            eyeBadge = EvilEyeAmmoBadge.Create(ammoRoot, currentAmmoText);
+            eyeBadge = Instantiate(HudWidgets.Current.eye, ammoRoot, false);
         if (eyeBadge != null) eyeBadge.Present(bonusDamage);
     }
 

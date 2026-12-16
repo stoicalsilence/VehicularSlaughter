@@ -37,12 +37,8 @@ public sealed class HUDStatTradeCard : MonoBehaviour, IPointerEnterHandler, IPoi
         CaptureNumberScales();
         if(visibility && frame!=null && benefitAmount!=null && costAmount!=null && tradeTint==null)
         {
-            var go=new GameObject("BenefitCostTint (Runtime)",typeof(RectTransform),typeof(CanvasRenderer));
-            go.layer=gameObject.layer;var r=(RectTransform)go.transform;
-            r.SetParent(transform,false);r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;
-            r.offsetMin=r.offsetMax=Vector2.zero;r.SetAsFirstSibling();
-            tradeTint=go.AddComponent<HUDTradeCardTint>();
-            tradeTint.raycastTarget=false;
+            tradeTint=Instantiate(HudWidgets.Current.tradeTint,transform,false);
+            tradeTint.transform.SetAsFirstSibling();
         }
         UpdateTint();
     }

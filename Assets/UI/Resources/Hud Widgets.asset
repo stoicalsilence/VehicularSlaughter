@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57d449c217031264cb38c26f155918da, type: 3}
+  m_Name: Hud Widgets
+  m_EditorClassIdentifier: 
+  bossCanvas: {fileID: 4447012355282341150, guid: 5d9aa0e7546aac74bbb789527d61f806, type: 3}
+  boss: {fileID: 6866284880490715531, guid: 7f5f5eeb5457e4643aa13580b7fa5909, type: 3}
+  hint: {fileID: 4785453024489858925, guid: 15de66c45818afa42b5b2b1a4f9b4f06, type: 3}
+  eye: {fileID: 5275814084021095499, guid: 072cda342c2503e4b91452a7244ea085, type: 3}
+  wrecked: {fileID: 7979407318456907240, guid: e95c818840e85064892c72b582d8b509, type: 3}
+  healing: {fileID: 879409723945717545, guid: 5adf06d903f44eb4fa3f41e3842229ef, type: 3}
+  compassLabel: {fileID: 8700744418070423513, guid: db118112a927b7546b44861eb6c8b146, type: 3}
+  compassMarker: {fileID: 6158839336904287896, guid: 5149fa81f7180fd41b1e7fd4fca9e4cc, type: 3}
+  fountain: {fileID: 6171828334493920423, guid: de0bcbf3a8c2f5f4981c86d99cfc29f0, type: 3}
+  structure: {fileID: 4031588063927699288, guid: 425b8ba136104fb448d04aeeeda77a5b, type: 3}
+  tarot: {fileID: 3071493067417001316, guid: ed0a460a3db3c1047bf01b705b8f9c1d, type: 3}
+  pickupFlash: {fileID: 8894212184363854915, guid: f18b09bd93829744badc21fffa28d6dc, type: 3}
+  tradeTint: {fileID: 152848739217310605, guid: b4a14f1bb41216a4d83fc46025d271f8, type: 3}
+  corruption: {fileID: 3366359564192971543, guid: e1bab224cd44d9448af077c33ae64eb9, type: 3}
+  progression: {fileID: 7694297109558617611, guid: c6a6d09580121b84196debb2aaf6e63d, type: 3}

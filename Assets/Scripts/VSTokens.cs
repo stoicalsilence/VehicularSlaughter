@@ -26,15 +26,4 @@ internal static class VSTokens
         PlayerPrefs.SetString(Key, (Balance + amount).ToString());
         PlayerPrefs.Save();
     }
-
-    internal static RectTransform Icon(RectTransform parent, float x, float y, float size)
-    {
-        var rect = SalvageMenuLayout.Box(parent, "VS Token", x, y, size, size);
-        var image = rect.gameObject.AddComponent<RawImage>();
-        image.texture = Resources.Load<Texture2D>("VSTokenIcon2");
-        // Frame the artwork in a square without stretching its 1536 x 1024 transparent canvas.
-        image.uvRect = new Rect(320f / 1536f, 32f / 1024f, 896f / 1536f, 896f / 1024f);
-        image.raycastTarget = false;
-        return rect;
-    }
 }

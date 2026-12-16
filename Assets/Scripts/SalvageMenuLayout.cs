@@ -17,195 +17,123 @@ internal sealed class SalvageMenuLayout
     internal static readonly Color Rust = new Color32(231, 141, 128, 255);
     internal static readonly Color Brass = new Color32(75, 58, 36, 255);
 
-    private readonly TMP_FontAsset heading, body;
-    private readonly RectTransform root;
-    private readonly Image shade;
-    private readonly float backdropOpacity;
+    internal MenuScreens Screens { get; }
     private readonly Action playButtonClick;
     private readonly List<Selectable> controls = new List<Selectable>();
-    private RectTransform sheet;
-    private CanvasGroup group;
+    private MenuCanvas current;
+    private bool sceneOwned;
+    private Vector2 restingPosition;
+    private Color backdrop;
     private float age, pageAge;
-    internal RectTransform Sheet => sheet;
-    internal RectTransform Root => root;
 
-    internal SalvageMenuLayout(TMP_FontAsset heading, TMP_FontAsset body, Action playButtonClick, string canvasName, float backdropOpacity = .76f)
+    internal SalvageMenuLayout(MenuScreens screens, Action playButtonClick)
     {
+        Screens = screens;
         this.playButtonClick = playButtonClick;
-        this.backdropOpacity = backdropOpacity;
-        this.heading = heading != null ? heading : TMP_Settings.defaultFontAsset;
-        this.body = body != null ? body : this.heading;
-        var go = new GameObject(canvasName, typeof(RectTransform), typeof(Canvas));
-        root = (RectTransform)go.transform;
-        var canvas = go.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 32000;
-        var scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        // Menu coordinates were authored at 680 units tall in the 1080p layout.
-        scaler.referenceResolution = GameUIResolution.Reference * (680f / GameUIResolution.Reference.y);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        go.AddComponent<GraphicRaycaster>();
-        var backdrop = Box(root, "Dim gameplay", 0, 0, 0, 0);
-        Stretch(backdrop);
-        shade = backdrop.gameObject.AddComponent<Image>();
-        shade.raycastTarget = true;
-        go.SetActive(false);
     }
 
-    internal void Open()
+    // Scene canvases keep their Inspector overrides and listeners across visits.
+    internal void Attach(MenuCanvas canvas)
+    {
+        sceneOwned = true;
+        SetCanvas(canvas);
+        current.gameObject.SetActive(true);
+    }
+
+    private void SetCanvas(MenuCanvas canvas)
+    {
+        current = canvas;
+        restingPosition = ((RectTransform)canvas.page.transform).anchoredPosition;
+        backdrop = canvas.backdrop.color;
+    }
+
+    internal void Open(bool animate = true)
     {
         age = 0f;
-        shade.color = Color.clear;
-        root.gameObject.SetActive(true);
-    }
-
-    internal void Begin(float width = 1024, float height = 574, bool animate = true)
-    {
-        if (sheet != null)
-        {
-            sheet.gameObject.SetActive(false);
-            UnityEngine.Object.Destroy(sheet.gameObject);
-        }
-        controls.Clear();
-        sheet = Box(root, "Menu page", 0, 0, width, height);
-        sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(.5f, .5f);
-        group = sheet.gameObject.AddComponent<CanvasGroup>();
+        if (!sceneOwned) return;
+        current.gameObject.SetActive(true);
         pageAge = animate ? 0f : .2f;
         Animate(0);
+    }
+
+    // Shared menus replace the previous page, including its event listeners.
+    internal T Begin<T>(T prefab, bool animate = true) where T : MenuCanvas
+    {
+        Dispose();
+        controls.Clear();
+        var view = UnityEngine.Object.Instantiate(prefab);
+        SetCanvas(view);
+        pageAge = animate ? 0f : .2f;
+        Animate(0);
+        return view;
     }
 
     internal void SetBackdropReveal(float fraction)
     {
         age = .18f * fraction;
-        shade.color = new Color(.025f, .045f, .059f, backdropOpacity * Mathf.SmoothStep(0f, 1f, fraction));
+        Color color = backdrop;
+        color.a *= Mathf.SmoothStep(0f, 1f, fraction);
+        current.backdrop.color = color;
     }
 
     internal void Animate(float dt)
     {
-        if (age >= .2f && pageAge >= .2f) return;
-        age += dt;
+        if (current == null || (age >= .18f && pageAge >= .2f)) return;
+        SetBackdropReveal(Mathf.Min(1f, (age + dt) / .18f));
         pageAge += dt;
-        float dim = Mathf.SmoothStep(0f, 1f, age / .18f);
-        shade.color = new Color(.025f, .045f, .059f, backdropOpacity * dim);
         float t = Mathf.Clamp01(pageAge / .18f);
-        group.alpha = 1f - (1f - t) * (1f - t);
-        sheet.anchoredPosition = new Vector2(0, -9f * (1f - group.alpha));
+        current.page.alpha = 1f - (1f - t) * (1f - t);
+        ((RectTransform)current.page.transform).anchoredPosition =
+            restingPosition + Vector2.down * (9f * (1f - current.page.alpha));
     }
 
-    internal void Hide() { if (root != null) root.gameObject.SetActive(false); }
+    internal void Hide()
+    {
+        if (current != null) current.gameObject.SetActive(false);
+    }
 
     internal void Dispose()
     {
-        // Scene unload can destroy the overlay before its owner.
-        if (root != null) UnityEngine.Object.Destroy(root.gameObject);
+        if (current == null) return;
+        Hide();
+        if (!sceneOwned) UnityEngine.Object.Destroy(current.gameObject);
+        current = null;
+        sceneOwned = false;
     }
 
-    internal static RectTransform Box(RectTransform parent, string name, float x, float y, float w, float h)
+    internal SalvageMenuButton Bind(SalvageMenuButton button, Action invoke)
     {
-        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(w, h);
-        return rect;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
-
-    internal static Image Block(RectTransform parent, string name, float x, float y, float w, float h, Color color)
-    {
-        Image image = Box(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
-        image.color = color;
-        image.raycastTarget = false;
-        return image;
-    }
-
-    internal static HUDPanel Plate(RectTransform parent, string name, float x, float y, float w, float h,
-        Color fill, Color edge, Color accent, float cut = 12f)
-    {
-        var rect = Box(parent, name, x, y, w, h);
-        var panel = rect.gameObject.AddComponent<HUDPanel>();
-        panel.fillColor = fill;
-        panel.borderColor = edge;
-        panel.accentColor = accent;
-        panel.accents = HUDPanel.CornerAccents.TopLeft | HUDPanel.CornerAccents.BottomRight;
-        panel.accentLength = 21f;
-        panel.topLeft = panel.bottomRight = cut;
-        panel.topRight = panel.bottomLeft = 2f;
-        panel.raycastTarget = false;
-        panel.Refresh();
-        return panel;
-    }
-
-    internal TextMeshProUGUI Label(RectTransform parent, string value, float x, float y, float w, float h,
-        float size, Color color, bool bold = false, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
-    {
-        var label = Box(parent, "Label", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
-        label.font = bold ? heading : body;
-        label.text = value;
-        label.richText = false;
-        label.fontSize = size;
-        label.alignment = align;
-        label.color = color;
-        label.enableWordWrapping = true;
-        label.raycastTarget = false;
-        return label;
-    }
-
-    internal SalvageMenuButton Key(RectTransform parent, string caption, float x, float y, float w, float h,
-        Action invoke, Color fill, Color edge, bool centered = false)
-    {
-        var plate = Plate(parent, caption, x, y, w, h, fill, edge, edge, 7f);
-        plate.raycastTarget = true;
-        var label = Label(plate.rectTransform, caption, centered ? 1 : 18, 0, w - (centered ? 2 : 32), h,
-            centered ? 20 : 21, Paper, true, centered ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft);
-        var button = plate.gameObject.AddComponent<SalvageMenuButton>();
-        button.Style(plate, label, fill, edge);
         button.onClick.AddListener(() =>
         {
-            playButtonClick();
+            playButtonClick?.Invoke();
             invoke();
         });
-        controls.Add(button);
+        if (button.gameObject.activeInHierarchy) controls.Add(button);
         return button;
     }
 
-    internal Slider Range(RectTransform parent, string name, float y, float min, float max, float initial,
+    internal TextMeshProUGUI Toggle(SalvageMenuButton button, Func<bool> read, Action<bool> set,
+        Func<bool, string> format = null)
+    {
+        var label = button.GetComponent<MenuToggle>().value;
+        if (format == null) format = on => on ? "ON" : "OFF";
+        label.text = format(read());
+        Bind(button, () =>
+        {
+            set(!read());
+            label.text = format(read());
+        });
+        return label;
+    }
+
+    internal Slider Range(Slider slider, float min, float max, float initial,
         Func<float, string> format, Action<float> changed)
     {
-        Label(parent, name, 32, y, 355, 34, 24, Paper, true);
-        var value = Label(parent, format(initial), 398, y, 274, 34, 24, Gold, true, TextAlignmentOptions.MidlineRight);
-        var r = Box(parent, name, 32, y + 34, 640, 38);
-        // Keep the entire row draggable, including the empty side of the track.
-        var hit = r.gameObject.AddComponent<Image>();
-        hit.color = Color.clear;
-        Block(r, "Rail", 0, 17, 640, 5, Edge);
-        var fillArea = Box(r, "Fill area", 8, 17, 624, 5);
-        var fill = Block(fillArea, "Fill", 0, 0, 0, 0, Cyan);
-        Stretch(fill.rectTransform);
-        var handleArea = Box(r, "Handle area", 8, 6, 624, 27);
-        var handle = Block(handleArea, "Grip", 0, 0, 16, 0, Paper);
-        handle.rectTransform.pivot = new Vector2(.5f, .5f);
-        var slider = r.gameObject.AddComponent<Slider>();
-        slider.targetGraphic = handle;
-        var colors = slider.colors;
-        colors.selectedColor = Gold;
-        colors.highlightedColor = Gold;
-        colors.pressedColor = Gold;
-        slider.colors = colors;
-        slider.direction = Slider.Direction.LeftToRight;
-        slider.fillRect = fill.rectTransform;
-        slider.handleRect = handle.rectTransform;
+        var value = slider.GetComponent<MenuRange>().value;
         slider.minValue = min;
         slider.maxValue = max;
-        slider.wholeNumbers = true;
         slider.SetValueWithoutNotify(initial);
+        value.text = format(initial);
         slider.onValueChanged.AddListener(v => { changed(v); value.text = format(v); });
         controls.Add(slider);
         return slider;

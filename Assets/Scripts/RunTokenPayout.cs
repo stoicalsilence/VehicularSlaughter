@@ -8,13 +8,12 @@ internal sealed class RunTokenPayout
     private readonly RunReport report;
     private readonly TextMeshProUGUI remaining, tokens, note;
     private readonly RectTransform flying, receiver;
-    private readonly Image[] sparks = new Image[10];
-    private readonly Vector2[] directions = new Vector2[10];
+    private readonly Image[] sparks;
+    private readonly Vector2[] directions;
     private readonly AudioSource sound;
     private readonly AudioClip tick, victory;
     private readonly float flightTime;
-    private readonly Vector2 departure = new Vector2(231, -128);
-    private readonly Vector2 arrival = new Vector2(443, -128);
+    private readonly Vector2 departure, arrival;
     private long paid;
     private bool inFlight, bonusShown;
     private float elapsed, burstAge = 1f;
@@ -26,37 +25,21 @@ internal sealed class RunTokenPayout
         this.victory = victory;
         tick = Resources.Load<AudioClip>("vstokencime2");
         flightTime = Mathf.Lerp(.38f, .14f, Mathf.InverseLerp(2f, 20f, report.KillTokens));
-        ui.Begin(700, 224);
-        var card = Plate(ui.Sheet, "Token payout", 0, 0, 700, 224, Ink, Edge, Gold).rectTransform;
-        ui.Label(card, "KILL PAYOUT", 30, 12, 300, 41, 24, Paper, true);
-        ui.Label(card, VSTokens.KillsPerToken + " kills / token", 365, 12, 304, 41, 20, Muted, false, TextAlignmentOptions.MidlineRight);
-        Block(card, "Divider", 30, 59, 640, 1, Edge);
-        ui.Label(card, "KILLS", 30, 72, 196, 30, 18, Muted, true);
-        remaining = ui.Label(card, report.Kills.ToString("N0"), 30, 95, 209, 66, 49, Paper, true);
-        ui.Label(card, "VS TOKENS", 482, 72, 193, 30, 18, Muted, true);
-        tokens = ui.Label(card, "+0", 482, 95, 193, 66, 49, Gold, true);
-        Block(card, "Transfer path", 231, 127, 212, 2, Edge);
-        receiver = CenterIcon(card, 50, arrival);
-        flying = CenterIcon(card, 30, departure);
-        flying.gameObject.SetActive(false);
-        note = ui.Label(card, "", 30, 169, 640, 35, 20, Muted);
+        var view = ui.Begin(ui.Screens.payout);
+        view.rate.text = VSTokens.KillsPerToken + " kills / token";
+        remaining = view.remaining;
+        remaining.text = report.Kills.ToString("N0");
+        tokens = view.tokens;
+        receiver = view.receiver;
+        flying = view.flying;
+        departure = flying.anchoredPosition;
+        arrival = receiver.anchoredPosition;
+        note = view.note;
+        sparks = view.sparks;
+        directions = new Vector2[sparks.Length];
         for (int i = 0; i < sparks.Length; i++)
-        {
-            float angle = (i + .3f) * 2f * Mathf.PI / sparks.Length;
-            directions[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            sparks[i] = Block(card, "Token spark", 0, 0, 7f + i % 3 * 2f, 3f, Color.clear);
-            sparks[i].rectTransform.pivot = Vector2.one * .5f;
-            sparks[i].rectTransform.localRotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg);
-        }
+            directions[i] = sparks[i].rectTransform.localRotation * Vector3.right;
         elapsed = -.28f;
-    }
-
-    private static RectTransform CenterIcon(RectTransform parent, float size, Vector2 position)
-    {
-        var icon = VSTokens.Icon(parent, 0, 0, size);
-        icon.pivot = Vector2.one * .5f;
-        icon.anchoredPosition = position;
-        return icon;
     }
 
     internal bool Advance(float dt)

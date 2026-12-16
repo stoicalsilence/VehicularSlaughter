@@ -9,60 +9,50 @@ internal sealed class LoadoutMenuView
 {
     private readonly SalvageMenuLayout ui;
     private readonly LoadoutCatalog catalog;
-    private readonly Action back, launch;
+    private readonly Action launch;
     private readonly List<LoadoutItem>[] choices = new List<LoadoutItem>[3];
     private readonly LoadoutItem[] equipped = new LoadoutItem[3];
-    private readonly SalvageMenuButton[] slots = new SalvageMenuButton[3];
+    private readonly SalvageMenuButton[] slots;
     private readonly TextMeshProUGUI[] captions = new TextMeshProUGUI[3];
-    private readonly string[] slotNames = { "Weapon", "Vehicle", "Perk" };
-    private EquipmentDisplay display;
-    private TextMeshProUGUI name, notes, position;
-    private SalvageMenuButton previous, next, deploy, backKey;
+    private readonly CanvasGroup page;
+    private readonly EquipmentDisplay display;
+    private readonly TextMeshProUGUI name, notes, position;
+    private readonly SalvageMenuButton previous, next, deploy, backKey;
     private int slot, index;
 
-    internal LoadoutMenuView(SalvageMenuLayout ui, LoadoutCatalog catalog, Action back, Action launch)
+    internal LoadoutMenuView(SalvageMenuLayout ui, LoadoutCanvas view, LoadoutCatalog catalog, Action back, Action launch)
     {
         this.ui = ui;
         this.catalog = catalog;
-        this.back = back;
         this.launch = launch;
+        ui.Attach(view);
+        page = view.page;
+        slots = view.slots;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            int row = i;
+            ui.Bind(slots[i], () => SelectSlot(row));
+            captions[i] = slots[i].Caption;
+            slots[i].HorizontalStep = dir => { if (slot != row) SelectSlot(row); Browse(dir); };
+        }
+        display = new EquipmentDisplay(view.display);
+        previous = ui.Bind(view.previous, () => Browse(-1));
+        next = ui.Bind(view.next, () => Browse(1));
+        position = view.position;
+        name = view.itemName;
+        notes = view.notes;
+        backKey = ui.Bind(view.backKey, back);
+        deploy = ui.Bind(view.deploy, Deploy);
     }
 
     internal void Open()
     {
         ui.Open();
-        ui.Begin(968, 550);
-        var page = Plate(ui.Sheet, "Loadout", 0, 0, 968, 550, Ink, Edge, Gold).rectTransform;
-        ui.Label(page, "Loadout", 29, 9, 400, 68, 46, Paper, true);
-        Block(page, "Header rule", 29, 80, 910, 1, Edge);
         for (int i = 0; i < slots.Length; i++)
         {
-            int row = i;
             choices[i] = catalog.Choices((LoadoutSlot)i);
             equipped[i] = RunLoadout.Recall((LoadoutSlot)i, choices[i]);
-            slots[i] = ui.Key(page, slotNames[i], 29, 103 + i * 95, 250, 81, () => SelectSlot(row), Surface, Edge);
-            var rect = (RectTransform)slots[i].transform;
-            captions[i] = rect.GetComponentInChildren<TextMeshProUGUI>();
-            captions[i].rectTransform.anchoredPosition = new Vector2(18, -28);
-            captions[i].rectTransform.sizeDelta = new Vector2(214, 43);
-            captions[i].enableAutoSizing = true;
-            captions[i].fontSizeMin = 14;
-            captions[i].fontSizeMax = 23;
-            ui.Label(rect, slotNames[i].ToUpperInvariant(), 18, 7, 210, 25, 15, Muted, true);
-            slots[i].HorizontalStep = dir => { if (slot != row) SelectSlot(row); Browse(dir); };
         }
-        display = new EquipmentDisplay(ui, page, 300, 103, 639, 197);
-        previous = ui.Key(page, "<", 312, 179, 41, 47, () => Browse(-1), Surface, Edge, true);
-        next = ui.Key(page, ">", 886, 179, 41, 47, () => Browse(1), Surface, Edge, true);
-        position = ui.Label(page, "", 718, 305, 217, 46, 16, Muted, false, TextAlignmentOptions.MidlineRight);
-        name = ui.Label(page, "", 301, 305, 413, 46, 32, Gold, true);
-        notes = ui.Label(page, "", 304, 355, 622, 111, 21, Paper, false, TextAlignmentOptions.TopLeft);
-        notes.enableAutoSizing = true;
-        notes.fontSizeMin = 14;
-        notes.fontSizeMax = 21;
-        Block(page, "Footer rule", 29, 473, 910, 1, Edge);
-        backKey = ui.Key(page, "Back", 29, 489, 146, 44, back, Surface, Edge);
-        deploy = ui.Key(page, "Start run", 737, 489, 202, 44, Deploy, Brass, Gold, true);
         SelectSlot(0);
         slots[0].Select();
     }
@@ -137,8 +127,7 @@ internal sealed class LoadoutMenuView
     private void Deploy()
     {
         if (!deploy.interactable || !RunLoadout.Confirm(equipped[0], equipped[1], equipped[2])) return;
-        var group = ui.Sheet.GetComponent<CanvasGroup>();
-        group.interactable = group.blocksRaycasts = false;
+        page.interactable = page.blocksRaycasts = false;
         launch();
     }
 

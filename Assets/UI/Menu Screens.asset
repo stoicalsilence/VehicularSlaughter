@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b2a3f30e9b8b9f49ae67527388e7e08, type: 3}
+  m_Name: Menu Screens
+  m_EditorClassIdentifier: 
+  loading: {fileID: 2714947596625415367, guid: 07c6a70cf3198ff4693e6b19d3302465, type: 3}
+  impact: {fileID: 1212128764509861806, guid: 7e0099a43cd20e6419d754263f45b8d5, type: 3}
+  payout: {fileID: 1197024006739390045, guid: e0cf66f72686fc7438a6ff5d1eb2370a, type: 3}
+  report: {fileID: 4718173479409903725, guid: eb5863f50a62da74ea04d94723d92e55, type: 3}
+  pause: {fileID: 2420431352345306255, guid: f6e7cd0371e08444b83cbb67a70aa591, type: 3}
+  options: {fileID: 2267414573252286735, guid: c05f7928ad7eb544eb35ed085066c95d, type: 3}
+  audioSettings: {fileID: 8664578003795227875, guid: 89a054683a23f1443b8899c5debaf047, type: 3}
+  displaySettings: {fileID: 3575597491336167680, guid: 841631a4e042e6546837a4574cead00f, type: 3}
+  controlsSettings: {fileID: 5988021788822576715, guid: 7ce0e7a5ce4638e46b76308a695263aa, type: 3}
+  gameplaySettings: {fileID: 2428287884110531968, guid: e12f5f372efc45f47b95b505af0ea407, type: 3}
+  cameraSettings: {fileID: 3480230891037668167, guid: 57b32196a68487549af8a815c6f9df8b, type: 3}
+  gamepadSettings: {fileID: 7190580319791139947, guid: 0572162c9ee8ffc499048b6d2edea630, type: 3}
+  windowSettings: {fileID: 7033415297031834527, guid: ae794a63cf369144f98a6f8adef40781, type: 3}
+  frameRate: {fileID: 8043953624641038938, guid: aaca8efda42f8f144a856d09d97a47c9, type: 3}
+  displayPreview: {fileID: 4708904736615441733, guid: e3f673a1f2f8b8545b8d8a188206f1b1, type: 3}
+  resetSave: {fileID: 4633668185027598881, guid: 696c1c7babff1334aa9798f7be1d280c, type: 3}
+  confirmExit: {fileID: 8898645080642383356, guid: 9d273ae09c54fb742a5014a328d1678b, type: 3}
+  bindings: {fileID: 5213976724852181473, guid: 47b38cf64dac9a34b9a25ff9981b5d2e, type: 3}
+  bindingList: {fileID: 1490590526505727037, guid: 7caeca7753a8e2e4ab0a41b4130ba0ee, type: 3}
+  bindingRow: {fileID: 7981293702577906244, guid: 2af24d808cb522541931da13f8aaf8f6, type: 3}
+  capturePad: {fileID: 1904605519323037394, guid: 9962ff24a4730594b80220816f6bff91, type: 3}
+  captureKey: {fileID: 8693646267896515142, guid: 2f80ec4ec5992d74ea1cdddc27bafada, type: 3}
+  padSwap: {fileID: 3865244123578898818, guid: 1b6bcfb3719684a4e96abf87fcb9f46a, type: 3}
+  keyConflict: {fileID: 1836145429279776642, guid: 4cd1a851986a3e24eb25ca265dd4b490, type: 3}
+  resetBindings: {fileID: 7218691346487832558, guid: ee62d9aebb5b498469701ed008ace4a1, type: 3}
+  buildDetails: {fileID: 3210595130712615630, guid: f956d211ef7779041a163689f414adad, type: 3}
+  itemRow: {fileID: 7379701923182833131, guid: 501a1b6e842837e4cab99a901a5154b1, type: 3}
+  tarotRow: {fileID: 105092960698335359, guid: bd2055ff863a41a4b9ad951f295a280a, type: 3}
+  statHeading: {fileID: 497603360944776283, guid: 6e5dd1be363448c4e809f8d9e0262d94, type: 3}
+  statRow: {fileID: 927410079560276283, guid: bb60c04fbef125e439ea90654a1b0237, type: 3}

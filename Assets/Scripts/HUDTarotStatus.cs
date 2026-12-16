@@ -179,38 +179,16 @@ public sealed class HUDTarotStatus : MonoBehaviour
 
     private Slot CreateSlot()
     {
-        var slot = new Slot();
-        var go = new GameObject("Selected Tarot", typeof(RectTransform), typeof(CanvasRenderer));
-        go.layer = gameObject.layer;
-        slot.rect = (RectTransform)go.transform;
-        slot.rect.SetParent(root,false);
-        slot.rect.anchorMin = slot.rect.anchorMax = slot.rect.pivot = Vector2.one;
-        slot.rect.localScale = Vector3.one;
-        slot.group = go.AddComponent<CanvasGroup>();
-        slot.group.interactable = false;
-        slot.group.blocksRaycasts = false;
-        slot.art = go.AddComponent<Image>();
-        slot.art.raycastTarget = false;
-        slot.art.preserveAspect = true;
-        // Only used when no front-face sprite was assigned.
-        if(font != null)
+        var art = Instantiate(HudWidgets.Current.tarot, root, false);
+        var slot = new Slot
         {
-            var label = new GameObject("Missing artwork fallback",typeof(RectTransform),typeof(CanvasRenderer));
-            label.layer = go.layer;
-            var r = (RectTransform)label.transform;
-            r.SetParent(slot.rect,false);
-            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
-            r.offsetMin = r.offsetMax = Vector2.zero;
-            slot.fallback = label.AddComponent<TextMeshProUGUI>();
-            slot.fallback.font = font;
-            slot.fallback.fontSize = 20f;
-            slot.fallback.enableAutoSizing = true;
-            slot.fallback.fontSizeMin = 9f;
-            slot.fallback.fontSizeMax = 20f;
-            slot.fallback.color = gold;
-            slot.fallback.alignment = TextAlignmentOptions.Center;
-            slot.fallback.raycastTarget = false;
-        }
+            rect = art.rectTransform,
+            group = art.GetComponent<CanvasGroup>(),
+            art = art,
+            fallback = art.GetComponentInChildren<TextMeshProUGUI>()
+        };
+        if (font != null) slot.fallback.font = font;
+        slot.fallback.color = gold;
         return slot;
     }
 

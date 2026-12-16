@@ -794,15 +794,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 hasTacticalCard = true;
         }
         if (!hasTacticalCard) return;
-        var go = new GameObject("ProgressionAtmosphere (Runtime)", typeof(RectTransform), typeof(CanvasRenderer));
-        go.layer = choicePanel.layer;
-        var rt = (RectTransform)go.transform;
-        rt.SetParent(choicePanel.transform, false);
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
-        rt.SetAsFirstSibling();
-        rewardAtmosphere = go.AddComponent<HUDRewardAtmosphere>();
-        rewardAtmosphere.raycastTarget = false;
+        rewardAtmosphere = Instantiate(HudWidgets.Current.progression, choicePanel.transform, false);
+        rewardAtmosphere.transform.SetAsFirstSibling();
         if (improveMenuContrast)
         {
             Image scrim = choicePanel.GetComponent<Image>();

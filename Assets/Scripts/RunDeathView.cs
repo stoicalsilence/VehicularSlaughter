@@ -1,6 +1,4 @@
-using TMPro;
 using UnityEngine;
-using static SalvageMenuLayout;
 
 internal sealed class RunDeathView
 {
@@ -10,7 +8,7 @@ internal sealed class RunDeathView
     private readonly RunReport report;
     private readonly DeathSignal signal;
     private readonly RunBuildDetails build;
-    private RectTransform progress;
+    private RectTransform progress, timeline;
     private float reveal;
     private bool shownSummary;
 
@@ -39,13 +37,13 @@ internal sealed class RunDeathView
 
     private void SetProgress()
     {
-        progress.sizeDelta = new Vector2(844f * Fraction * (1f - Mathf.Pow(1f - reveal, 3f)), 8);
+        progress.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+            timeline.rect.width * Fraction * (1f - Mathf.Pow(1f - reveal, 3f)));
     }
 
     private RunTokenPayout payout;
     internal void BeginCashOut(AudioSource sound, AudioClip victory)
     {
-        signal.Finish();
         payout = new RunTokenPayout(ui, report, sound, victory);
     }
 
@@ -57,61 +55,33 @@ internal sealed class RunDeathView
 
     internal void Overview()
     {
-        signal.Finish();
         Summary(false);
     }
 
     private void Summary(bool focusBuild)
     {
         inBuild = false;
-        ui.Begin(912, 518);
-        var r = Plate(ui.Sheet, "Death report", 0, 0, 912, 518, Ink, Edge, Rust, 21).rectTransform;
-        Block(r, "Signal", 34, 32, 27, 3, Rust);
-        ui.Label(r, "RUN REPORT", 73, 16, 300, 34, 17, Rust, true).characterSpacing = 9;
-        var title = ui.Label(r, report.Won ? "Last stand" : "You died", 30, 50, 447, 85, 69, Paper, true);
-        title.fontStyle = FontStyles.Italic;
-        ui.Label(r, "TIME SURVIVED", 487, 19, 391, 30, 17, Muted, true, TextAlignmentOptions.MidlineRight);
-        ui.Label(r, RunReport.Clock(report.Elapsed), 490, 47, 389, 86, 62, Gold, true, TextAlignmentOptions.MidlineRight);
-        Block(r, "Run timeline", 34, 154, 844, 8, Edge);
-        progress = Block(r, "Survival progress", 34, 154, 0, 8, Gold).rectTransform;
+        var view = ui.Begin(ui.Screens.report);
+        if (report.Won) view.title.text = "Last stand";
+        view.elapsed.text = RunReport.Clock(report.Elapsed);
+        progress = view.progress;
+        timeline = view.timeline;
         reveal = shownSummary ? 1f : 0f;
         shownSummary = true;
         SetProgress();
-        ui.Label(r, "00:00", 34, 169, 200, 30, 18, Muted);
-        if (report.Duration > 0)
-        {
-            string target = RunReport.Clock(report.Duration);
-            if (report.Elapsed > report.Duration) target += "   /   OVERTIME +" + RunReport.Clock(report.Elapsed - report.Duration);
-            ui.Label(r, target, 389, 169, 489, 30, 18, Muted, false, TextAlignmentOptions.MidlineRight);
-        }
-        Stat(r, 34, 246, "ENEMIES DESTROYED", report.Kills.ToString("N0"));
-        Stat(r, 291, 171, "LEVEL", report.Level.ToString());
-        Stat(r, 473, 194, "ITEMS COLLECTED", report.TotalStacks.ToString());
-        Stat(r, 678, 200, "TAROT DRAWN", report.Tarot.Count.ToString());
-        VSTokens.Icon(r, 36, 357, 33);
-        ui.Label(r, "VS Tokens    " + report.BalanceBefore.ToString("N0") + "  ->  " + report.BalanceAfter.ToString("N0"),
-            82, 350, 488, 47, 24, Gold, true);
-        ui.Label(r, report.Won ? "+" + report.KillTokens + " from kills   /   +10 boss" : "+" + report.KillTokens + " from kills",
-            510, 350, 366, 47, 20, Muted, false, TextAlignmentOptions.MidlineRight);
-        var retry = ui.Key(r, "Retry", 34, 408, 323, 61, () => owner.Leave(false), Brass, Gold);
-        var details = ui.Key(r, "Build Details", 369, 408, 293, 61, OpenBuild, Surface, Edge);
-        ui.Key(r, "Main Menu", 674, 408, 204, 61, () => owner.Leave(true), Surface, Edge);
-        ui.Wire(0, focusBuild ? details : retry);
-    }
-
-    private void Stat(RectTransform parent, float x, float width, string label, string value)
-    {
-        var tile = Plate(parent, label, x, 229, width, 117, Surface, Edge, Edge, 7).rectTransform;
-        ui.Label(tile, label, 15, 13, width - 30, 27, 16, Muted, true);
-        Fit(ui.Label(tile, value, 14, 43, width - 28, 63, 48, Paper, true), 23);
-    }
-
-    private static void Fit(TextMeshProUGUI label, float min)
-    {
-        label.enableAutoSizing = true;
-        label.fontSizeMax = label.fontSize;
-        label.fontSizeMin = min;
-        label.overflowMode = TextOverflowModes.Ellipsis;
+        view.target.text = report.Duration > 0 ? RunReport.Clock(report.Duration) : "";
+        if (report.Duration > 0 && report.Elapsed > report.Duration)
+            view.target.text += "   /   OVERTIME +" + RunReport.Clock(report.Elapsed - report.Duration);
+        view.kills.text = report.Kills.ToString("N0");
+        view.level.text = report.Level.ToString();
+        view.stacks.text = report.TotalStacks.ToString();
+        view.tarot.text = report.Tarot.Count.ToString();
+        view.balance.text = "VS Tokens    " + report.BalanceBefore.ToString("N0") + "  ->  " + report.BalanceAfter.ToString("N0");
+        view.payout.text = "+" + report.KillTokens + " from kills" + (report.Won ? "   /   +10 boss" : "");
+        ui.Bind(view.retry, () => owner.Leave(false));
+        ui.Bind(view.details, OpenBuild);
+        ui.Bind(view.mainMenu, () => owner.Leave(true));
+        ui.Wire(0, focusBuild ? view.details : view.retry);
     }
 
     private void OpenBuild()

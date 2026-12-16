@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -17,8 +16,7 @@ public sealed class PauseMenu : MonoBehaviour
 
     [Header("Presentation")]
     [SerializeField] private PostProcessVolume gameplayVolume;
-    [SerializeField] private TMP_FontAsset headingFont;
-    [SerializeField] private TMP_FontAsset bodyFont;
+    [SerializeField] private MenuScreens screens;
 
     private static PauseMenu owner;
     public static bool GameIsPaused { get; private set; }
@@ -85,8 +83,8 @@ public sealed class PauseMenu : MonoBehaviour
         if (pauseSound != null) menuAudio.PlayOneShot(pauseSound, .8f);
     }
 
-    internal SalvageMenuLayout CreateLayout(string canvasName) =>
-        new SalvageMenuLayout(headingFont, bodyFont, PlayButtonClick, canvasName);
+    internal SalvageMenuLayout CreateLayout() =>
+        new SalvageMenuLayout(screens, PlayButtonClick);
 
     internal void PlayButtonClick()
     {

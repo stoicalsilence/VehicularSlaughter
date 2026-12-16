@@ -424,17 +424,9 @@ public sealed class PlayerHealth : MonoBehaviour
 
         if (pickupFlashImage == null)
         {
-            var panel = new GameObject("Pickup Flash", typeof(RectTransform), typeof(Image));
-            panel.layer = damageFlashImage.gameObject.layer;
-            pickupFlashImage = panel.GetComponent<Image>();
-            RectTransform rect = pickupFlashImage.rectTransform;
-            rect.SetParent(damageFlashImage.rectTransform, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            pickupFlashImage = Instantiate(HudWidgets.Current.pickupFlash, damageFlashImage.rectTransform, false);
             pickupFlashImage.sprite = damageFlashImage.sprite;
             pickupFlashImage.type = damageFlashImage.type;
-            pickupFlashImage.raycastTarget = false;
         }
 
         if (pickupFlashCoroutine != null)

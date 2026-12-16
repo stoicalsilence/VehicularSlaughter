@@ -4,8 +4,7 @@ using UnityEngine;
 
 internal sealed class HUDHealingPopup
 {
-    private static readonly Vector2 Start = new Vector2(0f, 4f);
-    private static readonly Vector2 End = new Vector2(0f, 30f);
+    private Vector2 origin;
     private TextMeshProUGUI label;
     private CanvasGroup group;
     private Sequence animation;
@@ -16,28 +15,20 @@ internal sealed class HUDHealingPopup
         if (bar == null)
             return;
 
-        if (label == null)
+        bool created = label == null;
+        if (created)
         {
-            GameObject popup = new GameObject("Healing Popup", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
-            group = popup.GetComponent<CanvasGroup>();
-            group.interactable = false;
-            group.blocksRaycasts = false;
-            label = popup.AddComponent<TextMeshProUGUI>();
-            label.raycastTarget = false;
-            label.maskable = false;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.enableWordWrapping = false;
+            label = Object.Instantiate(HudWidgets.Current.healing, bar, false);
+            group = label.GetComponent<CanvasGroup>();
+            origin = label.rectTransform.anchoredPosition;
         }
 
         RectTransform rect = label.rectTransform;
-        if (rect.parent != bar)
+        if (created || rect.parent != bar)
         {
             Hide();
-            rect.SetParent(bar, false);
-            rect.anchorMin = rect.anchorMax = maximum ? new Vector2(.28f, 1f) : new Vector2(.58f, .5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(112f, 34f);
+            if (!created) rect.SetParent(bar, false);
+            rect.anchorMin = rect.anchorMax = maximum ? new Vector2(.28f, 1f) : HudWidgets.Current.healing.rectTransform.anchorMin;
             Canvas hud = bar.GetComponentInParent<Canvas>();
             if (hud != null)
             {
@@ -58,19 +49,18 @@ internal sealed class HUDHealingPopup
         if (combine)
             return;
 
-        label.fontSize = 26f;
         label.color = Color.white;
         label.gameObject.SetActive(true);
         animation?.Kill();
         Vector2 clearance = maximum ? Vector2.up * 48f : Vector2.zero;
-        rect.anchoredPosition = Start + clearance;
+        rect.anchoredPosition = origin + clearance;
         rect.localScale = Vector3.one * 0.72f;
         group.alpha = 1f;
 
         animation = DOTween.Sequence().SetUpdate(true);
         animation.Insert(0f, rect.DOScale(1.12f, 0.18f).SetEase(Ease.OutBack));
         animation.Insert(0.18f, rect.DOScale(1f, 0.12f));
-        animation.Insert(0f, rect.DOAnchorPos(End + clearance, 0.8f).SetEase(Ease.OutQuad));
+        animation.Insert(0f, rect.DOAnchorPos(origin + Vector2.up * 26f + clearance, 0.8f).SetEase(Ease.OutQuad));
         animation.Insert(0f, label.DOColor(tint, 0.18f));
         animation.Insert(0.38f, group.DOFade(0f, 0.42f).SetEase(Ease.InQuad));
         animation.OnComplete(() =>

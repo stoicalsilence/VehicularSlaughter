@@ -257,7 +257,8 @@ public sealed partial class HordeManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI runTimerText;
     [SerializeField] private TextMeshProUGUI difficultyText;
     [SerializeField, HideInInspector] private TextMeshProUGUI swarmStatusText;
-    [SerializeField] private TextMeshProUGUI fountainStatusText;
+    [SerializeField] private RectTransform fountainParent;
+    private TextMeshProUGUI fountainStatusText;
     [SerializeField] private TextMeshProUGUI announcementText;
 
     [Header("Announcements")]
@@ -306,7 +307,7 @@ public sealed partial class HordeManager : MonoBehaviour
     private RectTransform fountainBadge, fountainBar;
     private CanvasGroup fountainBadgeGroup;
     private Sequence fountainExit;
-    private static readonly Vector2 FountainCardPosition = new Vector2(-30, -266);
+    private Vector2 fountainCardPosition;
     private float fountainAppearedAt;
     private int lastWorldFountainSeconds = -1;
     private Sequence announcementSequence;
@@ -1414,7 +1415,7 @@ public sealed partial class HordeManager : MonoBehaviour
         if (!RunOptions.ReducedMotion)
         {
             // Settle the last pulse, then slide past the right edge of the canvas.
-            Vector2 offscreen = new Vector2(fountainBadge.rect.width + 12f, FountainCardPosition.y);
+            Vector2 offscreen = new Vector2(fountainBadge.rect.width + 12f, fountainCardPosition.y);
             fountainExit.Append(fountainBadge.DOScale(1f, duration * .3f).SetEase(Ease.OutQuad));
             fountainExit.Join(fountainBadge.DOAnchorPos(offscreen, duration).SetEase(Ease.InBack));
         }
@@ -1428,7 +1429,7 @@ public sealed partial class HordeManager : MonoBehaviour
 
     private void UpdateFountainBadge()
     {
-        if (fountainStatusText == null) return;
+        if (fountainParent == null) return;
         bool visible = IsRunning && ActiveFountain != null;
         if (!visible)
         {
@@ -1438,29 +1439,19 @@ public sealed partial class HordeManager : MonoBehaviour
         }
         if (fountainBadge == null)
         {
-            var label = fountainStatusText.rectTransform;
-            fountainBadge = SalvageMenuLayout.Plate((RectTransform)label.parent, "XP fountain",
-                0, 0, 332, 66, SalvageMenuLayout.Ink, SalvageMenuLayout.Edge, fountainColor).rectTransform;
-            fountainBadge.anchorMin = fountainBadge.anchorMax = fountainBadge.pivot = Vector2.one;
-            fountainBadgeGroup = fountainBadge.gameObject.AddComponent<CanvasGroup>();
-            label.SetParent(fountainBadge, false);
-            label.anchorMin = label.anchorMax = label.pivot = new Vector2(.5f, .5f);
-            label.anchoredPosition = new Vector2(0, 5);
-            label.sizeDelta = new Vector2(308, 49);
-            label.localScale = Vector3.one;
-            fountainStatusText.alignment = TextAlignmentOptions.Center;
-            fountainStatusText.characterSpacing = 0;
-            fountainStatusText.fontStyle = FontStyles.Bold;
-            fountainStatusText.enableWordWrapping = false;
-            fountainStatusText.raycastTarget = false;
-            var track = SalvageMenuLayout.Block(fountainBadge, "Lifetime", 15, 52, 302, 5, SalvageMenuLayout.Edge);
-            fountainBar = SalvageMenuLayout.Block(track.rectTransform, "Remaining", 0, 0, 302, 5, fountainColor).rectTransform;
+            var view = Instantiate(HudWidgets.Current.fountain, fountainParent, false);
+            fountainBadge = (RectTransform)view.transform;
+            fountainBadgeGroup = view.GetComponent<CanvasGroup>();
+            fountainStatusText = view.status;
+            fountainBar = view.remaining;
+            fountainBadge.GetComponent<HUDPanel>().accentColor = fountainColor;
+            fountainCardPosition = fountainBadge.anchoredPosition;
         }
         if (lastFountainMode != 1)
         {
             fountainExit?.Kill();
             fountainExit = null;
-            fountainBadge.anchoredPosition = FountainCardPosition;
+            fountainBadge.anchoredPosition = fountainCardPosition;
             fountainBadgeGroup.alpha = 1f;
             fountainBadge.gameObject.SetActive(true);
         }

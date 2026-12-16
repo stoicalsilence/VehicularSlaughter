@@ -12,60 +12,55 @@ internal sealed class SupplyMenuView
     private readonly Action back;
     private LoadoutCatalog.Supply[] supplies;
     private int index;
-    private EquipmentDisplay display;
-    private TextMeshProUGUI title, stock, price, wallet, description;
+    private readonly EquipmentDisplay display;
+    private readonly TextMeshProUGUI title, stock, price, wallet, description;
 #if UNITY_EDITOR
     private int itemResetVersion;
 #endif
-    private SalvageMenuButton open, backKey, previous, next;
-    private CanvasGroup controls;
-    private Image flash;
-    private readonly Image[] sparks = new Image[18];
-    private readonly Vector2 center = new Vector2(280, -231);
+    private readonly SalvageMenuButton open, backKey, previous, next;
+    private readonly CanvasGroup controls;
+    private readonly Image flash;
+    private readonly Image[] sparks;
+    private readonly UnlocksCanvas view;
+    private readonly Vector2 center, titleOrigin, stockOrigin, buttonOrigin, buttonSize;
+    private readonly string openCaption;
     private LoadoutCatalog.Reward reward;
     private bool revealed, cracked;
     private float age;
 
-    internal SupplyMenuView(SalvageMenuLayout ui, LoadoutCatalog catalog, Action back)
+    internal SupplyMenuView(SalvageMenuLayout ui, UnlocksCanvas view, LoadoutCatalog catalog, Action back)
     {
         this.ui = ui;
         this.catalog = catalog;
         this.back = back;
+        this.view = view;
+        ui.Attach(view);
+        wallet = view.wallet;
+        display = new EquipmentDisplay(view.display);
+        title = view.title;
+        stock = view.stock;
+        description = view.description;
+        price = view.price;
+        open = ui.Bind(view.open, PullOrContinue);
+        backKey = ui.Bind(view.backKey, back);
+        previous = ui.Bind(view.previous, () => Browse(-1));
+        next = ui.Bind(view.next, () => Browse(1));
+        open.HorizontalStep = Browse;
+        flash = view.flash;
+        sparks = view.sparks;
+        controls = view.controls;
+        var rect = flash.rectTransform;
+        center = rect.anchoredPosition + rect.rect.center + view.sparkOffset;
+        titleOrigin = title.rectTransform.anchoredPosition;
+        stockOrigin = stock.rectTransform.anchoredPosition;
+        buttonOrigin = ((RectTransform)open.transform).anchoredPosition;
+        buttonSize = ((RectTransform)open.transform).sizeDelta;
+        openCaption = open.Caption.text;
     }
 
     internal void Open()
     {
         ui.Open();
-        ui.Begin(880, 439);
-        var page = Plate(ui.Sheet, "Unlocks", 0, 0, 880, 439, Ink, Edge, Gold).rectTransform;
-        ui.Label(page, "Unlocks", 28, 8, 460, 71, 46, Paper, true);
-        VSTokens.Icon(page, 600, 24, 37);
-        wallet = ui.Label(page, "", 644, 17, 211, 51, 22, Gold, true);
-        Block(page, "Header rule", 28, 83, 824, 1, Edge);
-        display = new EquipmentDisplay(ui, page, 28, 104, 501, 251);
-        title = ui.Label(page, "", 553, 107, 301, 72, 33, Paper, true);
-        title.enableAutoSizing = true;
-        title.fontSizeMin = 18;
-        title.fontSizeMax = 33;
-        stock = ui.Label(page, "", 555, 178, 295, 33, 20, Muted);
-        description = ui.Label(page, "", 554, 210, 298, 143, 20, Paper, false, TextAlignmentOptions.TopLeft);
-        description.enableAutoSizing = true;
-        description.fontSizeMin = 12;
-        description.fontSizeMax = 20;
-        price = ui.Label(page, "", 555, 251, 296, 41, 22, Gold, true);
-        open = ui.Key(page, "Open crate", 553, 300, 299, 55, PullOrContinue, Brass, Gold, true);
-        Block(page, "Footer rule", 28, 373, 824, 1, Edge);
-        backKey = ui.Key(page, "Back", 28, 386, 145, 39, back, Surface, Edge);
-        previous = ui.Key(page, "<", 742, 386, 46, 39, () => Browse(-1), Surface, Edge, true);
-        next = ui.Key(page, ">", 806, 386, 46, 39, () => Browse(1), Surface, Edge, true);
-        open.HorizontalStep = Browse;
-        flash = Block(page, "Crate flash", 29, 105, 499, 249, Color.clear);
-        for (int i = 0; i < sparks.Length; i++)
-        {
-            sparks[i] = Block(page, "Brass spark", 0, 0, 7 + i % 4 * 3, 2 + i % 2, Color.clear);
-            sparks[i].rectTransform.pivot = Vector2.one * .5f;
-        }
-        controls = page.gameObject.AddComponent<CanvasGroup>();
         supplies = catalog.supplies.Where(s => s != null).ToArray();
         index = 0;
         reward = null;
@@ -87,8 +82,8 @@ internal sealed class SupplyMenuView
         ItemPortraits.StopReveal();
         description.text = "";
         var button = (RectTransform)open.transform;
-        button.anchoredPosition = new Vector2(553, -300);
-        button.sizeDelta = new Vector2(299, 55);
+        button.anchoredPosition = buttonOrigin;
+        button.sizeDelta = buttonSize;
         var supply = supplies.Length > 0 ? supplies[index] : null;
         bool itemCrate = supply != null && supply.itemPool != null;
         int remaining = itemCrate ? LoadoutCatalog.RemainingItems(supply).Count :
@@ -96,8 +91,8 @@ internal sealed class SupplyMenuView
         bool configured = itemCrate ? supply.itemPool.items.Exists(LoadoutCatalog.IsItemReward) :
             supply != null && supply.rewards.Any(r => r != null && r.IsConfigured && Array.IndexOf(catalog.items, r) >= 0);
         bool affordable = supply != null && supply.price >= 0 && VSTokens.Balance >= supply.price;
-        title.rectTransform.anchoredPosition = new Vector2(553, -107);
-        stock.rectTransform.anchoredPosition = new Vector2(555, -178);
+        title.rectTransform.anchoredPosition = titleOrigin;
+        stock.rectTransform.anchoredPosition = stockOrigin;
         title.color = Paper;
         title.text = supply != null ? supply.title : "Supplies";
         stock.text = !configured ? "No stock" : remaining == 0 ? "Collection complete" :
@@ -105,7 +100,7 @@ internal sealed class SupplyMenuView
         price.text = remaining > 0 ? supply.price.ToString("N0") + " VS Tokens" : "";
         price.color = affordable ? Gold : Rust;
         wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
-        open.GetComponentInChildren<TextMeshProUGUI>().text = "Open crate";
+        open.Caption.text = openCaption;
         open.interactable = remaining > 0 && affordable;
         open.SetPalette(open.interactable ? Brass : Ink, open.interactable ? Gold : Edge);
         previous.gameObject.SetActive(supplies.Length > 1);
@@ -178,12 +173,12 @@ internal sealed class SupplyMenuView
                 var texture = ItemPortraits.StartReveal(reward.previewPrefab, catalog.itemRotationSpeed);
                 float brightness = catalog.itemBrightness;
                 display.Show(texture, tint: new Color(brightness, brightness, brightness, 1f));
-                stock.rectTransform.anchoredPosition = new Vector2(555, -101);
-                title.rectTransform.anchoredPosition = new Vector2(553, -134);
+                stock.rectTransform.anchoredPosition = view.rewardStock.anchoredPosition;
+                title.rectTransform.anchoredPosition = view.rewardTitle.anchoredPosition;
                 description.text = reward.description;
                 var button = (RectTransform)open.transform;
-                button.anchoredPosition = new Vector2(553, -382);
-                button.sizeDelta = new Vector2(299, 45);
+                button.anchoredPosition = view.continueButton.anchoredPosition;
+                button.sizeDelta = view.continueButton.sizeDelta;
             }
             else display.Show(reward.artwork);
             title.text = reward.name;
@@ -213,7 +208,7 @@ internal sealed class SupplyMenuView
                 AudioManager.Play2D(catalog.choirSound, .38f + .1f * tier);
             controls.interactable = true;
             open.gameObject.SetActive(true);
-            open.GetComponentInChildren<TextMeshProUGUI>().text = "Continue";
+            open.Caption.text = "Continue";
             ui.WireAvailable(open);
         }
     }

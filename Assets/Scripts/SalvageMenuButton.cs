@@ -7,7 +7,7 @@ using TMPro;
 public sealed class SalvageMenuButton : Button
 {
     private HUDPanel plate;
-    private TextMeshProUGUI label;
+    [SerializeField] private TextMeshProUGUI label;
     private Color rest, rim;
     private float focusAmount, pressAmount;
     private bool focused, pressed;
@@ -24,13 +24,15 @@ public sealed class SalvageMenuButton : Button
         base.OnMove(eventData);
     }
 
-    public void Style(HUDPanel panel, TextMeshProUGUI text, Color fill, Color edge)
+    internal TextMeshProUGUI Caption => label;
+
+    protected override void Awake()
     {
-        plate = panel;
-        label = text;
-        targetGraphic = plate;
-        transition = Transition.None;
-        SetPalette(fill, edge);
+        base.Awake();
+        if (!Application.isPlaying) return;
+        plate = (HUDPanel)targetGraphic;
+        rest = plate.fillColor;
+        rim = plate.borderColor;
     }
 
     internal void SetPalette(Color fill, Color edge)
@@ -53,6 +55,7 @@ public sealed class SalvageMenuButton : Button
 
     private void Update()
     {
+        if (plate == null) return;
         float focus = Mathf.MoveTowards(focusAmount, focused || pressed ? 1f : 0f, Time.unscaledDeltaTime * 10f);
         float press = Mathf.MoveTowards(pressAmount, pressed ? 1f : 0f, Time.unscaledDeltaTime * 16f);
         if (focus == focusAmount && press == pressAmount) return;

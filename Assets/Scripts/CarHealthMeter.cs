@@ -135,34 +135,9 @@ public sealed class CarHealthMeter : MonoBehaviour
 
         healingPopup.Hide();
         if (wreckedBadge == null)
-        {
-            GameObject badge = new GameObject("Wrecked Badge", typeof(RectTransform), typeof(HUDProgressBar));
-            wreckedBadge = badge.GetComponent<HUDProgressBar>();
-            wreckedBadge.raycastTarget = false;
-            wreckedBadge.borderThickness = 1f;
-            wreckedBadge.borderColor = new Color32(165, 66, 66, 255);
-
-            var label = new GameObject("Label", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-            label.raycastTarget = false;
-            if (carHealthText != null)
-                label.font = carHealthText.font;
-            label.text = "WRECKED";
-            label.color = new Color32(255, 230, 213, 255);
-            label.fontSize = 20f;
-            label.fontStyle = FontStyles.Bold;
-            label.characterSpacing = 3f;
-            label.alignment = TextAlignmentOptions.Center;
-            label.rectTransform.SetParent(badge.transform, false);
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-        }
-
-        RectTransform rect = (RectTransform)wreckedBadge.transform;
-        rect.SetParent(anchor, false);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+            wreckedBadge = Instantiate(HudWidgets.Current.wrecked, anchor, false);
+        else if (wreckedBadge.transform.parent != anchor)
+            wreckedBadge.transform.SetParent(anchor, false);
         if (carHealthBar != null)
         {
             wreckedBadge.leftSlant = carHealthBar.leftSlant;

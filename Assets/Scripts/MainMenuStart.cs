@@ -2,7 +2,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using static SalvageMenuLayout;
 
 [DisallowMultipleComponent]
 public sealed class MainMenuStart : MonoBehaviour
@@ -10,9 +9,12 @@ public sealed class MainMenuStart : MonoBehaviour
     private const string OtherGamesUrl = "https://stoicalsilence.itch.io/";
 
     [SerializeField] private MainMenuStunt stunt;
-    [SerializeField] private TextMeshProUGUI title;
-    [SerializeField] private TMP_FontAsset font;
-    [SerializeField] private TMP_FontAsset bodyFont;
+    [Header("Scene canvases")]
+    [SerializeField] private TitleCanvas title;
+    [SerializeField] private LoadoutCanvas loadoutCanvas;
+    [SerializeField] private UnlocksCanvas unlocksCanvas;
+    [SerializeField] private MenuScreens screens;
+    [Header("Audio")]
     [SerializeField] private AudioSource music;
     [SerializeField] private AudioClip buttonClick;
     [SerializeField] private AudioClip introCameraFlash;
@@ -31,7 +33,8 @@ public sealed class MainMenuStart : MonoBehaviour
     private TextMeshProUGUI wallet;
     private PauseMenuView options;
     private CanvasGroup face;
-    private RectTransform rail;
+    private RectTransform rail, token;
+    private Vector2 railOrigin;
     private SalvageMenuButton start, settings, unlocks;
     private Image flash;
     private AudioSource clicks;
@@ -47,16 +50,23 @@ public sealed class MainMenuStart : MonoBehaviour
         music.loop = true;
         clicks = gameObject.AddComponent<AudioSource>();
         clicks.playOnAwake = false;
-        GetComponent<Canvas>().sortingOrder = 32001;
-        flash = Block((RectTransform)transform, "Shutter flash", 0, 0, 0, 0, Color.clear);
-        var rect = flash.rectTransform;
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-
-        home = new SalvageMenuLayout(font, bodyFont, Click, "Title screen", 0f);
-        BuildTitle();
-        options = new PauseMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Title options"), CloseOptions, loadoutCatalog);
+        home = new SalvageMenuLayout(screens, Click);
+        home.Attach(title);
+        loadoutCanvas.gameObject.SetActive(false);
+        unlocksCanvas.gameObject.SetActive(false);
+        face = title.page;
+        rail = title.rail;
+        railOrigin = rail.anchoredPosition;
+        flash = title.flash;
+        wallet = title.wallet;
+        token = title.token;
+        start = home.Bind(title.start, OpenLoadout);
+        unlocks = home.Bind(title.unlocks, OpenUnlocks);
+        settings = home.Bind(title.settings, OpenOptions);
+        home.Bind(title.otherGames, OpenOtherGames);
+        home.Bind(title.quit, PauseMenu.QuitApplication);
+        RefreshWallet();
+        options = new PauseMenuView(new SalvageMenuLayout(screens, Click), CloseOptions, loadoutCatalog);
         stunt.Prepare();
         BeginIntro();
         RunOptions.MusicChanged += ApplyMusicVolume;
@@ -67,47 +77,12 @@ public sealed class MainMenuStart : MonoBehaviour
         if (seenIntro) Reveal(true, false);
     }
 
-    private void BuildTitle()
+    private void RefreshWallet()
     {
-        home.Begin(1152, 680, false);
-        var sheet = home.Sheet;
-        sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(0f, .5f);
-        face = sheet.GetComponent<CanvasGroup>();
-        rail = Box(sheet, "Title and actions", 0, 0, 425, 680);
-        var shade = Box(home.Root, "Left vignette", 0, 0, 522, 0);
-        shade.anchorMin = Vector2.zero;
-        shade.anchorMax = Vector2.up;
-        shade.SetSiblingIndex(sheet.GetSiblingIndex());
-        shade.gameObject.AddComponent<MainMenuVignette>().raycastTarget = false;
-
-        var logo = title.rectTransform;
-        logo.SetParent(rail, false);
-        logo.anchorMin = logo.anchorMax = logo.pivot = Vector2.up;
-        logo.anchoredPosition = new Vector2(40, -117);
-        logo.sizeDelta = new Vector2(371, 155);
-        title.text = "VEHICULAR\n<color=#F3BA64>SLAUGHTER</color>";
-        title.richText = true;
-        title.color = Paper;
-        title.outlineWidth = .12f;
-        title.enableWordWrapping = false;
-        title.enableAutoSizing = true;
-        title.fontSizeMin = 28;
-        title.fontSizeMax = 66;
-        title.lineSpacing = -12f;
-        title.alignment = TextAlignmentOptions.MidlineLeft;
-        title.raycastTarget = false;
-        Block(rail, "Title rule", 43, 278, 282, 1, new Color32(155, 151, 129, 165));
-        Block(rail, "Brass inlay", 43, 277, 49, 3, Gold);
-        start = home.Key(rail, "Start run", 42, 309, 282, 56, OpenLoadout, Brass, Gold);
-        if (VSTokens.HasEarned)
-        {
-            VSTokens.Icon(rail, 43, 69, 34);
-            wallet = home.Label(rail, VSTokens.Balance.ToString("N0") + " VS Tokens", 88, 65, 265, 44, 23, Gold, true);
-        }
-        unlocks = home.Key(rail, "Unlocks", 42, 376, 282, 49, OpenUnlocks, Ink, Edge);
-        settings = home.Key(rail, "Options", 42, 436, 282, 49, OpenOptions, Ink, Edge);
-        home.Key(rail, "My other games on Itch.io", 42, 510, 282, 49, OpenOtherGames, Ink, Edge);
-        home.Key(rail, "Quit to Desktop", 42, 583, 282, 45, PauseMenu.QuitApplication, Ink, Edge);
+        bool visible = VSTokens.HasEarned;
+        token.gameObject.SetActive(visible);
+        wallet.gameObject.SetActive(visible);
+        if (visible) wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
     }
 
     private void BeginIntro()
@@ -157,7 +132,7 @@ public sealed class MainMenuStart : MonoBehaviour
                 float t = Mathf.Clamp01(elapsed / .35f);
                 float show = 1f - (1f - t) * (1f - t);
                 face.alpha = show;
-                rail.anchoredPosition = new Vector2(-14f * (1f - show), 0);
+                rail.anchoredPosition = railOrigin + new Vector2(-14f * (1f - show), 0);
                 flash.color = new Color(1f, .93f, .78f, .76f * (1f - t) * (1f - t));
                 stunt.FadeEngine(Mathf.Clamp01(elapsed / .15f));
                 ApplyMusicVolume();
@@ -193,7 +168,7 @@ public sealed class MainMenuStart : MonoBehaviour
         seenIntro = true;
         phase = Phase.Reveal;
         elapsed = 0f;
-        home.Open();
+        home.Open(false);
         face.interactable = face.blocksRaycasts = false;
         face.alpha = 0f;
         flash.color = withFlash ? new Color(1f, .93f, .78f, .76f) : Color.clear;
@@ -211,11 +186,11 @@ public sealed class MainMenuStart : MonoBehaviour
     private void EnableTitle(SalvageMenuButton focus)
     {
         phase = Phase.Title;
-        home.Open();
+        home.Open(false);
         face.interactable = face.blocksRaycasts = true;
         face.alpha = 1f;
-        rail.anchoredPosition = Vector2.zero;
-        if (wallet != null) wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
+        rail.anchoredPosition = railOrigin;
+        RefreshWallet();
         home.Wire(home.Count, focus);
     }
 
@@ -237,7 +212,7 @@ public sealed class MainMenuStart : MonoBehaviour
         phase = Phase.Unlocks;
         home.Hide();
         if (supplies == null)
-            supplies = new SupplyMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Unlocks"), loadoutCatalog, CloseUnlocks);
+            supplies = new SupplyMenuView(new SalvageMenuLayout(screens, Click), unlocksCanvas, loadoutCatalog, CloseUnlocks);
         supplies.Open();
     }
 
@@ -253,7 +228,7 @@ public sealed class MainMenuStart : MonoBehaviour
         phase = Phase.Loadout;
         home.Hide();
         if (loadout == null)
-            loadout = new LoadoutMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Loadout"), loadoutCatalog, CloseLoadout, StartRun);
+            loadout = new LoadoutMenuView(new SalvageMenuLayout(screens, Click), loadoutCanvas, loadoutCatalog, CloseLoadout, StartRun);
         loadout.Open();
     }
 
@@ -284,7 +259,7 @@ public sealed class MainMenuStart : MonoBehaviour
         face.interactable = face.blocksRaycasts = false;
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         RunOptions.Save();
-        RunLoadingScreen.Begin(font, bodyFont, music);
+        RunLoadingScreen.Begin(screens.loading, music);
     }
 
     private static void OpenOtherGames() => Application.OpenURL(OtherGamesUrl);
@@ -297,24 +272,5 @@ public sealed class MainMenuStart : MonoBehaviour
         options?.Dispose();
         home?.Dispose();
         RunOptions.Save();
-    }
-}
-
-// A transparent edge lets the sky meet the title without a rectangular panel over the car.
-[RequireComponent(typeof(CanvasRenderer))]
-internal sealed class MainMenuVignette : MaskableGraphic
-{
-    protected override void OnPopulateMesh(VertexHelper mesh)
-    {
-        var r = GetPixelAdjustedRect();
-        mesh.Clear();
-        var dark = new Color32(10, 19, 24, 242);
-        mesh.AddVert(new Vector2(r.xMin, r.yMin), dark, new Vector2(.5f, .5f));
-        mesh.AddVert(new Vector2(r.xMin, r.yMax), dark, new Vector2(.5f, .5f));
-        var feather = new Color32(10, 19, 24, 0);
-        mesh.AddVert(new Vector2(r.xMax, r.yMax), feather, new Vector2(.5f, .5f));
-        mesh.AddVert(new Vector2(r.xMax, r.yMin), feather, new Vector2(.5f, .5f));
-        mesh.AddTriangle(0, 1, 2);
-        mesh.AddTriangle(0, 2, 3);
     }
 }

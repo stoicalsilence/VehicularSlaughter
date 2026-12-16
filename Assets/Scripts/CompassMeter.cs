@@ -92,23 +92,27 @@ public sealed class CompassMeter : MonoBehaviour
         if(fallbackCamera==null && vehicleInteractor==null) fallbackCamera=Camera.main;
         for(int i=0;i<8;i++)
         {
-            var t=MakeText(labelsRoot,Names[i],labelSize,new Vector2(70f,30f));
+            var t=Instantiate(HudWidgets.Current.compassLabel,labelsRoot,false);
+            if(font!=null) t.font=font;
+            t.fontSize=labelSize;
             t.text=Names[i]; t.color=labelColor;
-            labels[i]=new Label{rect=t.rectTransform,text=t,group=t.gameObject.AddComponent<CanvasGroup>()};
+            labels[i]=new Label{rect=t.rectTransform,text=t,group=t.GetComponent<CanvasGroup>()};
             labels[i].group.alpha=0f;
         }
         slots=new Slot[Mathf.Clamp(maxVisibleMarkers,1,Capacity)];
         for(int i=0;i<slots.Length;i++)
         {
-            var root=MakeRect(markersRoot,"Marker "+(i+1),new Vector2(60f,48f));
-            var group=root.gameObject.AddComponent<CanvasGroup>();
-            group.interactable=false; group.blocksRaycasts=false; group.alpha=0f;
-            var iconRect=MakeRect(root,"Icon",Vector2.one*iconSize);
-            iconRect.gameObject.AddComponent<CanvasRenderer>();
-            var image=iconRect.gameObject.AddComponent<Image>();
-            image.raycastTarget=false; image.preserveAspect=true;
-            var distance=MakeText(root,"Distance",distanceFontSize,new Vector2(84f,18f));
-            distance.rectTransform.anchoredPosition=new Vector2(0,-iconSize*0.5f-10f);
+            var view=Instantiate(HudWidgets.Current.compassMarker,markersRoot,false);
+            var root=(RectTransform)view.transform;
+            var group=view.GetComponent<CanvasGroup>();
+            group.alpha=0f;
+            var image=view.icon;
+            var iconRect=image.rectTransform;
+            iconRect.sizeDelta=Vector2.one*iconSize;
+            var distance=view.distance;
+            if(font!=null) distance.font=font;
+            distance.fontSize=distanceFontSize;
+            distance.rectTransform.anchoredPosition+=Vector2.down*((iconSize-24f)*.5f);
             distance.gameObject.SetActive(showDistance);
             slots[i]=new Slot{rect=root,iconRect=iconRect,image=image,distanceText=distance,group=group};
             root.gameObject.SetActive(false);
@@ -287,21 +291,5 @@ public sealed class CompassMeter : MonoBehaviour
     {
         s.marker=null; s.wasVisible=false;
         if(s.rect.gameObject.activeSelf) s.rect.gameObject.SetActive(false);
-    }
-    private static RectTransform MakeRect(RectTransform parent,string name,Vector2 size)
-    {
-        var go=new GameObject(name,typeof(RectTransform)); go.layer=parent.gameObject.layer;
-        var rt=(RectTransform)go.transform; rt.SetParent(parent,false); rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(.5f,.5f);
-        rt.anchoredPosition=Vector2.zero; rt.sizeDelta=size; return rt;
-    }
-    private TextMeshProUGUI MakeText(RectTransform parent,string name,float size,Vector2 rectSize)
-    {
-        var rt=MakeRect(parent,name,rectSize);
-        rt.gameObject.AddComponent<CanvasRenderer>();
-        var t=rt.gameObject.AddComponent<TextMeshProUGUI>();
-        if(font!=null) t.font=font;
-        t.fontSize=size; t.alignment=TextAlignmentOptions.Center; t.raycastTarget=false;
-        t.richText=false; t.enableWordWrapping=false; t.overflowMode=TextOverflowModes.Overflow;
-        return t;
     }
 }
