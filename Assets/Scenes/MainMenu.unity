@@ -14803,8 +14803,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Vehicular Slaughter
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
-  m_sharedMaterial: {fileID: -1260921197720483694, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
+  m_sharedMaterial: {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

@@ -7,13 +7,14 @@ using static SalvageMenuLayout;
 internal sealed class PauseMenuView
 {
     internal enum ExitAction { Restart, MainMenu, Quit }
-    private enum Page { Overview, BuildDetails, Options, Confirmation, Window, DisplayPreview, Bindings, FrameRate }
+    private enum Page { Overview, BuildDetails, Options, Confirmation, ResetSave, Window, DisplayPreview, Bindings, FrameRate }
     private enum Tab { Audio, Display, Controls, Gameplay, Camera, Gamepad }
     private static readonly string[] TabNames = { "Audio", "Display", "Controls", "Gameplay", "Camera", "Gamepad" };
     private static readonly int[] FrameLimits = { 0, 30, 60, 90, 120, 144, 165, 240, 360 };
 
     private readonly PauseMenu menu;
     private readonly Action returnToTitle;
+    private readonly LoadoutCatalog catalog;
     private readonly SalvageMenuLayout ui;
     private Page page;
     private Tab tab;
@@ -43,10 +44,11 @@ internal sealed class PauseMenuView
         ui = menu.CreateLayout("Tactical Salvage Pause");
     }
 
-    internal PauseMenuView(SalvageMenuLayout ui, Action returnToTitle)
+    internal PauseMenuView(SalvageMenuLayout ui, Action returnToTitle, LoadoutCatalog catalog)
     {
         this.ui = ui;
         this.returnToTitle = returnToTitle;
+        this.catalog = catalog;
     }
 
     internal void OpenTitleOptions()
@@ -95,6 +97,7 @@ internal sealed class PauseMenuView
         {
             case Page.Bindings: bindings.Back(); break;
             case Page.BuildDetails: Overview("Build Details"); break;
+            case Page.ResetSave:
             case Page.Window: OpenOptions(); break;
             case Page.FrameRate: OpenOptions(); break;
             case Page.DisplayPreview: RevertWindow(); break;
@@ -355,6 +358,8 @@ internal sealed class PauseMenuView
             case Tab.Gameplay:
                 Switch(r, 124, "Damage numbers", () => RunOptions.DamageNumbers, RunOptions.SetNumbers);
                 Switch(r, 227, "Weapon hitmarkers", () => RunOptions.Hitmarkers, RunOptions.SetHitmarkers);
+                if (catalog != null)
+                    ui.Key(r, "Reset save...", 32, 479, 310, 54, ConfirmReset, Surface, Rust);
                 break;
             case Tab.Camera:
                 ui.Range(r, "On-foot field of view", 124, 60, 110, Mathf.Round(RunOptions.FootFieldOfView),
@@ -512,6 +517,24 @@ internal sealed class PauseMenuView
         if (action == ExitAction.Restart) return "Restart run";
         if (action == ExitAction.MainMenu) return "Main Menu";
         return "Quit to desktop";
+    }
+
+    private void ConfirmReset()
+    {
+        page = Page.ResetSave;
+        ui.Begin(624, 302);
+        var r = Plate(ui.Sheet, "Reset save", 0, 0, 624, 302, Ink, Edge, Rust, 18).rectTransform;
+        ui.Label(r, "Reset save permanently?", 28, 24, 568, 60, 38, Paper, true);
+        Block(r, "Divider", 29, 90, 566, 1, Edge);
+        ui.Label(r, "Lose all VS Tokens, unlocks and saved loadouts.\nYour settings and controls will stay the same.",
+            29, 102, 566, 83, 22, Paper);
+        var cancel = ui.Key(r, "Cancel", 29, 211, 272, 54, Back, Brass, Gold);
+        ui.Key(r, "Erase progress", 316, 211, 279, 54, () =>
+        {
+            catalog.ResetProgress();
+            returnToTitle();
+        }, new Color32(73, 44, 45, 255), Rust);
+        ui.Wire(1, cancel, cancel);
     }
 
     internal void Confirm(ExitAction action)

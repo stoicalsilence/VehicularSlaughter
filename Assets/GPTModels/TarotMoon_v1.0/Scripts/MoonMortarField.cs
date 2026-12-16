@@ -358,7 +358,7 @@ internal sealed class MoonMortarField
     }
 
     // Terrain-conforming circle with radial UVs and a shared shader. No colliders or per-frame mesh rebuilding.
-    private sealed class GroundDisc
+    internal sealed class GroundDisc
     {
         private readonly GameObject go;
         private readonly Mesh mesh;
@@ -410,9 +410,11 @@ internal sealed class MoonMortarField
             mesh.vertices = vertices;
             mesh.RecalculateBounds();
         }
-        public void Update(float progress, Color color, float fill,bool scorch)
+        public void Update(float progress, Color color, float fill, bool scorch, float core = 1f, float wave = -1f)
         {
             if (renderer == null) return;
+            block.SetFloat("_Core", core);
+            block.SetFloat("_Wave", wave);
             block.SetColor("_Tint",color); block.SetFloat("_Progress",progress); block.SetFloat("_Fill",fill); block.SetFloat("_Scorch",scorch?1f:0f);
             renderer.SetPropertyBlock(block);
         }

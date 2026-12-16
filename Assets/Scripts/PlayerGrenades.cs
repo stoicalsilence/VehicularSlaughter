@@ -31,7 +31,8 @@ public sealed class PlayerGrenades : MonoBehaviour
     [SerializeField, Min(0f)] private float minimumTimeBetweenThrows = 0.35f;
     [SerializeField, Min(0f)] private float grenadeSpin = 8f;
 
-    [Header("Explosion Visuals")]
+    [Header("Explosion")]
+    [Range(0, 1)] public float edgeDamageFraction = .25f;
     [Tooltip("Scales the explosion prefab, independently from PlayerStats.grenadeExplosionRadius.")]
     [SerializeField, Min(0.01f)] private float explosionVisualScale = 1f;
     [SerializeField, Min(0.1f)] private float explosionVisualLifetime = 3f;
@@ -232,7 +233,7 @@ public sealed class PlayerGrenades : MonoBehaviour
             explosionVisualScale,
             explosionVisualLifetime,
             playerStats.grenadeFuseSeconds,
-            bounceSound);
+            bounceSound, edgeDamageFraction);
 
         body.isKinematic = false;
         body.useGravity = true;

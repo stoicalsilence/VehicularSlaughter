@@ -230,6 +230,7 @@ public class TurretGun : MonoBehaviour
 
     // Bullet tracer timer
     private float tracerOffTime;
+    private Material criticalSmoke;
 
     // Aiming
     private float nextAimTweenTime;
@@ -292,6 +293,8 @@ public class TurretGun : MonoBehaviour
 
     private void Start()
     {
+        var gun = FindObjectOfType<PlayerGun>(true);
+        if (gun != null) criticalSmoke = gun.TrailMaterial;
         playerStats = FindObjectOfType<PlayerStats>();
         playerInventory = FindObjectOfType<PlayerInventory>();
 
@@ -935,6 +938,7 @@ public class TurretGun : MonoBehaviour
         float ricochetDamage = 0f;
 
         // Use the effective range for both the ray and its visual tracer.
+        int tracerTier = 0;
         Vector3 tracerEnd = shotOrigin + shotDirection * shotDistance;
 
         // If something is hit, stop the tracer at the impact point.
@@ -982,6 +986,7 @@ public class TurretGun : MonoBehaviour
 
             if (target != null)
             {
+                tracerTier = Mathf.Max(tracerTier, criticalHits);
                 enemiesHit++;
                 if (ricochetSeed == null && !(target is BossRocketTarget))
                 {
@@ -1047,7 +1052,10 @@ public class TurretGun : MonoBehaviour
                 arrowStacks, thunderStacks, hitTargets);
         }
 
-        ShowTracer(shotOrigin, tracerEnd);
+        if (tracerTier > 0 && criticalSmoke != null)
+            OpeningShotTrail.Play(shotOrigin, tracerEnd, criticalSmoke, tracerTier);
+        else
+            ShowTracer(shotOrigin, tracerEnd);
     }
 
     private void ApplyThunderRound(Vector3 point, Vector3 normal, float damage, Component target)

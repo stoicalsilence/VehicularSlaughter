@@ -123,6 +123,14 @@ public class CarController : MonoBehaviour
     [Tooltip("How quickly the engine pitch returns to its normal pitch after throttle is released.")]
     public float enginePitchReturnSpeed = 3f;
 
+    [Range(0f, 1f)]
+    [Tooltip("Fraction of the normal speed-based pitch increase while the car rolls without a driver.")]
+    public float unoccupiedCoastPitch = .55f;
+
+    [Min(0f)]
+    [Tooltip("Seconds of gameplay before the engine loop starts.")]
+    public float engineStartupDelay = .5f;
+
     // CRASH EFFECTS
     [Space(20)]
     [Header("CRASH EFFECTS")]
@@ -573,6 +581,8 @@ public class CarController : MonoBehaviour
         if (carEngineSound != null)
         {
             initialCarEngineSoundPitch = carEngineSound.pitch;
+            carEngineSound.loop = true;
+            carEngineSound.Stop();
         }
 
         // A car placed by RunStartSpawn already has its parking brake engaged.
@@ -591,14 +601,10 @@ public class CarController : MonoBehaviour
 
         if (useSounds)
         {
-            InvokeRepeating("CarSounds", 0f, 0.1f);
+            InvokeRepeating(nameof(CarSounds), 0f, 0.1f);
         }
         else if (!useSounds)
         {
-            if (carEngineSound != null)
-            {
-                carEngineSound.Stop();
-            }
             if (tireScreechSound != null)
             {
                 tireScreechSound.Stop();
@@ -1119,6 +1125,24 @@ public class CarController : MonoBehaviour
     }
 
     // Cache the pre-solver velocity so OnCollisionEnter can evaluate the actual approach speed.
+    private void ApplyLaunchAcceleration()
+    {
+        if (!PlayerDrivingEnabled || parkingBrakeEngaged || carRigidbody == null || carStats == null ||
+            carStats.launchAcceleration <= 0f || !HasRearWheelContact() ||
+            !GameInput.Held(GameAction.Accelerate) || GameInput.Held(GameAction.Reverse) ||
+            GameInput.Held(GameAction.Handbrake)) return;
+
+        // Wheel RPM can spike under torque. Use road speed so wheelspin cannot cancel the bonus.
+        float speed = Vector3.Dot(carRigidbody.velocity, transform.forward);
+        float cutoff = Mathf.Min(maxSpeed, carStats.launchFadeSpeedKph) / 3.6f;
+        if (speed < -1f || speed >= cutoff || cutoff <= 0f) return;
+        float fade = 1f - Mathf.SmoothStep(0f, 1f, speed / cutoff);
+        float pressure = GameInput.Strength(GameAction.Accelerate);
+        float acceleration = carStats.EffectiveLaunchAcceleration;
+        float boost = Mathf.Min(acceleration * fade * pressure, (cutoff - speed) / Time.fixedDeltaTime);
+        carRigidbody.AddForce(transform.forward * boost, ForceMode.Acceleration);
+    }
+
     void FixedUpdate()
     {
         if (carRigidbody != null)
@@ -1126,6 +1150,7 @@ public class CarController : MonoBehaviour
 
         CleanupEnemyContactStates();
         FixedUpdateParkingBrake();
+        ApplyLaunchAcceleration();
         if (fireTrail != null)
             fireTrail.Tick(this);
     }
@@ -1135,11 +1160,6 @@ public class CarController : MonoBehaviour
     {
         if (Time.timeScale <= 0f)
         {
-            if (carEngineSound != null && carEngineSound.isPlaying)
-            {
-                carEngineSound.Stop();
-            }
-
             if (severeDamageParticleEffect != null && severeDamageParticleEffect.isPlaying)
             {
                 if (currentVehicleHealth / carStats.maxVehicleHealth > 0.3f)
@@ -1223,7 +1243,7 @@ public class CarController : MonoBehaviour
                             (forwardInput && localVelocityZ < -1f) ||
                             (reverseInput && localVelocityZ > 1f);
 
-        UpdateEngineSoundPitch(engineUnderThrottle);
+        UpdateEngineSoundPitch(engineUnderThrottle && !parkingBrakeEngaged);
         UpdateExhaustParticles(gasInput);
         SetBrakeLights(brakingInput);
 
@@ -1234,7 +1254,6 @@ public class CarController : MonoBehaviour
             CancelInvoke(nameof(DecelerateCar));
             deceleratingCar = false;
             ApplyParkingBrake();
-            UpdateEngineSoundPitch(false);
             UpdateExhaustParticles(false);
             SetBrakeLights(true);
             if (isTractionLocked) RecoverTraction();
@@ -1295,7 +1314,6 @@ public class CarController : MonoBehaviour
 
     }
 
-    // Engine pitch responds to throttle input, not speed alone. This prevents coasting downhill from revving the engine.
     void UpdateEngineSoundPitch(bool engineUnderThrottle)
     {
         if (!useSounds || carEngineSound == null)
@@ -1306,8 +1324,12 @@ public class CarController : MonoBehaviour
         float targetPitch = initialCarEngineSoundPitch;
         if (engineUnderThrottle && carRigidbody != null)
         {
-            // Keep the existing speed-based pitch character, but only while the engine is being driven.
             targetPitch += carRigidbody.velocity.magnitude / 25f;
+        }
+        else if (!playerDrivingEnabled)
+        {
+            // Use horizontal speed so a vertical launch doesn't rev the unattended engine.
+            targetPitch += ActualSpeedKmh / 3.6f / 25f * unoccupiedCoastPitch;
         }
 
         float responseSpeed = engineUnderThrottle ? enginePitchRiseSpeed : enginePitchReturnSpeed;
@@ -1382,22 +1404,13 @@ public class CarController : MonoBehaviour
         }
     }
 
-    // This method controls the car sounds. For example, the car engine will sound slow when the car speed is low because the
-    // pitch of the sound will be at its lowest point. On the other hand, it will sound fast when the car speed is high because
-    // the pitch of the sound will be the sum of the initial pitch + the car speed divided by 100f.
-    // Tire screech also requires contact at either rear wheel.
     public void CarSounds()
     {
         if (vehicleWrecked || IsEmpDisabled) return;
         if (useSounds)
         {
-            if (PlayerDrivingEnabled && carEngineSound != null && !carEngineSound.isPlaying)
-            {
+            if (Time.timeSinceLevelLoad >= engineStartupDelay && carEngineSound != null && !carEngineSound.isPlaying)
                 carEngineSound.Play();
-            }
-
-            if (!PlayerDrivingEnabled && carEngineSound != null && carEngineSound.isPlaying)
-                carEngineSound.Stop();
 
             bool hasRearWheelContact = HasRearWheelContact();
             try
@@ -1676,6 +1689,8 @@ public class CarController : MonoBehaviour
         if (carRigidbody.velocity.magnitude < 0.25f)
         {
             carRigidbody.velocity = Vector3.zero;
+            // Deceleration stops ticking here. Don't carry partial throttle into the next launch.
+            throttleAxis = 0f;
             CancelInvoke("DecelerateCar");
         }
     }
@@ -1881,6 +1896,28 @@ public class CarController : MonoBehaviour
 
             driftingAxis = 0f;
         }
+    }
+
+    internal void LaunchFromAirstrike(Vector3 impulse)
+    {
+        if (TryApplyChunkyLaunch(Vector3.up * impulse.y, Vector3.zero))
+            StartCoroutine(ApplyBlastPush(Vector3.ProjectOnPlane(impulse, Vector3.up)));
+    }
+
+    private IEnumerator ApplyBlastPush(Vector3 horizontal)
+    {
+        // A grounded WheelCollider can absorb most of a sideways velocity change.
+        // Let the lift unload the suspension before pushing the vehicle outwards.
+        var step = new WaitForFixedUpdate();
+        for (int i = 0; i < 5; i++)
+        {
+            yield return step;
+            if (!isActiveAndEnabled || vehicleWrecked || carRigidbody == null ||
+                carRigidbody.isKinematic || parkingBrakeEngaged) yield break;
+            if (!HasRearWheelContact() && !frontLeftCollider.isGrounded && !frontRightCollider.isGrounded)
+                break;
+        }
+        carRigidbody.AddForce(horizontal, ForceMode.VelocityChange);
     }
 
     // Short car-wide immunity prevents several Chunkies hitting on the same

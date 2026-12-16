@@ -86,11 +86,17 @@ public sealed class XPCrystal : MonoBehaviour
         if (orbit != null) orbit.Rotate(Vector3.up,orbitDegreesPerSecond*dt,Space.Self);
         if (ring != null) ring.Rotate(Vector3.up,ringDegreesPerSecond*dt,Space.Self);
     }
-    private void OnTriggerEnter(Collider other) => TryVehicle(other);
-    private void OnTriggerStay(Collider other) => TryVehicle(other);
-    private void TryVehicle(Collider other)
+    private void OnTriggerEnter(Collider other) => TryCollector(other);
+    private void OnTriggerStay(Collider other) => TryCollector(other);
+    private void TryCollector(Collider other)
     {
-        if (!IsTargetable || other == null || other.isTrigger || other.attachedRigidbody == null) return;
+        if (!IsTargetable || other == null || other.isTrigger) return;
+        if (other is CharacterController controller && controller.GetComponent<PlayerHealth>() != null)
+        {
+            TryShatter(controller.velocity.sqrMagnitude > .01f ? controller.velocity.normalized : controller.transform.forward);
+            return;
+        }
+        if (other.attachedRigidbody == null) return;
         CarController car = other.attachedRigidbody.GetComponent<CarController>();
         if (car == null || car.IsVehicleWrecked) return;
         // Do not let an enemy vehicle or the player's disabled seat collider collect it.

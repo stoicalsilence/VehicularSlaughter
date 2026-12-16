@@ -7,7 +7,7 @@ public sealed class GrenadeProjectile : MonoBehaviour
     private GameObject explosionPrefab;
     private AudioClip bounceSound;
     private float damage;
-    private float radius;
+    private float radius, edgeDamage;
     private float knockback;
     private float visualScale;
     private float explosionLifetime;
@@ -17,7 +17,7 @@ public sealed class GrenadeProjectile : MonoBehaviour
 
     public void Arm(GameObject explosion, float explosionDamage, float explosionRadius,
         float explosionKnockback, float explosionVisualScale, float visualLifetime,
-        float fuseSeconds, AudioClip bounceAudio)
+        float fuseSeconds, AudioClip bounceAudio, float edgeDamageFraction = 1f)
     {
         explosionPrefab = explosion;
         damage = Mathf.Max(0f, explosionDamage);
@@ -27,6 +27,7 @@ public sealed class GrenadeProjectile : MonoBehaviour
         explosionLifetime = Mathf.Max(0.1f, visualLifetime);
         fuseRemaining = Mathf.Max(0.1f, fuseSeconds);
         bounceSound = bounceAudio;
+        edgeDamage = edgeDamageFraction;
         nextBounceSoundTime = 0f;
         live = true;
     }
@@ -67,7 +68,7 @@ public sealed class GrenadeProjectile : MonoBehaviour
         Vector3 blastPoint = transform.position;
         ExplosionUtility.Explode(explosionPrefab, blastPoint,
             blastPoint + Vector3.up * 0.3f, radius, damage, knockback,
-            visualScale, explosionLifetime);
+            visualScale, explosionLifetime, edgeDamage);
         Destroy(gameObject);
     }
 }

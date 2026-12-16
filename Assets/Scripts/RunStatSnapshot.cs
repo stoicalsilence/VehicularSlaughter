@@ -101,6 +101,7 @@ internal sealed class RunStatSnapshot
         var car = AddGroup("VEHICLE", CarGroups, starting);
         car.Add("Maximum durability", stats.MaxVehicleHealth, " HP");
         car.Add("Top speed", stats.maxSpeed, " km/h");
+        car.Add("Launch acceleration", stats.EffectiveLaunchAcceleration, " m/s²");
         car.Add("Peak ram damage", stats.maximumEnemyDamage);
         car.Add("Peak ram knockback", stats.maximumEnemyKnockback);
         car.Add("Thorns damage", stats.vehicleThornsDamage);

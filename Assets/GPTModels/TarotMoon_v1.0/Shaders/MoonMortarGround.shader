@@ -1,6 +1,9 @@
 Shader "Custom/VehicularSlaughter/MoonMortarGround"
 {
-    Properties { _Tint("Tint", Color) = (1,.29,.16,.85) _Progress("Warning progress", Range(0,1)) = 0 _Fill("Fill", Range(0,1)) = .12 _Scorch("Scorch mode", Float) = 0 }
+    Properties { _Tint("Tint", Color) = (1,.29,.16,.85) _Progress("Warning progress", Range(0,1)) = 0 _Fill("Fill", Range(0,1)) = .12 _Scorch("Scorch mode", Float) = 0
+        _Core("Impact core", Range(.3,1)) = 1
+        _Wave("Shockwave progress", Float) = -1
+    }
     SubShader
     {
         Tags { "Queue"="Transparent-10" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -14,14 +17,19 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
             #include "UnityCG.cginc"
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; UNITY_FOG_COORDS(1) };
-            float4 _Tint; float _Progress,_Fill,_Scorch;
+            float4 _Tint; float _Progress,_Fill,_Scorch,_Core,_Wave;
             v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.uv=v.uv*2-1; UNITY_TRANSFER_FOG(o,o.pos); return o; }
             fixed4 frag(v2f i):SV_Target
             {
                 float r=length(i.uv);
                 float edge=1-smoothstep(.97,1.005,r);
                 float4 c=_Tint;
-                if (_Scorch>.5)
+                if (_Wave >= 0)
+                {
+                    float waveRadius = lerp(.12, 1, 1-(1-_Wave)*(1-_Wave));
+                    c.a *= edge * (1-smoothstep(.01,.13,abs(r-waveRadius)));
+                }
+                else if (_Scorch>.5)
                 {
                     float a=atan2(i.uv.y,i.uv.x);
                     float irregular=.84+.08*sin(a*7)+.035*sin(a*19);
@@ -30,16 +38,21 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
                 }
                 else
                 {
+                    // Full-size for rockets and mortars. Airstrikes use a tighter
+                    // countdown around the fireball and a faint outer blast zone.
+                    float fringe = _Core < 1 ? edge*(.035 + .16*smoothstep(.98,1,r)) : 0;
+                    r /= max(.3, _Core);
+                    edge = 1-smoothstep(.97,1.005,r);
                     float aa = clamp(fwidth(r), .005, .045);
                     float rim = smoothstep(.955-aa, .955+aa, r);
-                    float axes = min(abs(i.uv.x), abs(i.uv.y));
+                    float axes = min(abs(i.uv.x), abs(i.uv.y)) / max(.3, _Core);
                     float ticks = (1-smoothstep(.013, .013+aa, axes))*smoothstep(.82,.85,r);
                     float radius = lerp(.89, .04, _Progress);
                     float timer = 1-smoothstep(.012, .012+aa, abs(r-radius));
                     float crosshair = (1-smoothstep(.012,.012+aa,axes))*(1-smoothstep(.10,.14,r));
                     float urgency = smoothstep(.60,1,_Progress);
                     c.rgb = lerp(c.rgb, float3(1,.81,.55), saturate(timer*.67+urgency*.31));
-                    c.a *= edge*saturate(_Fill*(.55+urgency)+rim+ticks+timer*.92+crosshair*.9);
+                    c.a *= fringe + edge*saturate(_Fill*(.55+urgency)+rim+ticks+timer*.92+crosshair*.9);
                 }
                 UNITY_APPLY_FOG(i.fogCoord,c); return c;
             }

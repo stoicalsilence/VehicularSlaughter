@@ -4,7 +4,7 @@ using static SalvageMenuLayout;
 
 internal sealed class FirstRunHints : MonoBehaviour
 {
-    private const string SeenKey = "VS.FirstRunStarted";
+    internal const string SeenKey = "VS.FirstRunStarted";
     private const float Duration = 4.55f;
     private HordeManager run;
     private PlayerVehicleInteractor vehicle;

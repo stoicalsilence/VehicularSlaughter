@@ -27,6 +27,24 @@ public sealed class LoadoutCatalog : ScriptableObject
     public AudioClip choirSound;
     public float itemRotationSpeed = 25f;
 
+    internal void ResetProgress()
+    {
+        foreach (var item in items)
+            if (item != null) PlayerPrefs.DeleteKey(item.OwnershipKey);
+        foreach (var supply in supplies)
+        {
+            if (supply == null || supply.itemPool == null) continue;
+            foreach (var item in supply.itemPool.items)
+                if (item != null) PlayerPrefs.DeleteKey(item.OwnershipKey);
+        }
+        foreach (LoadoutSlot slot in Enum.GetValues(typeof(LoadoutSlot)))
+            PlayerPrefs.DeleteKey(RunLoadout.Key(slot));
+        RunLoadout.Reset();
+        PlayerPrefs.DeleteKey(FirstRunHints.SeenKey);
+        PlayerPrefs.DeleteKey(VSTokens.Key);
+        PlayerPrefs.Save();
+    }
+
     internal AudioClip ItemCue(ItemRarity rarity)
     {
         switch (rarity)

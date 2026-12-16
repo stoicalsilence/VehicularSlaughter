@@ -133,7 +133,8 @@ public enum CarStatToModify
     TurretDetectionRange,
     TurretMaxShotDistance,
     TurretPelletsPerShot,
-    DamageTakenMultiplier
+    DamageTakenMultiplier,
+    LaunchAcceleration
 }
 
 [Serializable]
@@ -498,8 +499,11 @@ public sealed class PlayerInventory : MonoBehaviour
         {
             int stacks = GetStacksByName("Loot Goblin");
             playerStats.groundMoveSpeed += (1 * stacks);
-            carStats.maxSpeed += (15 * stacks);
-            carStats.accelerationMultiplier += (2 * stacks);
+            if (carStats != null)
+            {
+                carStats.maxSpeed += 15 * stacks;
+                carStats.launchAcceleration += carStats.lootGoblinAccelerationPerCrate * stacks;
+            }
         }
 
         OpenChoiceMenu(item, crate);
@@ -1017,6 +1021,7 @@ public sealed class PlayerInventory : MonoBehaviour
         {
             case CarStatToModify.MaxSpeed: return s.maxSpeed;
             case CarStatToModify.MaxReverseSpeed: return s.maxReverseSpeed;
+            case CarStatToModify.LaunchAcceleration: return s.launchAcceleration;
             case CarStatToModify.AccelerationMultiplier: return s.accelerationMultiplier;
             case CarStatToModify.MaxSteeringAngle: return s.maxSteeringAngle;
             case CarStatToModify.SteeringSpeed: return s.steeringSpeed;
@@ -1067,6 +1072,9 @@ public sealed class PlayerInventory : MonoBehaviour
                 break;
             case CarStatToModify.MaxReverseSpeed:
                 s.maxReverseSpeed = Mathf.Max(0, Mathf.RoundToInt(value));
+                break;
+            case CarStatToModify.LaunchAcceleration:
+                s.launchAcceleration = Mathf.Max(0f, value);
                 break;
             case CarStatToModify.AccelerationMultiplier:
                 s.accelerationMultiplier = Mathf.Max(0, Mathf.RoundToInt(value));

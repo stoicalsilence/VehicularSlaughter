@@ -43,7 +43,7 @@ public sealed class DamageNumberPool : MonoBehaviour
     {
         public TextMeshPro text;
         public Transform cachedTransform;
-        public bool active;
+        public bool active, critical;
         public float age;
         public float duration;
         public float sizeMultiplier;
@@ -153,9 +153,12 @@ public sealed class DamageNumberPool : MonoBehaviour
                 ? heavyHitSizeMultiplier
                 : 1f;
 
+        number.critical = isCritical;
+        if (isCritical) number.sizeMultiplier *= 1.1f + .06f * Mathf.Min(criticalHits - 1, 4);
+
         // Critical styling takes priority over lethal and heavy-hit styling.
         number.color = isCritical
-            ? critColor
+            ? Color.Lerp(critColor, OpeningShotTrail.CritColor(criticalHits), .6f + .1f * (criticalHits - 1))
             : lethalHit
                 ? lethalColor
                 : heavyHit
@@ -185,20 +188,8 @@ public sealed class DamageNumberPool : MonoBehaviour
         number.lateralOffset =
             driftDirection * Random.Range(lateralDrift * 0.55f, lateralDrift);
 
-        // Critical markers appear underneath the damage number.
         string damageText = Mathf.RoundToInt(damage).ToString();
-
-        if (criticalHits > 0)
-        {
-            string criticalMarks = new string('!', criticalHits);
-
-            number.text.text = damageText + "\n" + criticalMarks;
-        }
-        else
-        {
-            number.text.text = damageText;
-        }
-
+        number.text.text = isCritical ? damageText + new string('!', Mathf.Min(criticalHits, 4)) : damageText;
         number.text.color = number.color;
 
         number.cachedTransform.position = number.startPosition;
@@ -218,7 +209,8 @@ public sealed class DamageNumberPool : MonoBehaviour
             return;
 
         float deltaTime = Time.deltaTime;
-        Transform cameraTransform = Camera.main.transform;
+        Camera camera = Camera.main;
+        Transform cameraTransform = camera != null ? camera.transform : null;
 
         // One central update loop replaces one Update/coroutine per popup.
         for (int i = 0; i < numbers.Length; i++)
@@ -266,7 +258,9 @@ public sealed class DamageNumberPool : MonoBehaviour
             float alpha = t <= fadeStart
                 ? 1f
                 : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(fadeStart, 1f, t));
-            Color color = number.color;
+            Color color = number.critical
+                ? Color.Lerp(Color.white, number.color, number.age / .075f)
+                : number.color;
             color.a *= alpha;
             number.text.color = color;
 

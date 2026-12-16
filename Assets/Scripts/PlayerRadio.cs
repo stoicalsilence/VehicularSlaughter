@@ -19,6 +19,15 @@ public sealed class PlayerRadio : MonoBehaviour
     public GameObject airstrikeExplosion;
 
     [Header("Airstrike")]
+    public Material airstrikeMarker;
+    [Range(0, 1)] public float airstrikeEdgeDamage = .7f;
+    [Tooltip("Bright impact ring as a fraction of the damage radius. A soft fringe shows the full reach.")]
+    [Range(.3f, 1f)] public float airstrikeCoreFraction = .55f;
+    [Tooltip("Horizontal and upward speed imparted by the blast (m/s).")]
+    public Vector2 airstrikePlayerLaunch = new Vector2(28f, 12f);
+    public Vector2 airstrikeCarLaunch = new Vector2(25f, 9f);
+    private readonly System.Collections.Generic.List<MoonMortarField.GroundDisc> warnings =
+        new System.Collections.Generic.List<MoonMortarField.GroundDisc>();
     public float airstrikeBaseDamageRadius = 5f;
     public float airstrikeKnockbackForce = 8f;
     public float airstrikeExplosionLifetime = 3f;
@@ -715,86 +724,105 @@ public sealed class PlayerRadio : MonoBehaviour
         StartCoroutine(AirstrikeDelayRoutine(deathPosition, direction));
     }
 
-    private IEnumerator AirstrikeDelayRoutine(
-    Vector3 targetPosition,
-    Quaternion targetRotation)
+    private IEnumerator AirstrikeDelayRoutine(Vector3 targetPosition, Quaternion targetRotation)
     {
-        yield return new WaitForSeconds(
-            Mathf.Max(0f, playerStats.radioAirstrikeDelay)
-        );
+        float delay = Mathf.Max(0f, playerStats.radioAirstrikeDelay);
+        float scale = playerStats.radioAirstrikeScale;
+        int span = inventory != null && inventory.HasItemByName("Matchbox") ? 2 : 1;
+        var generator = HordeManager.Instance != null ? HordeManager.Instance.TarotTerrain : null;
+        Terrain terrain = generator != null ? generator.terrain : Terrain.activeTerrain;
 
-        AirstrikeRequested?.Invoke(targetPosition);
-
-        StartCoroutine(DoAirstrike(
-            targetPosition,
-            targetRotation
-        ));
-    }
-
-    private IEnumerator DoAirstrike(Vector3 airstrikePosition, Quaternion airstrikeRotation)
-    {
-        Vector3 strikeDirection = airstrikeRotation * Vector3.forward;
-
-        int planeHeightOffset = 0;
-        if (playerStats.radioAirstrikeScale > 6)
+        Vector3 spacing = targetRotation * Vector3.forward * 10f;
+        // Snapshot the salvo at placement so upgrades during the delay cannot move the warnings.
+        for (int i = -span; i <= span; i++)
         {
-            planeHeightOffset = 6;
+            Vector3 point = targetPosition + spacing * i;
+            if (terrain != null) point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            float modifier = i == 0 ? 0f : Mathf.Abs(i) == 1 ? -.3f : -.45f;
+            float radius = airstrikeBaseDamageRadius * (scale + modifier);
+            StartCoroutine(StrikeImpact(terrain, point, radius, scale, delay + 1.2f + .2f * i,
+                i < span ? spacing : Vector3.zero));
         }
-
+        yield return new WaitForSeconds(delay);
+        AirstrikeRequested?.Invoke(targetPosition);
         if (airstrikePrefab != null)
         {
-            GameObject harrier = Instantiate(
-                airstrikePrefab,
-                airstrikePosition + new Vector3(0, 20 + planeHeightOffset, 0),
-                airstrikeRotation
-            );
-
-            Destroy(harrier, 1.98f);
-        }
-        PlayerInventory pi = FindObjectOfType<PlayerInventory>();
-        bool hasMatchbox = pi.HasItemByName("Matchbox");
-
-        if (hasMatchbox)
-        {
-            yield return new WaitForSeconds(0.8f);
-
-            DoAirStrikeExplosion(airstrikePosition - strikeDirection * 20f, -0.45f);
-            yield return new WaitForSeconds(0.2f);
-
-            DoAirStrikeExplosion(airstrikePosition - strikeDirection * 10f, -0.3f);
-            yield return new WaitForSeconds(0.2f);
-
-            DoAirStrikeExplosion(airstrikePosition, 0f);
-            yield return new WaitForSeconds(0.2f);
-
-            DoAirStrikeExplosion(airstrikePosition + strikeDirection * 10f, -0.3f);
-            yield return new WaitForSeconds(0.2f);
-
-            DoAirStrikeExplosion(airstrikePosition + strikeDirection * 20f, -0.45f);
-        }
-        else
-        {
-            yield return new WaitForSeconds(1f);
-
-            DoAirStrikeExplosion(airstrikePosition - strikeDirection * 10f, -0.3f);
-            yield return new WaitForSeconds(0.2f);
-
-            DoAirStrikeExplosion(airstrikePosition, 0f);
-            yield return new WaitForSeconds(0.2f);
-
-            DoAirStrikeExplosion(airstrikePosition + strikeDirection * 10f, -0.3f);
+            var plane = Instantiate(airstrikePrefab, targetPosition + Vector3.up * (scale > 6 ? 26f : 20f), targetRotation);
+            Destroy(plane, 1.98f);
         }
     }
 
-    public void DoAirStrikeExplosion(Vector3 airstrikePosition, float scaleMod)
+    private IEnumerator StrikeImpact(Terrain terrain, Vector3 point, float radius, float scale, float delay, Vector3 nextOffset)
+    {
+        MoonMortarField.GroundDisc marker = null;
+        if (airstrikeMarker != null && terrain != null && radius > 0f)
+        {
+            marker = new MoonMortarField.GroundDisc(null, terrain, point, radius, .12f, airstrikeMarker, "Airstrike warning");
+            warnings.Add(marker);
+        }
+        for (float t = 0f; t < delay; t += Time.deltaTime)
+        {
+            marker?.Update(t / delay, new Color(1f, .43f, .12f, .9f), .13f, false, airstrikeCoreFraction);
+            yield return null;
+        }
+        AirstrikeBlast(point, radius, scale, nextOffset);
+        if (marker == null) yield break;
+
+        // Carry the explosion across the softer outer damage zone.
+        for (float t = 0f; t < 1f; t += Time.deltaTime / .32f)
+        {
+            marker.Update(1f, new Color(1f, .62f, .23f, .8f * (1f - t)), 0f, false, airstrikeCoreFraction, t);
+            yield return null;
+        }
+        warnings.Remove(marker);
+        marker.Dispose();
+    }
+
+    private void OnDestroy() => ClearWarnings();
+
+    private void ClearWarnings()
+    {
+        foreach (var marker in warnings) marker.Dispose();
+        warnings.Clear();
+    }
+
+    public void DoAirStrikeExplosion(Vector3 point, float scaleMod)
     {
         float scale = playerStats.radioAirstrikeScale;
-        float damage = playerStats.radioAirstrikeDamage * playerStats.radioAirstrikeDamageMultiplier;
-        float damageRadius = airstrikeBaseDamageRadius * (scale + scaleMod);
+        AirstrikeBlast(point, airstrikeBaseDamageRadius * (scale + scaleMod), scale, Vector3.zero);
+    }
 
-        ExplosionUtility.Explode(airstrikeExplosion,
-            airstrikePosition, airstrikePosition + Vector3.up * 2f,
-            damageRadius, damage, airstrikeKnockbackForce, scale, airstrikeExplosionLifetime);
+    private void AirstrikeBlast(Vector3 point, float radius, float scale, Vector3 nextOffset)
+    {
+        float damage = playerStats.radioAirstrikeDamage * playerStats.radioAirstrikeDamageMultiplier;
+        ExplosionUtility.Explode(airstrikeExplosion, point, point + Vector3.up * 2f,
+            radius, damage, airstrikeKnockbackForce, scale, airstrikeExplosionLifetime, airstrikeEdgeDamage);
+
+        // Only enemies and structures take damage. Use the existing launch grace for overlapping blasts.
+        if (radius <= 0f) return;
+        if (!IsInVehicle && playerStats.TryGetComponent(out PlayerHealth health))
+        {
+            Vector3 impulse = BlastImpulse(health.transform.position, point, radius, airstrikePlayerLaunch, nextOffset);
+            if (impulse.sqrMagnitude > 0f) health.TryApplyChunkyLaunch(impulse);
+        }
+        if (carController != null)
+        {
+            Vector3 impulse = BlastImpulse(carController.transform.position, point, radius, airstrikeCarLaunch, nextOffset);
+            if (impulse.sqrMagnitude > 0f) carController.LaunchFromAirstrike(impulse);
+        }
+    }
+
+    private static Vector3 BlastImpulse(Vector3 position, Vector3 point, float radius, Vector2 launch, Vector3 nextOffset)
+    {
+        Vector3 delta = position - point;
+        delta.y = 0f;
+        if (delta.sqrMagnitude > radius * radius) return Vector3.zero;
+        // Blasts are 0.2s apart, inside the 0.75s launch grace. Reserve the push for
+        // the nearest impact instead of spending it on the edge of the first one.
+        if ((delta - nextOffset).sqrMagnitude < delta.sqrMagnitude) return Vector3.zero;
+        float strength = Mathf.SmoothStep(1f, .55f, delta.magnitude / radius);
+        Vector3 away = delta.sqrMagnitude > .001f ? delta.normalized : Vector3.forward;
+        return (away * launch.x + Vector3.up * launch.y) * strength;
     }
 
     private void BeginReturn()
@@ -820,6 +848,7 @@ public sealed class PlayerRadio : MonoBehaviour
     internal void ShutDownForDeath()
     {
         StopAllCoroutines();
+        ClearWarnings();
         openingRoutine = null;
         armsRotationTween?.Kill();
         if (placementGhost != null) Destroy(placementGhost);

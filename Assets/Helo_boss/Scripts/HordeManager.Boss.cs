@@ -124,7 +124,7 @@ public sealed partial class HordeManager
         activeBoss = null;
         lastStandStarted = ElapsedSeconds;
         ResetDirectedSpawning();
-        if (bossHud != null) bossHud.BeginSwarm(this);
+        if (bossHud != null) bossHud.BeginSwarm(this, runTimerText != null ? runTimerText.font : null);
         try { BossDefeated?.Invoke(boss); }
         catch (Exception ex) { Debug.LogException(ex,this); }
         try { onBossDefeated?.Invoke(); }

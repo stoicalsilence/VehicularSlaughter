@@ -59260,7 +59260,7 @@ MonoBehaviour:
   dissolveEffect: {fileID: 4709184923433009108, guid: 919856370c8edd146b631c5ad639086a, type: 3}
   exhaust: {fileID: 5327207346801092603}
   hoverLoop: {fileID: 1555752554128614028}
-  fireSound: {fileID: 8300000, guid: af5a273eca29640478790380d7758f99, type: 3}
+  fireSound: {fileID: 8300000, guid: ace6bd8c72de8e24dbd4cc79e6fbfe9f, type: 3}
   warningSound: {fileID: 8300000, guid: 0aef98a59c900524ea6291c22b21a698, type: 3}
   shutdownSound: {fileID: 8300000, guid: 915648e02fde5a749a4703ffa5d1cb75, type: 3}
   recoilDistance: 0.055

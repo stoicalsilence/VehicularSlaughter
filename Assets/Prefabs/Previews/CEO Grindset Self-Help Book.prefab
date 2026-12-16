@@ -56,7 +56,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -1260921197720483694, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
+  - {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -100,8 +100,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: HOW 2 GET RICH FAST!!!
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
-  m_sharedMaterial: {fileID: -1260921197720483694, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
+  m_sharedMaterial: {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1105,7 +1105,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -1260921197720483694, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
+  - {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1153,8 +1153,8 @@ MonoBehaviour:
     EVERYONE
     IS DOING IT IT MUST BE A GOOD IDEA'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
-  m_sharedMaterial: {fileID: -1260921197720483694, guid: 511ebd4407c71754c887b29bdfb45e99, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
+  m_sharedMaterial: {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

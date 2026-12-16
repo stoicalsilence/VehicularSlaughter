@@ -29,6 +29,7 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
     [SerializeField, Min(0f)] private float outlineThickness = 1f;
 
     private bool activePulse, weakpoint;
+    private int critTier;
     private float elapsed;
     private bool angerActive;
 
@@ -52,13 +53,14 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
         base.OnDisable();
     }
 
-    public void Pulse(bool isWeakpoint)
+    public void Pulse(bool isWeakpoint, int tier = 0)
     {
         if (!RunOptions.Hitmarkers || !isActiveAndEnabled || Time.timeScale <= 0f) return;
         if (isWeakpoint ? !showWeakpointHits : !showNormalHits) return;
         // Body shots in a rapid burst must not erase a visible weakpoint marker.
         if (activePulse && weakpoint && !isWeakpoint) return;
         weakpoint = isWeakpoint;
+        critTier = tier;
         elapsed = 0f;
         activePulse = true;
         SetVerticesDirty();
@@ -96,7 +98,7 @@ public sealed class HUDWeaponHitmarker : MaskableGraphic
         float gap = Mathf.Max(0f, weakpoint ? weakpointGap : normalGap) * punch;
         float length = Mathf.Max(1f, weakpoint ? weakpointArmLength : normalArmLength) * punch;
         float thickness = Mathf.Max(.5f, weakpoint ? weakpointThickness : normalThickness);
-        Color ink = (weakpoint ? weakpointColor : normalColor) * color;
+        Color ink = (critTier > 0 ? OpeningShotTrail.CritColor(critTier) : weakpoint ? weakpointColor : normalColor) * color;
         ink.a *= fade;
         Color edge = outlineColor;
         edge.a *= fade * color.a;

@@ -13,6 +13,24 @@ public sealed class CarStats : MonoBehaviour
     [SerializeField, Min(0)] public int maxSpeed = 130;
     [SerializeField, Min(0)] public int maxReverseSpeed = 65;
     [SerializeField, Min(0)] public int accelerationMultiplier = 10;
+    [Tooltip("Extra low-speed acceleration in m/s². Use flat item bonuses when starting at zero.")]
+    [Min(0f)] public float launchAcceleration;
+    [Min(1f)] public float launchFadeSpeedKph = 65f;
+    [Tooltip("Limit the extra acceleration from large item stacks so the car stays controllable.")]
+    [Min(1f)] public float maxLaunchAcceleration = 20f;
+    [Min(0f)] public float lootGoblinAccelerationPerCrate = 4f;
+
+    // Keep early pickups at full strength, then approach the limit gradually.
+    public float EffectiveLaunchAcceleration
+    {
+        get
+        {
+            float half = Mathf.Max(1f, maxLaunchAcceleration) * .5f;
+            if (launchAcceleration <= half) return Mathf.Max(0f, launchAcceleration);
+            return half * (2f - half / launchAcceleration);
+        }
+    }
+
     [SerializeField, Min(0)] public int maxSteeringAngle = 45;
     [SerializeField, Min(0.01f)] public float steeringSpeed = 1f;
     [SerializeField, Min(0)] public int brakeForce = 390;

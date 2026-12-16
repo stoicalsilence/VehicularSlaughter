@@ -56,7 +56,7 @@ public sealed class MainMenuStart : MonoBehaviour
 
         home = new SalvageMenuLayout(font, bodyFont, Click, "Title screen", 0f);
         BuildTitle();
-        options = new PauseMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Title options"), CloseOptions);
+        options = new PauseMenuView(new SalvageMenuLayout(font, bodyFont, Click, "Title options"), CloseOptions, loadoutCatalog);
         stunt.Prepare();
         BeginIntro();
         RunOptions.MusicChanged += ApplyMusicVolume;

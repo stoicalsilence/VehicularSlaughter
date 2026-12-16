@@ -53,7 +53,7 @@ public sealed class PlayerStats : MonoBehaviour
     [Tooltip("Explosion damage passed to ExplosionUtility.")]
     [SerializeField, Min(0f)] public float grenadeDamage = 75f;
     [Tooltip("Damage radius in world units (not the visual-effect size).")]
-    [SerializeField, Min(0f)] public float grenadeExplosionRadius = 4f;
+    [SerializeField, Min(0f)] public float grenadeExplosionRadius = 6f;
     [SerializeField, Min(0f)] public float grenadeKnockbackForce = 8f;
     [Tooltip("Initial throw velocity in world units per second.")]
     [SerializeField, Min(0.1f)] public float grenadeThrowSpeed = 14f;

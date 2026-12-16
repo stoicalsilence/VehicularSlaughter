@@ -63,6 +63,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     [SerializeField] private GameObject muzzleFlash;
     [SerializeField] private Material openingShotSmoke;
+    internal Material TrailMaterial => openingShotSmoke;
 
     [Header("Audio")]
     [SerializeField] private AudioClip critSound;
@@ -127,6 +128,7 @@ public sealed partial class PlayerGun : MonoBehaviour
     [SerializeField] private HUDWeaponHitmarker hitmarker;
     private bool playedWeakpointSoundThisShot;
     private bool weakpointHitThisShot;
+    private int shotCritTier;
     private bool confirmedHitThisShot;
     private struct ThunderImpact
     {
@@ -759,6 +761,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         RicochetImpact ricochetSeed = default;
         playedWeakpointSoundThisShot = false;
         weakpointHitThisShot = false;
+        shotCritTier = 0;
         confirmedHitThisShot = false;
 
         for (int i = 0; i < Mathf.Max(1, pelletsPerShot); i++)
@@ -785,7 +788,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         // Present one marker per trigger pull, with weakpoints taking priority.
         if (confirmedHitThisShot && hitmarker != null)
-            hitmarker.Pulse(weakpointHitThisShot);
+            hitmarker.Pulse(weakpointHitThisShot, shotCritTier);
 
         // Award the kills after all pellets resolve, so a kill never boosts
         // another pellet from the same trigger pull.
@@ -881,6 +884,8 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         // Collect all hits along the complete trajectory.
         float shotTravelDistance = Mathf.Max(originalTravelDistance, muzzleRayDistance) + 0.02f;
+        int trailTier = 0;
+        Vector3 criticalEnd = shotOrigin;
         Vector3 trailEnd = shotOrigin + muzzleDirection * shotTravelDistance;
         RaycastHit[] hits = Physics.RaycastAll(
             shotOrigin,
@@ -1035,6 +1040,12 @@ public sealed partial class PlayerGun : MonoBehaviour
             {
                 confirmedHitThisShot = true;
                 weakpointHitThisShot |= weakpointHit;
+                if (criticalHits > 0)
+                {
+                    criticalEnd = hit.point;
+                    trailTier = Mathf.Max(trailTier, criticalHits);
+                    shotCritTier = Mathf.Max(shotCritTier, criticalHits);
+                }
                 if (!(targetComponent is BossRocketTarget))
                     ricochetSeed = new RicochetImpact { point = hit.point, damage = finalDamage, target = targetComponent };
                 if (!(targetComponent is BossRocketTarget) && shotTargets.Add(targetComponent) && thunderRoundStacks > 0)
@@ -1071,8 +1082,10 @@ public sealed partial class PlayerGun : MonoBehaviour
             }
         }
 
-        if (ramRodStacks > 0 || luckyBulletStacks > 0 || (thunderRoundStacks > 0 && hitAnyDamageable))
-            OpeningShotTrail.Play(muzzlePoint != null ? muzzlePoint.position : shotOrigin, trailEnd, openingShotSmoke);
+        bool openingTrail = ramRodStacks > 0 || luckyBulletStacks > 0 || (thunderRoundStacks > 0 && hitAnyDamageable);
+        if (openingTrail || trailTier > 0)
+            OpeningShotTrail.Play(muzzlePoint != null ? muzzlePoint.position : shotOrigin,
+                openingTrail ? trailEnd : criticalEnd, openingShotSmoke, trailTier);
         return hitAnyDamageable;
     }
 

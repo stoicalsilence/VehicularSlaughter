@@ -313,7 +313,7 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
   - displayName: Hot Wheel
-    description: Increase Car Speed & Ram Damage
+    description: Increase Car Acceleration & Ram Damage
     rarity: 1
     allowDuplicates: 1
     maxStacks: 30
@@ -329,7 +329,7 @@ MonoBehaviour:
       stackingMode: 0
     - target: 1
       playerStat: 0
-      carStat: 3
+      carStat: 34
       flatPerStack: 3
       percentPerStack: 0
       stackingMode: 0
@@ -370,22 +370,6 @@ MonoBehaviour:
       playerStat: 0
       carStat: 29
       flatPerStack: -0.2
-      percentPerStack: 0
-      stackingMode: 0
-  - displayName: Loot Goblin
-    description: When opening an Item Crate, gain Movement Speed + Car Max Speed
-      & Acceleration
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 15
-    previewPrefab: {fileID: 5064933814203051938, guid: 2124a1c197b54d34f9bdaba5e016035e, type: 3}
-    unlockedByDefault: 1
-    unlockId: 52b9b7379f384ea0b6b929eb7c7f6cab
-    statModifiers:
-    - target: 0
-      playerStat: 0
-      carStat: 0
-      flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
   - displayName: Gas Can
@@ -791,3 +775,19 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: 75fc38df0eff4bbfb2b570624dd9db6b
     statModifiers: []
+  - displayName: Loot Goblin
+    description: When opening an Item Crate, gain Movement Speed + Car Max Speed
+      & Acceleration
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 5064933814203051938, guid: 2124a1c197b54d34f9bdaba5e016035e, type: 3}
+    unlockedByDefault: 0
+    unlockId: 52b9b7379f384ea0b6b929eb7c7f6cab
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0

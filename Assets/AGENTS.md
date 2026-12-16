@@ -21,6 +21,7 @@
 - Put editor-only code under `Assets/Editor` or guard it with `#if UNITY_EDITOR`. Keep runtime code compatible with the project's Unity version and installed packages (`Packages/manifest.json`).
 - For a gameplay change, let Unity import and compile, check the Console, then play the affected scene and path. The project includes Unity Test Framework, but no dedicated first-party test assembly was found; use focused tests when a change warrants them.
 - Use direct project access and playtest in the Unity engine for verification. Do not ask to use or invoke the Computer Use skill for this project.
+- Think about controller support
 
 ## Text and UI formatting
 

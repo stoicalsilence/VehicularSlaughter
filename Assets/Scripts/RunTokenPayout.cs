@@ -61,7 +61,9 @@ internal sealed class RunTokenPayout
 
     internal bool Advance(float dt)
     {
-        elapsed += dt;
+        // Speed up the animation only. End-of-payout and victory beats stay readable.
+        float ramp = Mathf.Clamp01(paid / 30f);
+        elapsed += paid < report.KillTokens ? dt * Mathf.Lerp(1f, 5f, ramp) : dt;
         burstAge += dt;
         if (inFlight)
         {

@@ -247,6 +247,8 @@ public sealed partial class HordeManager : MonoBehaviour
     [SerializeField, Min(0f)] private float fountainMaxDistance = 90f;
     [SerializeField, Min(0.1f)] private float fountainRetryInterval = 5f;
     [SerializeField, Min(0f)] private float fountainExpiryWarning = 15f;
+    [SerializeField, Min(0f)] private float fountainExpiryPulseSeconds = 7f;
+    [SerializeField, Min(.1f)] private float fountainCardExitSeconds = .42f;
 
     [Tooltip("Optional name of the TMP countdown child inside the XP Fountain prefab.")]
     [SerializeField] private string fountainCountdownObjectName = "FountainCountdown";
@@ -259,6 +261,7 @@ public sealed partial class HordeManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI announcementText;
 
     [Header("Announcements")]
+    [SerializeField] private Vector2 fountainAnnouncementPosition = new Vector2(0f, -165f);
     [SerializeField] private Color fountainColor = new Color(0.3f, 0.95f, 1f);
     [SerializeField] private AudioClip fountainSpawnSound;
     [SerializeField] private AudioClip empExplosionSound;
@@ -298,9 +301,13 @@ public sealed partial class HordeManager : MonoBehaviour
     private float fountainExpiresAt;
     private float nextFountainAttempt;
     private bool fountainPending;
-    private bool fountainExpiryWarned;
     private bool fountainWasActive;
     private TextMeshProUGUI fountainDisplay;
+    private RectTransform fountainBadge, fountainBar;
+    private CanvasGroup fountainBadgeGroup;
+    private Sequence fountainExit;
+    private static readonly Vector2 FountainCardPosition = new Vector2(-30, -266);
+    private float fountainAppearedAt;
     private int lastWorldFountainSeconds = -1;
     private Sequence announcementSequence;
     private Vector3 announcementBaseScale = Vector3.one;
@@ -514,6 +521,7 @@ public sealed partial class HordeManager : MonoBehaviour
         if (announcementText != null)
         {
             announcementBaseScale = announcementText.rectTransform.localScale;
+            announcementText.rectTransform.anchoredPosition = fountainAnnouncementPosition;
             announcementText.gameObject.SetActive(false);
         }
 
@@ -546,6 +554,8 @@ public sealed partial class HordeManager : MonoBehaviour
         ClearXPCrystals();
         ClearDroneStations();
         RemoveFountain();
+        fountainExit?.Kill();
+        if (fountainBadge != null) fountainBadge.gameObject.SetActive(false);
         KillAnnouncement();
     }
 
@@ -1256,7 +1266,6 @@ public sealed partial class HordeManager : MonoBehaviour
         {
             RemoveFountain();
             if (!IsRunning) return;
-            Announce("XP FOUNTAIN CLOSED", fountainColor, null, 1);
         }
 
         // An existing fountain retains its ordinary lifetime; no new fountains during the finale.
@@ -1277,7 +1286,6 @@ public sealed partial class HordeManager : MonoBehaviour
             if (!IsRunning) return;
             fountainExpiresAt = expiry;
             fountainPending = true;
-            fountainExpiryWarned = false;
             nextFountainAttempt = ElapsedSeconds;
         }
 
@@ -1302,12 +1310,13 @@ public sealed partial class HordeManager : MonoBehaviour
                     }
                     xpFountainScript.levelSystem = playerLevelSystem;
                     xpFountainScript.rewardSystem = playerLevelRewardSystem;
+                    fountainAppearedAt = ElapsedSeconds;
                     xpFountainScript.SpawnIn();
                     fountainPending = false;
                     fountainWasActive = true;
                     BindFountainDisplay();
                     UpdateFountainDisplay();
-                    Announce("XP FOUNTAIN APPEARED", fountainColor, fountainSpawnSound, 2);
+                    Announce("XP FOUNTAIN APPEARED", fountainColor, fountainSpawnSound, 3);
                     FountainSpawned?.Invoke(ActiveFountain);
                     if (!IsRunning) return;
                 }
@@ -1315,14 +1324,7 @@ public sealed partial class HordeManager : MonoBehaviour
         }
 
         if (ActiveFountain != null)
-        {
             UpdateFountainDisplay();
-            if (!fountainExpiryWarned && FountainSecondsRemaining <= fountainExpiryWarning)
-            {
-                fountainExpiryWarned = true;
-                Announce("XP FOUNTAIN CLOSING SOON", fountainColor, null, 2);
-            }
-        }
     }
 
     private void RemoveFountain()
@@ -1343,7 +1345,7 @@ public sealed partial class HordeManager : MonoBehaviour
     private int announcementPriority;
     private void Announce(string message, Color color, AudioClip clip, int priority)
     {
-        AudioManager.Play2D(clip);
+        if (clip != null) AudioManager.Play2D(clip);
         if (announcementText == null || (announcementSequence != null && priority < announcementPriority)) return;
         KillAnnouncement();
         announcementPriority = priority;
@@ -1400,13 +1402,86 @@ public sealed partial class HordeManager : MonoBehaviour
             difficultyText.text = $"DIFFICULTY {difficulty}%  |  THREAT {threat}%";
         }
 
-        int fountainMode = IsRunning && ActiveFountain != null ? 1 : 0;
-        int fountainSeconds = Mathf.CeilToInt(FountainSecondsRemaining);
-        if (fountainStatusText != null && (fountainMode != lastFountainMode || fountainSeconds != lastFountainSeconds))
+        UpdateFountainBadge();
+    }
+
+    private void DismissFountainCard()
+    {
+        fountainStatusText.text = "XP FOUNTAIN   <color=#FFFFFF>00:00</color>";
+        fountainBar.localScale = new Vector3(0, 1, 1);
+        float duration = fountainCardExitSeconds;
+        fountainExit = DOTween.Sequence();
+        if (!RunOptions.ReducedMotion)
         {
-            lastFountainMode = fountainMode; lastFountainSeconds = fountainSeconds;
-            fountainStatusText.text = fountainMode == 1 ? $"XP FOUNTAIN  {FormatTime(fountainSeconds)}" : "";
+            // Settle the last pulse, then slide past the right edge of the canvas.
+            Vector2 offscreen = new Vector2(fountainBadge.rect.width + 12f, FountainCardPosition.y);
+            fountainExit.Append(fountainBadge.DOScale(1f, duration * .3f).SetEase(Ease.OutQuad));
+            fountainExit.Join(fountainBadge.DOAnchorPos(offscreen, duration).SetEase(Ease.InBack));
         }
+        fountainExit.Insert(0f, fountainBadgeGroup.DOFade(0f, duration).SetEase(Ease.InCubic));
+        fountainExit.OnComplete(() =>
+        {
+            fountainExit = null;
+            fountainBadge.gameObject.SetActive(false);
+        });
+    }
+
+    private void UpdateFountainBadge()
+    {
+        if (fountainStatusText == null) return;
+        bool visible = IsRunning && ActiveFountain != null;
+        if (!visible)
+        {
+            if (lastFountainMode == 1 && fountainBadge != null) DismissFountainCard();
+            lastFountainMode = 0;
+            return;
+        }
+        if (fountainBadge == null)
+        {
+            var label = fountainStatusText.rectTransform;
+            fountainBadge = SalvageMenuLayout.Plate((RectTransform)label.parent, "XP fountain",
+                0, 0, 332, 66, SalvageMenuLayout.Ink, SalvageMenuLayout.Edge, fountainColor).rectTransform;
+            fountainBadge.anchorMin = fountainBadge.anchorMax = fountainBadge.pivot = Vector2.one;
+            fountainBadgeGroup = fountainBadge.gameObject.AddComponent<CanvasGroup>();
+            label.SetParent(fountainBadge, false);
+            label.anchorMin = label.anchorMax = label.pivot = new Vector2(.5f, .5f);
+            label.anchoredPosition = new Vector2(0, 5);
+            label.sizeDelta = new Vector2(308, 49);
+            label.localScale = Vector3.one;
+            fountainStatusText.alignment = TextAlignmentOptions.Center;
+            fountainStatusText.characterSpacing = 0;
+            fountainStatusText.fontStyle = FontStyles.Bold;
+            fountainStatusText.enableWordWrapping = false;
+            fountainStatusText.raycastTarget = false;
+            var track = SalvageMenuLayout.Block(fountainBadge, "Lifetime", 15, 52, 302, 5, SalvageMenuLayout.Edge);
+            fountainBar = SalvageMenuLayout.Block(track.rectTransform, "Remaining", 0, 0, 302, 5, fountainColor).rectTransform;
+        }
+        if (lastFountainMode != 1)
+        {
+            fountainExit?.Kill();
+            fountainExit = null;
+            fountainBadge.anchoredPosition = FountainCardPosition;
+            fountainBadgeGroup.alpha = 1f;
+            fountainBadge.gameObject.SetActive(true);
+        }
+        float age = ElapsedSeconds - fountainAppearedAt;
+        float left = FountainSecondsRemaining;
+        int seconds = Mathf.CeilToInt(left);
+        if (lastFountainMode != 1 || seconds != lastFountainSeconds)
+        {
+            lastFountainMode = 1;
+            lastFountainSeconds = seconds;
+            Color tint = left <= fountainExpiryWarning ? SalvageMenuLayout.Gold : fountainColor;
+            fountainStatusText.color = fountainBar.GetComponent<UnityEngine.UI.Image>().color = tint;
+            fountainStatusText.text = $"XP FOUNTAIN   <color=#FFFFFF>{FormatTime(seconds)}</color>";
+        }
+        fountainBar.localScale = new Vector3(Mathf.Clamp01(left / Mathf.Max(1f, fountainLifetime)), 1, 1);
+        // Ease the amplitude itself so starting or ending a pulse never cuts a beat short.
+        float intro = 1f - Mathf.SmoothStep(0f, 1f, (age - 2.5f) / 1.5f);
+        float urgent = Mathf.SmoothStep(0f, 1f, (fountainExpiryPulseSeconds - left) / 1.25f);
+        float beat = .5f - .5f * Mathf.Cos(age * 8f);
+        float pulse = RunOptions.ReducedMotion ? 0f : Mathf.Max(intro, urgent) * beat;
+        fountainBadge.localScale = Vector3.one * (1f + .07f * pulse);
     }
 
     private static string FormatTime(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";

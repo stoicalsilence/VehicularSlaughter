@@ -6,7 +6,7 @@ public static class ExplosionUtility
 {
     public static void Explode(GameObject effectPrefab, Vector3 damageCentre,
         Vector3 visualPosition, float radius, float damage, float knockback,
-        float visualScale, float lifetime)
+        float visualScale, float lifetime, float edgeDamage = 1f)
     {
         if (effectPrefab != null && visualScale > 0f)
         {
@@ -19,17 +19,26 @@ public static class ExplosionUtility
             }
             Object.Destroy(explosion, Mathf.Max(0.1f, lifetime));
         }
-        DamageEnemies(damageCentre, radius, damage, knockback);
+        DamageEnemies(damageCentre, radius, damage, knockback, null, edgeDamage);
     }
 
     // Also available for projectiles that own their own VFX. Do not call both methods for one blast.
     public static void DamageEnemies(Vector3 centre, float radius, float damage, float knockback,
-        Component excludedTarget = null)
+        Component excludedTarget = null, float edgeDamage = 1f)
     {
         if (damage <= 0f || radius <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         Collider[] hits = Physics.OverlapSphere(centre, radius, ~0, QueryTriggerInteraction.Ignore);
-        var enemies = new Dictionary<HordeEnemy, uint>();
-        var structures = new HashSet<DestructibleEnemyStructure>();
+        var enemies = new Dictionary<HordeEnemy, (uint generation, float damage)>();
+        var structures = new Dictionary<DestructibleEnemyStructure, float>();
+        float DamageAt(Collider hit)
+        {
+            if (edgeDamage >= 1f) return damage;
+            // Unity only supports ClosestPoint on primitives and convex meshes.
+            Vector3 closest = hit is MeshCollider mesh && !mesh.convex
+                ? hit.bounds.ClosestPoint(centre) : hit.ClosestPoint(centre);
+            float distance = Vector3.Distance(centre, closest);
+            return damage * Mathf.Lerp(1f, Mathf.Clamp01(edgeDamage), distance / radius);
+        }
         // Snapshot before callbacks: a kill can cause another explosion and pool reuse.
         foreach (Collider hit in hits)
         {
@@ -37,18 +46,25 @@ public static class ExplosionUtility
             HordeEnemy enemy = hit.GetComponentInParent<HordeEnemy>();
             if (enemy != null)
             {
-                if (enemy != excludedTarget && !enemy.IsDead && enemy.isActiveAndEnabled && !enemies.ContainsKey(enemy))
-                    enemies.Add(enemy, enemy.SpawnGeneration);
+                if (enemy != excludedTarget && !enemy.IsDead && enemy.isActiveAndEnabled)
+                {
+                    enemies.TryGetValue(enemy, out var previous);
+                    enemies[enemy] = (enemy.SpawnGeneration, Mathf.Max(previous.damage, DamageAt(hit)));
+                }
                 continue;
             }
             var structure = hit.GetComponentInParent<DestructibleEnemyStructure>();
-            if (structure != null && structure != excludedTarget && structure.IsTargetable) structures.Add(structure);
+            if (structure != null && structure != excludedTarget && structure.IsTargetable)
+            {
+                structures.TryGetValue(structure, out float previousDamage);
+                structures[structure] = Mathf.Max(previousDamage, DamageAt(hit));
+            }
         }
         foreach (var target in enemies)
-            if (target.Key != null && target.Key.isActiveAndEnabled && !target.Key.IsDead && target.Key.SpawnGeneration == target.Value)
-                target.Key.TakeDamage(damage, centre, Mathf.Max(0f, knockback), 0);
+            if (target.Key != null && target.Key.isActiveAndEnabled && !target.Key.IsDead && target.Key.SpawnGeneration == target.Value.generation)
+                target.Key.TakeDamage(target.Value.damage, centre, Mathf.Max(0f, knockback), 0);
         foreach (var structure in structures)
-            if (structure != null && structure.IsTargetable)
-                structure.TakeDamage(damage, centre, Mathf.Max(0f, knockback), 0);
+            if (structure.Key != null && structure.Key.IsTargetable)
+                structure.Key.TakeDamage(structure.Value, centre, Mathf.Max(0f, knockback), 0);
     }
 }

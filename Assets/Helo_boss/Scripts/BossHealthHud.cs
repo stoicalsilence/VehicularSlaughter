@@ -1,8 +1,9 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static SalvageMenuLayout;
 
-/// <summary>Only name + health fill and damage trail; no phase/number/status text.</summary>
+/// <summary>The boss health bar becomes the Last Stand wave tracker.</summary>
 [DisallowMultipleComponent]
 public sealed class BossHealthHud : MonoBehaviour
 {
@@ -10,12 +11,38 @@ public sealed class BossHealthHud : MonoBehaviour
     private HordeManager swarm;
     private TextMeshProUGUI caption;
     private int displayedWave = -1;
-    internal void BeginSwarm(HordeManager manager)
+    private float displayedHealth = -1f, displayedDamage = -1f;
+    private TextMeshProUGUI strength;
+
+    internal void BeginSwarm(HordeManager manager, TMP_FontAsset font)
     {
         swarm = manager;
-        SetFraction(trail, 0f);
-        fill.GetComponent<Image>().color = SalvageMenuLayout.Gold;
+        var root = (RectTransform)transform;
+        float width = Mathf.Max(440f, root.sizeDelta.x);
+        root.sizeDelta = new Vector2(width, 84f);
+        foreach (Transform child in root) child.gameObject.SetActive(false);
+        var panel = Plate(root, "Last Stand", 0, 0, width, 84, Ink, Edge, Gold).rectTransform;
+        caption = SwarmLabel(panel, "Wave", font, 5, 26, Paper);
+        strength = SwarmLabel(panel, "Enemy strength", font, 36, 21, Cyan);
+        var track = Block(panel, "Wave progress", 18, 68, width - 36, 5, Surface).rectTransform;
+        fill = MakeRect(track, "Time elapsed", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Gold);
     }
+
+    private static TextMeshProUGUI SwarmLabel(RectTransform panel, string name, TMP_FontAsset font, float y, float size, Color tint)
+    {
+        var label = Box(panel, name, 12, y, panel.sizeDelta.x - 24, 30).gameObject.AddComponent<TextMeshProUGUI>();
+        if (font != null) label.font = font;
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontStyle = FontStyles.Bold;
+        label.fontSize = label.fontSizeMax = size;
+        label.fontSizeMin = 14f;
+        label.enableAutoSizing = true;
+        label.enableWordWrapping = false;
+        label.raycastTarget = false;
+        label.color = tint;
+        return label;
+    }
+
     private RectTransform fill, trail;
     private CanvasGroup group;
     private GameObject ownedCanvas;
@@ -67,6 +94,12 @@ public sealed class BossHealthHud : MonoBehaviour
             {
                 displayedWave = stage;
                 caption.text = stage < 0 ? "BOSS DOWN   +10 VS TOKENS" : "LAST STAND   /   SWARM " + (wave + 1);
+            }
+            if (displayedHealth != swarm.EnemyHealthMultiplier || displayedDamage != swarm.EnemyDamageMultiplier)
+            {
+                displayedHealth = swarm.EnemyHealthMultiplier;
+                displayedDamage = swarm.EnemyDamageMultiplier;
+                strength.text = $"ENEMY HP  x{displayedHealth:0.00}     /     DAMAGE  x{displayedDamage:0.00}";
             }
             SetFraction(fill, waves - wave);
             caption.color = Color.Lerp(Color.white, SalvageMenuLayout.Gold, Mathf.Clamp01(1f - (waves % 1f) * 8f));

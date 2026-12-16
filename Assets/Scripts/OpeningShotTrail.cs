@@ -5,6 +5,10 @@ using UnityEngine;
 public sealed class OpeningShotTrail : MonoBehaviour
 {
     private const float Lifetime = .62f;
+    private Color threadTint;
+
+    internal static Color CritColor(int tier) =>
+        Color.Lerp(new Color(1f, .52f, .13f), new Color(1f, .19f, .09f), (tier - 1) * .25f);
     private static readonly Stack<OpeningShotTrail> pool = new Stack<OpeningShotTrail>();
     private readonly Vector3[] points = new Vector3[27];
     private LineRenderer thread;
@@ -12,7 +16,7 @@ public sealed class OpeningShotTrail : MonoBehaviour
     private Vector3 origin, travel, lateral;
     private float age, phase;
 
-    internal static void Play(Vector3 from, Vector3 to, Material smoke)
+    internal static void Play(Vector3 from, Vector3 to, Material smoke, int tier = 0)
     {
         if (smoke == null || (to - from).sqrMagnitude < .01f) return;
         OpeningShotTrail trail = null;
@@ -20,7 +24,7 @@ public sealed class OpeningShotTrail : MonoBehaviour
         if (trail == null)
             trail = new GameObject("Opening shot smoke").AddComponent<OpeningShotTrail>();
         trail.gameObject.SetActive(true);
-        trail.Begin(from, to, smoke);
+        trail.Begin(from, to, smoke, tier);
     }
 
     private void Awake()
@@ -54,7 +58,7 @@ public sealed class OpeningShotTrail : MonoBehaviour
         size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, .35f, 1, 1f));
     }
 
-    private void Begin(Vector3 from, Vector3 to, Material smoke)
+    private void Begin(Vector3 from, Vector3 to, Material smoke, int tier)
     {
         transform.position = origin = from;
         travel = to - from;
@@ -63,6 +67,17 @@ public sealed class OpeningShotTrail : MonoBehaviour
         age = 0f;
         thread.sharedMaterial = smoke;
         wisps.GetComponent<ParticleSystemRenderer>().sharedMaterial = smoke;
+        // Keep the opening shot's texture, density and drift. Only warm the smoke on crits.
+        threadTint = new Color(1f, .94f, .79f, .95f);
+        Color vapor = new Color32(209, 205, 194, 139);
+        if (tier > 0)
+        {
+            Color warmth = CritColor(tier);
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) warmth = warmth.linear;
+            threadTint = Color.Lerp(threadTint, warmth, .62f);
+            vapor = Color.Lerp(vapor, warmth, .56f);
+            vapor.a = .55f;
+        }
         RenderThread();
         wisps.Play();
         int count = Mathf.Clamp(Mathf.CeilToInt(travel.magnitude * 2f), 3, 80);
@@ -72,8 +87,9 @@ public sealed class OpeningShotTrail : MonoBehaviour
             float wave = Mathf.Sin(phase + i * 1.7f);
             wisps.Emit(new ParticleSystem.EmitParams {
                 position = from + travel * t, velocity = Vector3.up * (.24f + .1f * wave) + lateral * (.15f * wave),
-                startLifetime = .47f + .12f * wave, startSize = .26f + .12f * wave,
-                rotation = i * 137f, startColor = new Color32(209, 205, 194, 139)
+                startLifetime = .47f + .12f * wave,
+                startSize = .26f + .12f * wave,
+                rotation = i * 137f, startColor = vapor
             }, 1);
         }
     }
@@ -103,7 +119,6 @@ public sealed class OpeningShotTrail : MonoBehaviour
         thread.SetPositions(points);
         thread.startWidth = .075f + .14f * t;
         thread.endWidth = thread.startWidth * .65f;
-        Color tint = Color.Lerp(new Color(1f, .94f, .79f, .95f), new Color(.69f, .72f, .73f, 0), t);
-        thread.startColor = thread.endColor = tint;
+        thread.startColor = thread.endColor = Color.Lerp(threadTint, new Color(.69f, .72f, .73f, 0), t);
     }
 }
