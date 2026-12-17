@@ -73,7 +73,7 @@ internal sealed class RunTokenPayout
         else if (paid == report.KillTokens && report.Won && !bonusShown && elapsed >= .45f)
         {
             bonusShown = true;
-            note.text = "Boss defeated   +10 VS Tokens";
+            note.text = $"Boss defeated   +{VSTokens.VictoryBonus} VS Tokens";
             Land(paid + VSTokens.VictoryBonus, victory);
         }
         float fade = Mathf.Clamp01(burstAge / .22f);

@@ -1,28 +1,31 @@
 using TMPro;
 using UnityEngine;
 
-/// <summary>The boss health bar becomes the Last Stand wave tracker.</summary>
+/// <summary>The boss health bar becomes the Last Stand enemy scaling display.</summary>
 [DisallowMultipleComponent]
 public sealed class BossHealthHud : MonoBehaviour
 {
     private RunBoss boss;
-    private HordeManager swarm;
+    private HordeManager run;
     [SerializeField] private TextMeshProUGUI caption;
-    private int displayedWave = -1;
+    private string lastStandTitle;
+    private bool showingBonus;
     private float displayedHealth = -1f, displayedDamage = -1f;
-    [SerializeField] private RectTransform lastStand, waveProgress;
-    [SerializeField] private TextMeshProUGUI wave, strength;
+    [SerializeField] private RectTransform lastStand;
+    [SerializeField] private TextMeshProUGUI heading, strength;
 
-    internal void BeginSwarm(HordeManager manager, TMP_FontAsset font)
+    internal void BeginLastStand(HordeManager manager, TMP_FontAsset font)
     {
-        swarm = manager;
+        run = manager;
         var root = (RectTransform)transform;
         float width = Mathf.Max(440f, root.sizeDelta.x);
-        root.sizeDelta = new Vector2(width, 84f);
+        root.sizeDelta = new Vector2(width, 72f);
         foreach (Transform child in root) child.gameObject.SetActive(false);
         lastStand.gameObject.SetActive(true);
-        caption = wave;
-        fill = waveProgress;
+        caption = heading;
+        lastStandTitle = heading.text;
+        showingBonus = true;
+        caption.text = $"BOSS DOWN   +{VSTokens.VictoryBonus} VS TOKENS";
         if (font != null) caption.font = strength.font = font;
     }
 
@@ -51,25 +54,20 @@ public sealed class BossHealthHud : MonoBehaviour
     private void SetFraction(RectTransform r,float value) { r.anchorMax = new Vector2(Mathf.Clamp01(value),1f); }
     private void LateUpdate()
     {
-        if (swarm != null)
+        if (run != null)
         {
             group.alpha = Time.timeScale > 0f ? 1f : 0f;
-            float waves = swarm.SwarmWaves;
-            int wave = Mathf.FloorToInt(waves);
-            int stage = waves < .20f ? -2 : wave;
-            if (displayedWave != stage)
+            if (showingBonus && run.LastStandSeconds >= 4.4f)
             {
-                displayedWave = stage;
-                caption.text = stage < 0 ? "BOSS DOWN   +10 VS TOKENS" : "LAST STAND   /   SWARM " + (wave + 1);
+                showingBonus = false;
+                caption.text = lastStandTitle;
             }
-            if (displayedHealth != swarm.EnemyHealthMultiplier || displayedDamage != swarm.EnemyDamageMultiplier)
+            if (displayedHealth != run.EnemyHealthMultiplier || displayedDamage != run.EnemyDamageMultiplier)
             {
-                displayedHealth = swarm.EnemyHealthMultiplier;
-                displayedDamage = swarm.EnemyDamageMultiplier;
+                displayedHealth = run.EnemyHealthMultiplier;
+                displayedDamage = run.EnemyDamageMultiplier;
                 strength.text = $"ENEMY HP  x{displayedHealth:0.00}     /     DAMAGE  x{displayedDamage:0.00}";
             }
-            SetFraction(fill, waves - wave);
-            caption.color = Color.Lerp(Color.white, SalvageMenuLayout.Gold, Mathf.Clamp01(1f - (waves % 1f) * 8f));
             return;
         }
         if (boss == null) { Dispose(); return; }

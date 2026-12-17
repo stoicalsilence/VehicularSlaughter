@@ -1240,15 +1240,7 @@ public sealed partial class HordeManager : MonoBehaviour
         EnemyHealthMultiplier = Scale(endHealthMultiplier, ramp, extra, difficultyHealthInfluence);
         EnemySpeedMultiplier = Scale(endSpeedMultiplier, ramp, extra, difficultySpeedInfluence);
         EnemyDamageMultiplier = Scale(endDamageMultiplier, ramp, extra, difficultyDamageInfluence);
-        if (LastStandActive)
-        {
-            float waves = SwarmWaves;
-            UpdateSwarmStrength();
-            EnemyHealthMultiplier *= swarmPower;
-            EnemyDamageMultiplier *= swarmPower;
-            EnemySpeedMultiplier *= swarmSpeed;
-            SpawnRateMultiplier *= 2f + Mathf.Min(12f, waves * 2f);
-        }
+        if (LastStandActive) ApplyLastStandScaling();
     }
 
     private static float Scale(float end, float ramp, float extra, float influence)

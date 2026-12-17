@@ -25,25 +25,37 @@ public sealed partial class HordeManager
     public RunBoss ActiveBoss => activeBoss;
     public bool LastStandActive => bossFinished && IsRunning;
     private float lastStandStarted;
-    // Each fill represents another doubling of incoming enemy health and damage.
-    private const float SwarmWaveDuration = 22f;
-    internal float SwarmWaves => Mathf.Max(0f, ElapsedSeconds - lastStandStarted) / SwarmWaveDuration;
-    private float swarmPower = 1f, swarmSpeed = 1f;
-    private int swarmSecond;
 
-    private void UpdateSwarmStrength()
+    [Header("Last Stand")]
+    [Tooltip("Seconds for enemy health and damage to double. Movement speed grows more slowly on the same curve.")]
+    [SerializeField, Min(1f)] private float lastStandDoublingSeconds = 25f;
+    [Tooltip("Extra spawn rate multiplier gained each second, starting at 2x and capped at 14x.")]
+    [SerializeField, Min(0f)] private float lastStandSpawnGrowth = 2f / 22f;
+    internal float LastStandSeconds => Mathf.Max(0f, ElapsedSeconds - lastStandStarted);
+    private float lastStandPower = 1f, lastStandSpeed = 1f;
+    private int lastStandSecond;
+
+    private void ApplyLastStandScaling()
     {
-        int second = Mathf.FloorToInt(ElapsedSeconds - lastStandStarted);
-        if (second == swarmSecond) return;
-        swarmSecond = second;
-        float waves = second / SwarmWaveDuration;
-        float power = Mathf.Pow(2f, Mathf.Min(waves, 24f));
-        float speed = 1f + Mathf.Min(1.5f, waves * .22f);
-        foreach (var enemy in activeEnemies)
-            if (enemy != null && !enemy.IsDead)
-                enemy.IncreaseSwarmStrength(power / swarmPower, speed / swarmSpeed);
-        swarmPower = power;
-        swarmSpeed = speed;
+        float elapsed = LastStandSeconds;
+        int second = Mathf.FloorToInt(elapsed);
+        if (second != lastStandSecond)
+        {
+            lastStandSecond = second;
+            float doublings = second / Mathf.Max(1f, lastStandDoublingSeconds);
+            float power = Mathf.Pow(2f, Mathf.Min(doublings, 24f));
+            float speed = 1f + Mathf.Min(1.5f, doublings * .22f);
+            // Existing enemies need only the increase since their last update.
+            foreach (var enemy in activeEnemies)
+                if (enemy != null && !enemy.IsDead)
+                    enemy.IncreaseLastStandStrength(power / lastStandPower, speed / lastStandSpeed);
+            lastStandPower = power;
+            lastStandSpeed = speed;
+        }
+        EnemyHealthMultiplier *= lastStandPower;
+        EnemyDamageMultiplier *= lastStandPower;
+        EnemySpeedMultiplier *= lastStandSpeed;
+        SpawnRateMultiplier *= 2f + Mathf.Min(12f, elapsed * lastStandSpawnGrowth);
     }
 
     private RunBoss activeBoss;
@@ -123,8 +135,10 @@ public sealed partial class HordeManager
         bossFinished = HasDefeatedBoss = true;
         activeBoss = null;
         lastStandStarted = ElapsedSeconds;
+        lastStandSecond = 0;
+        lastStandPower = lastStandSpeed = 1f;
         ResetDirectedSpawning();
-        if (bossHud != null) bossHud.BeginSwarm(this, runTimerText != null ? runTimerText.font : null);
+        if (bossHud != null) bossHud.BeginLastStand(this, runTimerText != null ? runTimerText.font : null);
         try { BossDefeated?.Invoke(boss); }
         catch (Exception ex) { Debug.LogException(ex,this); }
         try { onBossDefeated?.Invoke(); }

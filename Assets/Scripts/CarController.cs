@@ -113,6 +113,7 @@ public class CarController : MonoBehaviour
     public bool useSounds = false;
     public AudioSource carEngineSound; // This variable stores the sound of the car engine.
     public AudioSource tireScreechSound; // This variable stores the sound of the tire screech (when the car is drifting).
+    private bool enginePaused;
     float initialCarEngineSoundPitch; // Used to store the initial pitch of the car engine sound.
 
     [Min(0.1f)]
@@ -1160,6 +1161,13 @@ public class CarController : MonoBehaviour
     {
         if (Time.timeScale <= 0f)
         {
+            // The scaled CarSounds timer stops ticking while the engine loop keeps playing.
+            if (carEngineSound != null && carEngineSound.isPlaying)
+            {
+                carEngineSound.Pause();
+                enginePaused = true;
+            }
+
             if (severeDamageParticleEffect != null && severeDamageParticleEffect.isPlaying)
             {
                 if (currentVehicleHealth / carStats.maxVehicleHealth > 0.3f)
@@ -1175,6 +1183,13 @@ public class CarController : MonoBehaviour
             }
 
             return;
+        }
+
+        if (enginePaused)
+        {
+            enginePaused = false;
+            if (useSounds && !vehicleWrecked && !IsEmpDisabled && carEngineSound != null)
+                carEngineSound.UnPause();
         }
 
         if (vehicleHealthInitialized &&
@@ -1406,7 +1421,7 @@ public class CarController : MonoBehaviour
 
     public void CarSounds()
     {
-        if (vehicleWrecked || IsEmpDisabled) return;
+        if (Time.timeScale <= 0f || enginePaused || vehicleWrecked || IsEmpDisabled) return;
         if (useSounds)
         {
             if (Time.timeSinceLevelLoad >= engineStartupDelay && carEngineSound != null && !carEngineSound.isPlaying)
