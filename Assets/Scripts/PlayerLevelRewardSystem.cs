@@ -19,7 +19,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
 
     private enum MagnitudeMode
     {
-        PercentOfCurrentValue,
+        PercentOfBase,
         FlatAmount,
         IntegerStep
     }
@@ -30,7 +30,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         PercentageOfCurrentValue,
         PercentagePoints,
         Number,
-        Integer
+        Integer,
+        SpeedBonus
     }
 
     [Serializable]
@@ -121,7 +122,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         public float selectionWeight = 1f;
 
         [Header("Reward Behaviour")]
-        public MagnitudeMode magnitudeMode = MagnitudeMode.PercentOfCurrentValue;
+        [Tooltip("Percent of Base adds a share of the starting stat. With Lower Is Better it adds speed instead, dividing the stat by 1 + total bonuses.")]
+        public MagnitudeMode magnitudeMode = MagnitudeMode.PercentOfBase;
         [Tooltip("Enable when a negative change to this stat is beneficial (for example, weapon spread or reload duration).")]
         public bool lowerIsBetter;
         [Tooltip("Round the final stat change to a whole number. Useful for magazine size and integer vehicle stats.")]
@@ -158,6 +160,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         public RewardTarget target;
         public ItemRarity rarity;
         public float delta;
+        public float speedBonus;
         public float originalValue;
         public float resultingValue;
         public object vehicleIdentity;
@@ -200,7 +203,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     // ==================================================
 
     [Header("Global Percentage Ranges")]
-    [Tooltip("Used by Percent Of Current Value rewards unless that reward overrides these ranges. Values are fractions: 0.05 = 5%.")]
+    [Tooltip("Default additive percentages or speed bonuses. Values are fractions: 0.05 = 5%.")]
     [SerializeField] private FloatRarityRanges percentageRanges = CreateDefaultPercentageRanges();
 
     [Header("Global Flat Ranges")]
@@ -389,7 +392,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private static RewardDefinition PlayerReward(
         PlayerStatToModify stat,
         string name,
-        MagnitudeMode mode = MagnitudeMode.PercentOfCurrentValue,
+        MagnitudeMode mode = MagnitudeMode.PercentOfBase,
         bool lowerIsBetter = false,
         bool roundToInteger = false,
         float flatScale = 1f,
@@ -431,7 +434,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private static RewardDefinition VehicleReward(
         CarStatToModify stat,
         string name,
-        MagnitudeMode mode = MagnitudeMode.PercentOfCurrentValue,
+        MagnitudeMode mode = MagnitudeMode.PercentOfBase,
         bool lowerIsBetter = false,
         bool roundToInteger = false,
         float flatScale = 1f,
@@ -470,15 +473,32 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         return reward;
     }
 
+    private static RewardDefinition FlatPoints(RewardDefinition reward, bool percentagePoints = false)
+    {
+        reward.magnitudeMode = MagnitudeMode.FlatAmount;
+        reward.roundToInteger = !percentagePoints;
+        reward.flatScale = percentagePoints ? .01f : 1f;
+        reward.displayMode = percentagePoints ? DisplayMode.PercentagePoints : DisplayMode.Integer;
+        reward.percentagePointsDisplayScale = percentagePoints ? 100f : 1f;
+        reward.overrideRarityRanges = true;
+        reward.customFlatRanges = new FloatRarityRanges
+        {
+            common = new Vector2(6, 12), rare = new Vector2(16, 24),
+            epic = new Vector2(30, 36), legendary = new Vector2(40, 50)
+        };
+        return reward;
+    }
+
     private static List<RewardDefinition> CreateDefaultPlayerRewards()
     {
         return new List<RewardDefinition>
         {
             // Survivability
-            PlayerReward(PlayerStatToModify.MaxHealth, "Maximum Health", maximumValue: 500f),
+            FlatPoints(PlayerReward(PlayerStatToModify.MaxHealth, "Maximum Health", maximumValue: 500f)),
             PlayerReward(PlayerStatToModify.DamageCooldown, "Damage Invulnerability Time", maximumValue: 3f),
             PlayerReward(PlayerStatToModify.ThornsDamage, "Thorns Damage", zeroFallback: 1f, maximumValue: 100f),
-            PlayerReward(PlayerStatToModify.HPRegeneration, "Health Regeneration", zeroFallback: 1f, maximumValue: 10f),
+            PlayerReward(PlayerStatToModify.HPRegeneration, "Health Regeneration", MagnitudeMode.FlatAmount,
+                flatScale: .5f, maximumValue: 10f),
 
             // Progression
             PlayerReward(PlayerStatToModify.ItemLuck, "Luck", MagnitudeMode.FlatAmount, flatScale: 0.1f, maximumValue: 10f),
@@ -502,9 +522,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             PlayerReward(PlayerStatToModify.GunAccuracySpreadDegrees, "Gun Spread", lowerIsBetter: true, minimumValue: 0.15f),
             PlayerReward(PlayerStatToModify.GunCriticalChance, "Gun Critical Chance", MagnitudeMode.FlatAmount,
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
-            PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier", maximumValue: 5f),
+            FlatPoints(PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
             PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", roundToInteger: true, maximumValue: 120f),
-            PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Duration", lowerIsBetter: true, minimumValue: 0.35f),
+            PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Speed", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             PlayerReward(PlayerStatToModify.GunMaxShotDistance, "Gun Range", maximumValue: 150f),
 
             // Radio
@@ -576,7 +596,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             VehicleReward(CarStatToModify.BrakeForce, "Brake Force", roundToInteger: true, maximumValue: 1000f),
 
             // Durability and offensive vehicle effects
-            VehicleReward(CarStatToModify.MaxVehicleHealth, "Vehicle Maximum Health", maximumValue: 500f),
+            FlatPoints(VehicleReward(CarStatToModify.MaxVehicleHealth, "Vehicle Maximum Health", maximumValue: 500f)),
             VehicleReward(CarStatToModify.VehicleThornsDamage, "Vehicle Thorns Damage", zeroFallback: 1f, maximumValue: 100f),
             VehicleReward(CarStatToModify.CarExplosionDamage, "Vehicle Explosion Damage", maximumValue: 500f),
             VehicleReward(CarStatToModify.CarExplosionDamageRange, "Vehicle Explosion Range", maximumValue: 30f),
@@ -591,9 +611,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             VehicleReward(CarStatToModify.TurretAccuracySpreadDegrees, "Turret Spread", lowerIsBetter: true, minimumValue: 0.1f),
             VehicleReward(CarStatToModify.TurretCriticalChance, "Turret Critical Chance", MagnitudeMode.FlatAmount,
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
-            VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier", maximumValue: 5f),
+            FlatPoints(VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
             VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", roundToInteger: true, maximumValue: 120f),
-            VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Duration", lowerIsBetter: true, minimumValue: 0.35f),
+            VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Speed", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             VehicleReward(CarStatToModify.TurretDetectionRange, "Turret Detection Range", maximumValue: 100f),
             VehicleReward(CarStatToModify.TurretMaxShotDistance, "Turret Shooting Range", maximumValue: 150f)
         };
@@ -703,6 +723,31 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         percentageRanges = CreateDefaultPercentageRanges();
         flatRanges = CreateDefaultFlatRanges();
         integerRanges = new IntegerRarityRanges();
+    }
+
+    private void Start()
+    {
+        // Weapon profiles apply in Awake. Lock in their values before run upgrades.
+        CaptureBases(playerRewards, RewardTarget.Player);
+        CaptureBases(vehicleRewards, RewardTarget.Vehicle);
+    }
+
+    private void CaptureBases(List<RewardDefinition> rewards, RewardTarget target)
+    {
+        foreach (var reward in rewards)
+            if (reward != null && reward.magnitudeMode == MagnitudeMode.PercentOfBase &&
+                TryGetStatValue(reward, target, out float value))
+                Modifiers(reward, target, value);
+    }
+
+    private PlayerInventory.StatModifierTotals Modifiers(RewardDefinition reward, RewardTarget target, float current)
+    {
+        var totals = target == RewardTarget.Player
+            ? inventory.PlayerModifiers(reward.playerStat, current)
+            : inventory.CarModifiers(reward.carStat, current);
+        if (reward.lowerIsBetter && reward.useMinimumValue)
+            totals.SpeedFloor = reward.minimumValue;
+        return totals;
     }
 
     private void Awake()
@@ -1228,8 +1273,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
 
             if (!TryGetStatValue(definition, target, out float currentValue) || !IsFinite(currentValue))
                 continue;
-            if (definition.magnitudeMode == MagnitudeMode.PercentOfCurrentValue &&
-                Mathf.Approximately(currentValue, 0f) && definition.zeroValueFallback <= 0f)
+            if (definition.magnitudeMode == MagnitudeMode.PercentOfBase &&
+                Mathf.Approximately(Modifiers(definition, target, currentValue).baseValue, 0f) &&
+                definition.zeroValueFallback <= 0f)
                 continue;
 
             if (definition.useMinimumValue && currentValue <= definition.minimumValue + 0.0001f && definition.lowerIsBetter)
@@ -1310,10 +1356,12 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         if (option == null || option.definition == null || inventory == null)
             return false;
 
-        if (option.target == RewardTarget.Player)
-            return inventory.TryAddPlayerStat(option.definition.playerStat, option.delta);
-
-        return inventory.TryAddCarStat(option.definition.carStat, option.delta);
+        bool applied = option.target == RewardTarget.Player
+            ? inventory.TryAddPlayerStat(option.definition.playerStat, option.delta)
+            : inventory.TryAddCarStat(option.definition.carStat, option.delta);
+        if (applied && option.speedBonus > 0f)
+            Modifiers(option.definition, option.target, option.originalValue).AddSpeed(option.speedBonus);
+        return applied;
     }
 
     // ==================================================
@@ -1328,15 +1376,24 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         ItemRarity rarity = RollRarity();
         float magnitude;
         bool usedZeroFallback = false;
+        float baseValue = currentValue;
+        float speedFactor = 0f;
 
         switch (definition.magnitudeMode)
         {
-            case MagnitudeMode.PercentOfCurrentValue:
+            case MagnitudeMode.PercentOfBase:
                 {
                     Vector2 range = GetPercentRange(definition, rarity);
                     float percentage = UnityEngine.Random.Range(range.x, range.y);
 
-                    if (Mathf.Approximately(currentValue, 0f))
+                    var totals = Modifiers(definition, target, currentValue);
+                    baseValue = totals.baseValue;
+                    if (definition.lowerIsBetter)
+                    {
+                        speedFactor = totals.SpeedFactor;
+                        magnitude = currentValue - totals.PreviewSpeed(currentValue, percentage);
+                    }
+                    else if (Mathf.Approximately(baseValue, 0f))
                     {
                         if (definition.zeroValueFallback <= 0f)
                             return null;
@@ -1346,7 +1403,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                     }
                     else
                     {
-                        magnitude = Mathf.Abs(currentValue) * percentage;
+                        magnitude = Mathf.Abs(baseValue) * percentage;
                     }
                     break;
                 }
@@ -1402,16 +1459,22 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 : definition.carStat.ToString())
             : definition.displayName.Trim();
 
+        // Count only the portion of a speed roll that fits above the floor.
+        float speedBonus = speedFactor > 0f && resultingValue > 0f
+            ? speedFactor * (currentValue / resultingValue - 1f) : 0f;
         return new RewardOption
         {
             definition = definition,
             target = target,
             rarity = rarity,
             delta = actualDelta,
+            speedBonus = speedBonus,
             originalValue = currentValue,
             resultingValue = resultingValue,
             vehicleIdentity = target == RewardTarget.Vehicle ? (object)inventory.CurrentCarStats : null,
-            amountText = BuildAmountText(definition, currentValue, actualDelta, usedZeroFallback),
+            amountText = definition.displayMode == DisplayMode.SpeedBonus
+                ? speedBonus.ToString("0.##%", CultureInfo.InvariantCulture)
+                : BuildAmountText(definition, currentValue, baseValue, actualDelta, usedZeroFallback),
             statName = statName
         };
     }
@@ -1491,6 +1554,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private string BuildAmountText(
         RewardDefinition definition,
         float currentValue,
+        float baseValue,
         float actualDelta,
         bool usedZeroFallback)
     {
@@ -1499,9 +1563,10 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
 
         if (mode == DisplayMode.Auto)
         {
-            if (definition.magnitudeMode == MagnitudeMode.PercentOfCurrentValue &&
-                !usedZeroFallback && Mathf.Abs(currentValue) > 0.0001f)
+            if (definition.magnitudeMode == MagnitudeMode.PercentOfBase && !usedZeroFallback)
             {
+                if (!definition.lowerIsBetter)
+                    return (actualAmount / Mathf.Abs(baseValue)).ToString("0.##%", CultureInfo.InvariantCulture);
                 mode = DisplayMode.PercentageOfCurrentValue;
             }
             else if (definition.roundToInteger || definition.magnitudeMode == MagnitudeMode.IntegerStep)
@@ -1583,9 +1648,11 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             Color accent = GetRarityColor(option.rarity);
             Color targetColor = option.target == RewardTarget.Player ? playerAccent : vehicleAccent;
             string target = option.target == RewardTarget.Player ? "PLAYER" : "VEHICLE";
-            string amount = (option.delta < 0f ? "-" : "+") + option.amountText;
+            bool speed = option.definition.displayMode == DisplayMode.SpeedBonus;
+            string amount = (option.delta < 0f && !speed ? "-" : "+") + option.amountText;
             string before = FormatStatValue(option.originalValue, option.definition);
             string after = FormatStatValue(option.resultingValue, option.definition);
+            if (speed) { before += "s"; after += "s"; }
             string green = ColorUtility.ToHtmlStringRGB(improvementColor);
             string comparison = $"{before}  ->  <color=#{green}>{after}</color>";
 

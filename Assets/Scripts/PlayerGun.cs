@@ -734,9 +734,9 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (playerCamera == null)
             return;
 
-        // HELO and its rocket hitboxes move in the manager's Update. Sync only
+        // HELO and its rocket hitboxes move during Update. Sync only
         // when actually firing during the encounter, once per trigger pull, not per pellet.
-        if (BossRocketTarget.HasActive || (HordeManager.Instance != null && HordeManager.Instance.IsBossFightActive))
+        if (BossRocketTarget.HasActive || (HordeManager.Instance != null && HordeManager.Instance.ActiveBoss != null))
             Physics.SyncTransforms();
 
         Vector3 shotOrigin = muzzlePoint != null

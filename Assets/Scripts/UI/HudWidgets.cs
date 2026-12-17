@@ -9,6 +9,7 @@ public sealed class HudWidgets : ScriptableObject
     public HUDPanel hint;
     public EvilEyeAmmoBadge eye;
     public HUDProgressBar wrecked;
+    public HUDProgressBar emp;
     public TextMeshProUGUI healing, compassLabel;
     public CompassMarkerView compassMarker;
     public FountainView fountain;

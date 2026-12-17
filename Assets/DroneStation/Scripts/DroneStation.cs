@@ -54,6 +54,7 @@ public sealed class DroneStation : MonoBehaviour
     private static readonly Color IdleColor = new Color(1f,.42f,.07f);
     private static readonly Color ChargeColor = new Color(.09f,1f,.83f);
     public float CaptureProgress => Mathf.Clamp01(progress / Mathf.Max(.1f, captureSeconds));
+    internal bool IsCapturing => insideLast && !completed && !retired;
     public bool IsConfigured => buddyPrefab != null && buddyPrefab.IsConfigured && dockedDrone != null && groundRing != null && groundRingRenderer != null;
 
     public void Initialize(HordeManager owner, Terrain ground, float expiry)

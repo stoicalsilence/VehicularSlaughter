@@ -1203,7 +1203,7 @@ PrefabInstance:
       objectReference: {fileID: 8300000, guid: ab9aaaaf50fea1f45be62c75c3156902, type: 3}
     - target: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
       propertyPath: hordeDamagePerSecond
-      value: 150
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: 1714894035807815973, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
       propertyPath: maxHealth

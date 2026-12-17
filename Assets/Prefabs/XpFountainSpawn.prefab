@@ -9018,7 +9018,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5895606023232307028
 Transform:
   m_ObjectHideFlags: 0
@@ -19045,6 +19045,7 @@ GameObject:
   - component: {fileID: 5895606024171167598}
   - component: {fileID: 4527097214925568785}
   - component: {fileID: 4135329787265028621}
+  - component: {fileID: 5246712230059381701}
   m_Layer: 0
   m_Name: XPFountain
   m_TagString: Untagged
@@ -19352,6 +19353,24 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &5246712230059381701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5895606024171167599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d7b1cb1cf04437eb6d41b72e1fa5659, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  legacyBeam: {fileID: 0}
+  beaconMaterial: {fileID: 2100000, guid: 4b5fb17465ac4e689702e5361c48337e, type: 2}
+  tint: {r: 0.26, g: 0.95, b: 1, a: 1}
+  height: 95
+  width: 14
+  longRange: 1
 --- !u!1 &5895606024257622785
 GameObject:
   m_ObjectHideFlags: 0
@@ -22167,7 +22186,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5895606024509223043
 Transform:
   m_ObjectHideFlags: 0

@@ -3810,8 +3810,8 @@ MonoBehaviour:
   fireSeconds: 6
   cooldownSeconds: 4
   initialGraceSeconds: 2
-  playerDamagePerSecond: 15
-  hordeDamagePerSecond: 80
+  playerDamagePerSecond: 18
+  hordeDamagePerSecond: 96
   damageInterval: 0.1
   playerDamageInterval: 0.25
   damageUnoccupiedVehicle: 1

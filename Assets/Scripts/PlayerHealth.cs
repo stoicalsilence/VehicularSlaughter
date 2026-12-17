@@ -417,7 +417,10 @@ public sealed class PlayerHealth : MonoBehaviour
         HandleEnemyContact(enemy);
     }
 
-    public void PlayPickupFlash(Color tint)
+    internal bool IsInsideCar(CarController car) => vehicleInteractor != null &&
+        vehicleInteractor.IsInVehicle && vehicleInteractor.currentCarController == car;
+
+    public void PlayPickupFlash(Color tint, CarController whileInside = null)
     {
         if (damageFlashImage == null || !isActiveAndEnabled)
             return;
@@ -431,16 +434,17 @@ public sealed class PlayerHealth : MonoBehaviour
 
         if (pickupFlashCoroutine != null)
             StopCoroutine(pickupFlashCoroutine);
-        pickupFlashCoroutine = StartCoroutine(FadePickupFlash(tint));
+        pickupFlashCoroutine = StartCoroutine(FadePickupFlash(tint, whileInside));
     }
 
-    private IEnumerator FadePickupFlash(Color tint)
+    private IEnumerator FadePickupFlash(Color tint, CarController whileInside)
     {
         pickupFlashImage.enabled = true;
         float duration = Mathf.Max(0.01f, flashFadeDuration);
         float peakAlpha = tint.a;
         for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
         {
+            if (whileInside != null && !IsInsideCar(whileInside)) break;
             tint.a = peakAlpha * (1f - Mathf.SmoothStep(0f, 1f, elapsed / duration));
             pickupFlashImage.color = tint;
             yield return null;

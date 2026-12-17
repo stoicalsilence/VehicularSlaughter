@@ -67,12 +67,13 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         currentHealth = effectiveHealth;
     }
     // Called immediately after runtime terrain placement, before the next Update.
-    public void Initialize(HordeManager manager)
+    public void Initialize(HordeManager manager, float healthMultiplier = 1f)
     {
         if (initialized) return;
         horde = manager;
         damageNumberView = FindObjectOfType<PlayerVehicleInteractor>();
-        effectiveHealth = Mathf.Max(1f, maxHealth * (scaleHealthWithThreat && horde != null ? Mathf.Max(1f, horde.EnemyHealthMultiplier) : 1f));
+        float threat = scaleHealthWithThreat && horde != null ? Mathf.Max(1f, horde.EnemyHealthMultiplier) : 1f;
+        effectiveHealth = Mathf.Max(1f, maxHealth * healthMultiplier * threat);
         currentHealth = effectiveHealth;
         initialized = true;
         if (showWorldHealthBar)

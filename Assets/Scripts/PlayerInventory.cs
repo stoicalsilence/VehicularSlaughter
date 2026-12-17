@@ -211,12 +211,21 @@ public sealed class PlayerInventory : MonoBehaviour
     // Stores the initial value and accumulated item bonuses for a single stat.
     // We apply only the change in the calculated item bonus, preserving unrelated
     // runtime changes made by other gameplay systems between item pickups.
-    private sealed class StatModifierTotals
+    internal sealed class StatModifierTotals
     {
-        public float baseValue;
-        public float flatTotal;
-        public float linearPercentTotal;
-        public float hyperbolicRawPercentTotal;
+        public readonly float baseValue;
+        private float flatTotal;
+        private float linearPercentTotal;
+        private float hyperbolicRawPercentTotal;
+
+        // Durations and spread divide by the sum of speed/accuracy bonuses.
+        // Applying the ratio preserves independent multipliers from stat trades.
+        public float SpeedFactor { get; private set; } = 1f;
+        public float SpeedFloor { get; set; }
+        public float PreviewSpeed(float current, float bonus) =>
+            current * SpeedFactor / (SpeedFactor + bonus);
+
+        public void AddSpeed(float bonus) => SpeedFactor += bonus;
 
         public StatModifierTotals(float initialValue)
         {
@@ -233,16 +242,26 @@ public sealed class PlayerInventory : MonoBehaviour
             return baseValue * (1f + totalPercent) + flatTotal;
         }
 
-        public void Add(ItemStatModifier modifier, int addedStacks, float flatMultiplier = 1f)
+        public float ApplyItem(float current, ItemStatModifier modifier, int addedStacks,
+            float flatMultiplier = 1f, bool speed = false)
         {
+            float previous = CalculateValue();
             flatTotal += modifier.flatPerStack * addedStacks * flatMultiplier;
 
             float percent = modifier.percentPerStack * addedStacks;
 
-            if (modifier.stackingMode == ItemStatStackingMode.Hyperbolic)
+            if (speed && modifier.stackingMode == ItemStatStackingMode.Hyperbolic && percent < 0f)
+            {
+                float next = Mathf.Clamp(PreviewSpeed(current, -percent), Mathf.Min(current, SpeedFloor), current);
+                if (next > 0f) AddSpeed(SpeedFactor * (current / next - 1f));
+                current = next;
+            }
+            else if (modifier.stackingMode == ItemStatStackingMode.Hyperbolic)
                 hyperbolicRawPercentTotal += percent;
             else
                 linearPercentTotal += percent;
+
+            return current + (CalculateValue() - previous);
         }
     }
 
@@ -303,8 +322,7 @@ public sealed class PlayerInventory : MonoBehaviour
         appliedCarStacksByVehicle =
             new Dictionary<CarStats, Dictionary<ItemDefinition, int>>();
 
-    // Percentage bonuses are calculated against the stat's value when its first
-    // item modifier is applied. Separate totals are kept for each player/car stat.
+    // Items and fountain rewards share one baseline per player/vehicle stat.
     private readonly Dictionary<PlayerStatToModify, StatModifierTotals>
         playerStatModifierTotals =
             new Dictionary<PlayerStatToModify, StatModifierTotals>();
@@ -759,21 +777,11 @@ public sealed class PlayerInventory : MonoBehaviour
 
             PlayerStatToModify stat = modifier.playerStat;
 
-            if (!playerStatModifierTotals.TryGetValue(stat, out StatModifierTotals totals))
-            {
-                totals = new StatModifierTotals(GetStatValue(stat, item.displayName));
-                playerStatModifierTotals.Add(stat, totals);
-            }
-
-            float previousItemBonusValue = totals.CalculateValue();
+            float current = GetStatValue(stat, item.displayName);
+            var totals = PlayerModifiers(stat, current);
             float flatMultiplier = stat == PlayerStatToModify.GunFireRate ? playerStats.FlatFireRateItemMultiplier : 1f;
-            totals.Add(modifier, addedStacks, flatMultiplier);
-            float newItemBonusValue = totals.CalculateValue();
-
-            // Apply only the item's incremental contribution. This avoids
-            // re-multiplying bonuses already applied on previous pickups.
-            float currentValue = GetStatValue(stat, item.displayName);
-            SetStatValue(stat, currentValue + (newItemBonusValue - previousItemBonusValue));
+            SetStatValue(stat, totals.ApplyItem(current, modifier, addedStacks, flatMultiplier,
+                stat == PlayerStatToModify.GunReloadDuration));
         }
     }
 
@@ -977,12 +985,15 @@ public sealed class PlayerInventory : MonoBehaviour
         }
     }
 
-    private void ApplyCarStatModifiers(ItemDefinition item, int addedStacks)
+    internal StatModifierTotals PlayerModifiers(PlayerStatToModify stat, float current)
     {
-        if (carStats == null || item == null || item.statModifiers == null ||
-            addedStacks <= 0)
-            return;
+        if (!playerStatModifierTotals.TryGetValue(stat, out var totals))
+            playerStatModifierTotals.Add(stat, totals = new StatModifierTotals(current));
+        return totals;
+    }
 
+    internal StatModifierTotals CarModifiers(CarStatToModify stat, float current)
+    {
         if (!carStatModifierTotalsByVehicle.TryGetValue(
                 carStats,
                 out Dictionary<CarStatToModify, StatModifierTotals> totalsByStat))
@@ -990,6 +1001,16 @@ public sealed class PlayerInventory : MonoBehaviour
             totalsByStat = new Dictionary<CarStatToModify, StatModifierTotals>();
             carStatModifierTotalsByVehicle.Add(carStats, totalsByStat);
         }
+        if (!totalsByStat.TryGetValue(stat, out var totals))
+            totalsByStat.Add(stat, totals = new StatModifierTotals(current));
+        return totals;
+    }
+
+    private void ApplyCarStatModifiers(ItemDefinition item, int addedStacks)
+    {
+        if (carStats == null || item == null || item.statModifiers == null ||
+            addedStacks <= 0)
+            return;
 
         foreach (ItemStatModifier modifier in item.statModifiers)
         {
@@ -998,18 +1019,10 @@ public sealed class PlayerInventory : MonoBehaviour
 
             CarStatToModify stat = modifier.carStat;
 
-            if (!totalsByStat.TryGetValue(stat, out StatModifierTotals totals))
-            {
-                totals = new StatModifierTotals(GetCarStatValue(stat));
-                totalsByStat.Add(stat, totals);
-            }
-
-            float previousItemBonusValue = totals.CalculateValue();
-            totals.Add(modifier, addedStacks);
-            float newItemBonusValue = totals.CalculateValue();
-
-            float currentValue = GetCarStatValue(stat);
-            SetCarStatValue(stat, currentValue + (newItemBonusValue - previousItemBonusValue));
+            float current = GetCarStatValue(stat);
+            var totals = CarModifiers(stat, current);
+            SetCarStatValue(stat, totals.ApplyItem(current, modifier, addedStacks,
+                speed: stat == CarStatToModify.TurretReloadTime));
         }
     }
 

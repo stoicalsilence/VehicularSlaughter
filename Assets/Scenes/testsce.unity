@@ -2718,7 +2718,7 @@ RectTransform:
   - {fileID: 302437651}
   - {fileID: 15537101}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 21
+  m_RootOrder: 20
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
@@ -2756,7 +2756,7 @@ RectTransform:
   - {fileID: 406218754}
   - {fileID: 2033733858}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 19
+  m_RootOrder: 18
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
@@ -9287,7 +9287,7 @@ RectTransform:
   - {fileID: 395742780}
   - {fileID: 794719146}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 24
+  m_RootOrder: 23
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -30450,7 +30450,7 @@ RectTransform:
   - {fileID: 938972059}
   - {fileID: 960482009}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 15
+  m_RootOrder: 14
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -33577,7 +33577,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 12
+  m_RootOrder: 11
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
@@ -34630,7 +34630,7 @@ RectTransform:
   - {fileID: 1191714976}
   - {fileID: 738602866}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 23
+  m_RootOrder: 21
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -48135,7 +48135,7 @@ RectTransform:
   - {fileID: 490899947}
   - {fileID: 370321405}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 16
+  m_RootOrder: 15
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
@@ -48703,6 +48703,14 @@ MonoBehaviour:
   car: {fileID: 1085912314}
   batteryMeterImage: {fileID: 1000815271}
   batteryHealthText: {fileID: 931442661}
+  hudCanvas: {fileID: 2116200553}
+  player: {fileID: 1794892680}
+  hitSound: {fileID: 8300000, guid: 6de02a5572de6b44eaf62248a120ade7, type: 3}
+  shutdownSound: {fileID: 8300000, guid: 915648e02fde5a749a4703ffa5d1cb75, type: 3}
+  restartSound: {fileID: 8300000, guid: 91c3841376cca1d45afb53d842b5edeb, type: 3}
+  batteryPanel: {fileID: 370321405}
+  shakeDistance: 8
+  shakeDuration: 0.5
   fullBatteryColor: {r: 0, g: 0.6862745, b: 0.8980392, a: 1}
   damagedBatteryColor: {r: 0.92156863, g: 0.77254903, b: 0.1764706, a: 1}
   emptyBatteryColor: {r: 0.4, g: 0.42352942, b: 0.45490196, a: 1}
@@ -53277,7 +53285,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 14
+  m_RootOrder: 13
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
@@ -58273,6 +58281,8 @@ MonoBehaviour:
   onBossDefeated:
     m_PersistentCalls:
       m_Calls: []
+  lastStandDoublingSeconds: 25
+  lastStandSpawnGrowth: 0.09090909
   spawnMode: 1
   spawnProfile: {fileID: 0}
   directorSettings:
@@ -58652,7 +58662,11 @@ MonoBehaviour:
   eliteHealthMultiplier: 3
   eliteSpeedMultiplier: 1.25
   eliteDamageMultiplier: 1.75
-  eliteCrateDropChance: 0.34
+  enemyPickupDropChance: 0.02
+  healingPickupPrefab: {fileID: 9198379636494531641, guid: c3e94a55d81703d4eb4aa82039a50d32, type: 3}
+  repairPickupPrefab: {fileID: 6143103744630202544, guid: d321f13b388b8c844ac91e0af7546aec, type: 3}
+  pickupSpawnSound: {fileID: 8300000, guid: 7a11dc1515a656f4cb329c83f2742433, type: 3}
+  eliteCrateDropChance: 0.25
   eliteCratePrefab: {fileID: 6543534515570788339, guid: fcdae842353adc847af12a2d34941d4c, type: 3}
   eliteCrateGroundOffset: 0.25
   empTargetCar: {fileID: 1085912314}
@@ -87270,6 +87284,7 @@ MonoBehaviour:
   projectileSpeed: 48
   projectileRadius: 0.22
   projectileLifetime: 2.5
+  rangedCarDamageMultiplier: 0.5
   collisionLayers:
     serializedVersion: 2
     m_Bits: 321
@@ -92005,7 +92020,7 @@ RectTransform:
   m_Children:
   - {fileID: 1909076266}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 27
+  m_RootOrder: 26
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -106345,7 +106360,7 @@ RectTransform:
   - {fileID: 11602508}
   - {fileID: 1582400453}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 17
+  m_RootOrder: 16
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
@@ -106747,7 +106762,7 @@ RectTransform:
   - {fileID: 404985306}
   - {fileID: 1469354573}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 28
+  m_RootOrder: 27
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -106833,7 +106848,7 @@ RectTransform:
   m_Children:
   - {fileID: 1505190158}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 11
+  m_RootOrder: 10
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -112909,7 +112924,7 @@ RectTransform:
   m_Children:
   - {fileID: 778366057}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 29
+  m_RootOrder: 28
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
@@ -114583,6 +114598,7 @@ MonoBehaviour:
   bulletTracer: {fileID: 1526545080}
   specialOverclockDuration: 10
   specialOverclockFireRateBonus: 0.75
+  supportBeamsFireRateBonus: 0.2
   specialOverclockReloadReduction: 0.4
   targetScanInterval: 0.15
   prioritizeFinalBoss: 1
@@ -120713,7 +120729,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 13
+  m_RootOrder: 12
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -125074,7 +125090,7 @@ RectTransform:
   m_Children:
   - {fileID: 1719029253}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 20
+  m_RootOrder: 19
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
@@ -126112,7 +126128,7 @@ RectTransform:
   - {fileID: 1286672214}
   - {fileID: 1317421116}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 18
+  m_RootOrder: 17
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
@@ -133164,7 +133180,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 374e7b449c30d034e90f4fadb44ff62a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  startingWeaponProfile: {fileID: 11400000, guid: e48d7c7695d94568992a1beaea226bd2, type: 2}
+  startingWeaponProfile: {fileID: 11400000, guid: ee70ac6cdab7a7d48ab10b634268d92f, type: 2}
   weaponViewmodels:
   - profile: {fileID: 11400000, guid: ee70ac6cdab7a7d48ab10b634268d92f, type: 2}
     animator: {fileID: 1673687495}
@@ -133502,7 +133518,7 @@ MonoBehaviour:
     displayName: Health
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 1
     lowerIsBetter: 0
     roundToInteger: 1
     displayMode: 4
@@ -133512,17 +133528,17 @@ MonoBehaviour:
     minimumValue: 0
     useMaximumValue: 0
     maximumValue: 500
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
       epic: {x: 0.11, y: 0.15}
       legendary: {x: 0.17, y: 0.22}
     customFlatRanges:
-      common: {x: 1, y: 2}
-      rare: {x: 2, y: 3}
-      epic: {x: 3, y: 4}
-      legendary: {x: 4, y: 6}
+      common: {x: 6, y: 12}
+      rare: {x: 16, y: 24}
+      epic: {x: 30, y: 36}
+      legendary: {x: 40, y: 50}
     customIntegerRanges:
       common: {x: 1, y: 1}
       rare: {x: 1, y: 1}
@@ -133570,7 +133586,7 @@ MonoBehaviour:
     lowerIsBetter: 0
     roundToInteger: 0
     displayMode: 3
-    flatScale: 1
+    flatScale: 0.5
     zeroValueFallback: 1
     useMinimumValue: 0
     minimumValue: 0
@@ -133832,12 +133848,12 @@ MonoBehaviour:
     minimumValue: 0
     useMaximumValue: 1
     maximumValue: 20
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
-      common: {x: 0.04, y: 0.06}
-      rare: {x: 0.07, y: 0.1}
-      epic: {x: 0.11, y: 0.15}
-      legendary: {x: 0.17, y: 0.22}
+      common: {x: 0.045, y: 0.09}
+      rare: {x: 0.12, y: 0.18}
+      epic: {x: 0.225, y: 0.27}
+      legendary: {x: 0.3, y: 0.375}
     customFlatRanges:
       common: {x: 1, y: 2}
       rare: {x: 2, y: 3}
@@ -133916,29 +133932,29 @@ MonoBehaviour:
     playerStat: 26
     carStat: 0
     displayName: Critical Damage Multiplier
-    percentagePointsDisplayScale: 1
+    percentagePointsDisplayScale: 100
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 1
     lowerIsBetter: 0
     roundToInteger: 0
-    displayMode: 0
-    flatScale: 0.65
+    displayMode: 2
+    flatScale: 0.01
     zeroValueFallback: 0
     useMinimumValue: 0
     minimumValue: 0
     useMaximumValue: 1
     maximumValue: 5
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
       epic: {x: 0.11, y: 0.15}
       legendary: {x: 0.17, y: 0.22}
     customFlatRanges:
-      common: {x: 1, y: 2}
-      rare: {x: 2, y: 3}
-      epic: {x: 3, y: 4}
-      legendary: {x: 4, y: 6}
+      common: {x: 6, y: 12}
+      rare: {x: 16, y: 24}
+      epic: {x: 30, y: 36}
+      legendary: {x: 40, y: 50}
     customIntegerRanges:
       common: {x: 1, y: 1}
       rare: {x: 1, y: 1}
@@ -133979,13 +133995,13 @@ MonoBehaviour:
   - enabled: 1
     playerStat: 28
     carStat: 0
-    displayName: Reload Duration
+    displayName: Reload Speed
     percentagePointsDisplayScale: 1
     selectionWeight: 1
     magnitudeMode: 0
     lowerIsBetter: 1
     roundToInteger: 0
-    displayMode: 0
+    displayMode: 5
     flatScale: 0.5
     zeroValueFallback: 0
     useMinimumValue: 1
@@ -133994,10 +134010,10 @@ MonoBehaviour:
     maximumValue: 100
     overrideRarityRanges: 0
     customPercentRanges:
-      common: {x: 0.04, y: 0.06}
-      rare: {x: 0.07, y: 0.1}
-      epic: {x: 0.11, y: 0.15}
-      legendary: {x: 0.17, y: 0.22}
+      common: {x: 0.04, y: 0.08}
+      rare: {x: 0.105, y: 0.16}
+      epic: {x: 0.2, y: 0.24}
+      legendary: {x: 0.27, y: 0.33}
     customFlatRanges:
       common: {x: 1, y: 2}
       rare: {x: 2, y: 3}
@@ -134046,10 +134062,10 @@ MonoBehaviour:
     displayName: Radio Reposition Cooldown
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 2
+    magnitudeMode: 0
     lowerIsBetter: 1
     roundToInteger: 0
-    displayMode: 4
+    displayMode: 0
     flatScale: 0.5
     zeroValueFallback: 0
     useMinimumValue: 1
@@ -134078,10 +134094,10 @@ MonoBehaviour:
     displayName: Radio Respawn Cooldown
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 2
+    magnitudeMode: 0
     lowerIsBetter: 1
     roundToInteger: 0
-    displayMode: 4
+    displayMode: 0
     flatScale: 0.5
     zeroValueFallback: 0
     useMinimumValue: 1
@@ -134110,17 +134126,17 @@ MonoBehaviour:
     displayName: Airstrike Cooldown
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 2
+    magnitudeMode: 0
     lowerIsBetter: 1
     roundToInteger: 0
-    displayMode: 4
+    displayMode: 0
     flatScale: 1
     zeroValueFallback: 0
     useMinimumValue: 1
     minimumValue: 3
     useMaximumValue: 0
     maximumValue: 100
-    overrideRarityRanges: 1
+    overrideRarityRanges: 0
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
@@ -134145,7 +134161,7 @@ MonoBehaviour:
     magnitudeMode: 0
     lowerIsBetter: 1
     roundToInteger: 0
-    displayMode: 4
+    displayMode: 0
     flatScale: 0.25
     zeroValueFallback: 0
     useMinimumValue: 1
@@ -134431,9 +134447,9 @@ MonoBehaviour:
     displayName: Durability
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 1
     lowerIsBetter: 0
-    roundToInteger: 0
+    roundToInteger: 1
     displayMode: 4
     flatScale: 1
     zeroValueFallback: 0
@@ -134441,17 +134457,17 @@ MonoBehaviour:
     minimumValue: 0
     useMaximumValue: 1
     maximumValue: 500
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
       epic: {x: 0.11, y: 0.15}
       legendary: {x: 0.17, y: 0.22}
     customFlatRanges:
-      common: {x: 1, y: 2}
-      rare: {x: 2, y: 3}
-      epic: {x: 3, y: 4}
-      legendary: {x: 4, y: 6}
+      common: {x: 6, y: 12}
+      rare: {x: 16, y: 24}
+      epic: {x: 30, y: 36}
+      legendary: {x: 40, y: 50}
     customIntegerRanges:
       common: {x: 1, y: 1}
       rare: {x: 1, y: 1}
@@ -134697,12 +134713,12 @@ MonoBehaviour:
     minimumValue: 0
     useMaximumValue: 1
     maximumValue: 20
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
-      common: {x: 0.04, y: 0.06}
-      rare: {x: 0.07, y: 0.1}
-      epic: {x: 0.11, y: 0.15}
-      legendary: {x: 0.17, y: 0.22}
+      common: {x: 0.045, y: 0.09}
+      rare: {x: 0.12, y: 0.18}
+      epic: {x: 0.225, y: 0.27}
+      legendary: {x: 0.3, y: 0.375}
     customFlatRanges:
       common: {x: 1, y: 2}
       rare: {x: 2, y: 3}
@@ -134781,29 +134797,29 @@ MonoBehaviour:
     playerStat: 0
     carStat: 27
     displayName: Critical Damage Multiplier
-    percentagePointsDisplayScale: 1
+    percentagePointsDisplayScale: 100
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 1
     lowerIsBetter: 0
     roundToInteger: 0
-    displayMode: 1
-    flatScale: 0.65
+    displayMode: 2
+    flatScale: 0.01
     zeroValueFallback: 0
     useMinimumValue: 0
     minimumValue: 0
     useMaximumValue: 1
     maximumValue: 5
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
       epic: {x: 0.11, y: 0.15}
       legendary: {x: 0.17, y: 0.22}
     customFlatRanges:
-      common: {x: 1, y: 2}
-      rare: {x: 2, y: 3}
-      epic: {x: 3, y: 4}
-      legendary: {x: 4, y: 6}
+      common: {x: 6, y: 12}
+      rare: {x: 16, y: 24}
+      epic: {x: 30, y: 36}
+      legendary: {x: 40, y: 50}
     customIntegerRanges:
       common: {x: 1, y: 1}
       rare: {x: 1, y: 1}
@@ -134844,13 +134860,13 @@ MonoBehaviour:
   - enabled: 1
     playerStat: 0
     carStat: 29
-    displayName: Reload Duration
+    displayName: Reload Speed
     percentagePointsDisplayScale: 1
     selectionWeight: 1
     magnitudeMode: 0
     lowerIsBetter: 1
     roundToInteger: 0
-    displayMode: 0
+    displayMode: 5
     flatScale: 0.5
     zeroValueFallback: 0
     useMinimumValue: 1
@@ -134859,10 +134875,10 @@ MonoBehaviour:
     maximumValue: 100
     overrideRarityRanges: 0
     customPercentRanges:
-      common: {x: 0.04, y: 0.06}
-      rare: {x: 0.07, y: 0.1}
-      epic: {x: 0.11, y: 0.15}
-      legendary: {x: 0.17, y: 0.22}
+      common: {x: 0.04, y: 0.08}
+      rare: {x: 0.105, y: 0.16}
+      epic: {x: 0.2, y: 0.24}
+      legendary: {x: 0.27, y: 0.33}
     customFlatRanges:
       common: {x: 1, y: 2}
       rare: {x: 2, y: 3}
@@ -135050,7 +135066,7 @@ MonoBehaviour:
     minimumValue: 0.5
     maximumValue: 0
     strengthMultiplier: 1
-    bonusStrengthMultiplier: 1
+    bonusStrengthMultiplier: 0.5
     penaltyStrengthMultiplier: 1
     stat: 23
   - enabled: 1
@@ -135204,7 +135220,7 @@ MonoBehaviour:
     minimumValue: 0
     maximumValue: 99999
     strengthMultiplier: 1
-    bonusStrengthMultiplier: 1
+    bonusStrengthMultiplier: 0.5
     penaltyStrengthMultiplier: 1
     stat: 6
   - enabled: 0
@@ -135293,7 +135309,7 @@ MonoBehaviour:
     minimumValue: 0.5
     maximumValue: 100000000
     strengthMultiplier: 1
-    bonusStrengthMultiplier: 1
+    bonusStrengthMultiplier: 0.5
     penaltyStrengthMultiplier: 1
     stat: 24
   - enabled: 1
@@ -136511,7 +136527,7 @@ RectTransform:
   - {fileID: 1031767704}
   - {fileID: 972181963}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 25
+  m_RootOrder: 24
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
@@ -142337,7 +142353,7 @@ RectTransform:
   m_Children:
   - {fileID: 97524086}
   m_Father: {fileID: 2116200554}
-  m_RootOrder: 26
+  m_RootOrder: 25
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -156210,8 +156226,8 @@ RectTransform:
   - {fileID: 81559607}
   - {fileID: 1721807165}
   - {fileID: 80696679}
-  - {fileID: 1763409933}
   - {fileID: 547993499}
+  - {fileID: 1763409933}
   - {fileID: 185632123}
   - {fileID: 1813011818}
   - {fileID: 1884849919}

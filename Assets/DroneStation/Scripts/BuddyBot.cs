@@ -251,7 +251,7 @@ public sealed class BuddyBot : MonoBehaviour
         Vector3 d=aim-origin;
         if (d.sqrMagnitude>range*range || Vector3.Angle(visual.forward,d)>aimTolerance) return;
         // Moving boss collider transforms may be out of date until the next physics step.
-        if (target is DestructibleEnemyStructure && manager.IsBossFightActive) Physics.SyncTransforms();
+        if (target is DestructibleEnemyStructure && manager.ActiveBoss != null) Physics.SyncTransforms();
         if (!ClearLine(target,aim,origin,out RaycastHit hit)) return;
         Component victim=target;
         nextShot=Time.time+1f/Mathf.Max(.01f,rate);

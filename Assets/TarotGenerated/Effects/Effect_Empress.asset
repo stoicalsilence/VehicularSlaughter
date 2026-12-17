@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: Effect_Empress
   m_EditorClassIdentifier: 
   eliteChanceBonus: 0.15
+  crateChanceReduction: 0.15

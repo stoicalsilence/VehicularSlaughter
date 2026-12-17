@@ -278,6 +278,7 @@ public sealed class PlayerRadio : MonoBehaviour
         radioArms.SetActive(true);
 
         state = RadioState.Charging;
+        FirstRunHints.Complete(FirstRunHints.Tip.Radio);
         openingRoutine = null;
 
         UpdateChargePrompt();
@@ -868,13 +869,12 @@ public sealed class PlayerRadio : MonoBehaviour
 
         hasValidPlacement = false;
 
-        yield return PlayAnimationAndWait(
-            radioAnimator,
-            radioArmsUnequip
-        );
-
-        AudioManager.Play2D(radiobleep, 0.3f);
-
+        // Cancelling during the opening delay can leave the radio animator inactive.
+        if (radioArms.activeInHierarchy)
+        {
+            yield return PlayAnimationAndWait(radioAnimator, radioArmsUnequip);
+            AudioManager.Play2D(radiobleep, 0.3f);
+        }
         radioArms.SetActive(false);
 
         armsRotationTween?.Kill();

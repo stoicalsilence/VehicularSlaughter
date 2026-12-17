@@ -108,10 +108,10 @@ public sealed class TarotHUDInstaller : EditorWindow
         const string folder="Assets/TarotGenerated";if(!AssetDatabase.IsValidFolder(folder))AssetDatabase.CreateFolder("Assets","TarotGenerated");
         string[][] drafts={
             new[]{"tower","THE TOWER","XVI","TIMED TRIAL","Destroy 3 generators within 80 seconds. Failure consequence undecided."},
-            new[]{"empress","THE EMPRESS","III","25 SECOND CURSE","Newly spawned enemies are elite and cannot drop crates for 25 seconds."},
+            new[]{"empress","THE EMPRESS","III","REST OF RUN","Increase Elite enemy spawn chance for the remainder of the run."},
             new[]{"death","DEATH","XIII","IMMEDIATE","Reduce player health and vehicle durability to 1."},
             new[]{"chariot","THE CHARIOT","VII","20 SECOND CURSE","Enemies move faster and ranged enemies fire faster for 20 seconds."},
-            new[]{"emperor","THE EMPEROR","IV","BOSS ENCOUNTER","Summon a boss ahead of its normal arrival."},
+            new[]{"emperor","THE EMPEROR","IV","BOSS ENCOUNTER","Summon a boss."},
             new[]{"magician","THE MAGICIAN","I","CURSE / DURATION TBD","Greatly increase ranged enemy spawn rate and strength."},
             new[]{"world","THE WORLD","XXI","120 SECOND CURSE","Delay XP Fountain and crate spawns for 2 minutes."},
             new[]{"fool","THE FOOL","0","IMMEDIATE","Extend the mission by 5 minutes; enemy threat continues to increase."},

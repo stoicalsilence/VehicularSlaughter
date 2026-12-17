@@ -17,6 +17,7 @@ MonoBehaviour:
   hint: {fileID: 4785453024489858925, guid: 15de66c45818afa42b5b2b1a4f9b4f06, type: 3}
   eye: {fileID: 5275814084021095499, guid: 072cda342c2503e4b91452a7244ea085, type: 3}
   wrecked: {fileID: 7979407318456907240, guid: e95c818840e85064892c72b582d8b509, type: 3}
+  emp: {fileID: 7979407318456907240, guid: 6cc329a3c30f429782b54e9179e199d1, type: 3}
   healing: {fileID: 879409723945717545, guid: 5adf06d903f44eb4fa3f41e3842229ef, type: 3}
   compassLabel: {fileID: 8700744418070423513, guid: db118112a927b7546b44861eb6c8b146, type: 3}
   compassMarker: {fileID: 6158839336904287896, guid: 5149fa81f7180fd41b1e7fd4fca9e4cc, type: 3}

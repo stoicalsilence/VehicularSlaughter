@@ -40,8 +40,8 @@ public sealed class SolarTowerAttack : MonoBehaviour
     [SerializeField, Min(.1f)] private float cooldownSeconds = 4f;
     [SerializeField, Min(.1f)] private float initialGraceSeconds = 2f;
     [Header("Damage (nominal HP / sec)")]
-    [SerializeField, Min(0f)] private float playerDamagePerSecond = 15f;
-    [SerializeField, Min(0f)] private float hordeDamagePerSecond = 45f;
+    [SerializeField, Min(0f)] private float playerDamagePerSecond = 18f;
+    [SerializeField, Min(0f)] private float hordeDamagePerSecond = 180f;
     [SerializeField, Min(.1f)] private float damageInterval = .25f;
     [Tooltip("PlayerHealth's own cooldown still applies to each damage pulse.")]
     [SerializeField, Min(.1f)] private float playerDamageInterval = .5f;
@@ -255,9 +255,12 @@ public sealed class SolarTowerAttack : MonoBehaviour
             bool playerDue = phaseTime >= nextPlayerPulse;
             bool parkedDue = damageUnoccupiedVehicle && phaseTime >= nextParkedPulse;
             if (hitHorde || playerDue || parkedDue)
-                DamageBeam(start, end, endpointActor, hitHorde ? hordeDamagePerSecond * hordeStep : 0f,
-                    playerDue ? playerDamagePerSecond * playerStep : 0f,
-                    parkedDue ? playerDamagePerSecond * playerStep : 0f);
+            {
+                float threat = horde.EnemyDamageMultiplier;
+                float playerPulse = playerDamagePerSecond * playerStep * threat;
+                DamageBeam(start, end, endpointActor, hitHorde ? hordeDamagePerSecond * hordeStep * threat : 0f,
+                    playerDue ? playerPulse : 0f, parkedDue ? playerPulse : 0f);
+            }
         }
         if (!owner.IsTargetable) return;
         if (phaseTime >= fireSeconds) Begin(Phase.Recover);

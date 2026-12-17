@@ -56,8 +56,8 @@ public class TurretGun : MonoBehaviour
     [Header("Overclocked GPU (Epic Item)")]
     [Tooltip("Marked Elite or EMP kills grant an overclock for this many seconds.")]
     [SerializeField, Min(0.1f)] private float specialOverclockDuration = 10f;
-    [Tooltip("0.75 = +75% turret fire rate during the overclock.")]
     [SerializeField, Range(0f, 2f)] private float specialOverclockFireRateBonus = 0.75f;
+    [SerializeField, Range(0f, 1f)] private float supportBeamsFireRateBonus = 0.2f;
     [Tooltip("0.40 = 40% shorter turret reload duration during the overclock.")]
     [SerializeField, Range(0f, 0.9f)] private float specialOverclockReloadReduction = 0.40f;
 
@@ -71,7 +71,7 @@ public class TurretGun : MonoBehaviour
         Mathf.Max(0f, specialOverclockExpiresAt - Time.time);
 
     internal float EffectiveFireRate => fireRate *
-        (1f + 0.2f * SupportBeamsStacks) *
+        (1f + supportBeamsFireRateBonus * SupportBeamsStacks) *
         (MarkedMomentumActive ? 1f + specialOverclockFireRateBonus : 1f);
 
     // Support Beams and the temporary overclock remain independent modifiers.
@@ -481,6 +481,7 @@ public class TurretGun : MonoBehaviour
         markedEnemy = enemy;
         markedStructure = structure;
         markedCrystal = crystal;
+        if (enemy != null || structure != null) FirstRunHints.Complete(FirstRunHints.Tip.Mark);
         if (markedCrystal != null) markedCrystal.Invalidated += OnMarkedCrystalInvalidated;
         if (markedStructure != null)
             markedStructure.TargetInvalidated += OnMarkedStructureInvalidated;

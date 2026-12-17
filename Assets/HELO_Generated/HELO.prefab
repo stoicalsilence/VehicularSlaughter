@@ -33451,11 +33451,12 @@ MonoBehaviour:
   gunPlayerDamage: 4
   gunCarDamage: 3
   gunHordeDamage: 12
-  gunSpreadDegrees: 3.25
+  gunSpreadDegrees: 2.4
   gunSweepHalfWidth: 3.2
   gunTargetLead: 0.45
-  gunTrackingSpeed: 8
-  gunCorrectionLimit: 8
+  gunTrackingSpeed: 14
+  gunCorrectionLimit: 16
+  gunTrackingStrength: 0.9
   gunFriendlyFire: 1
   gunHitLayers:
     serializedVersion: 2

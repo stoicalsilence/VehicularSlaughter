@@ -19,7 +19,7 @@ MonoBehaviour:
   description: Summon a boss.
   drawWeight: 1
   enabledForDraw: 1
-  previewPrefab: {fileID: 7240657569105711296, guid: 2f40f735873b7f3448cb613aebdf0c79, type: 3}
+  previewPrefab: {fileID: 2916867882005524623, guid: 29e9a1715ad4e3a409d594fef85d6d36, type: 3}
   previewEuler: {x: 0, y: 0, z: 0}
   frontMaterial: {fileID: 2100000, guid: 47f922f696fbef5438481ef64541927b, type: 2}
   frontRendererPath: 

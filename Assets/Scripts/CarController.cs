@@ -263,6 +263,7 @@ public class CarController : MonoBehaviour
     public int MaxBatteryHealth => MaxBatteryHP;
     public bool IsEmpDisabled => empDisabledUntil > 0f;
     public float EmpSecondsRemaining => IsEmpDisabled ? Mathf.Max(0f, empDisabledUntil - Time.time) : 0f;
+    public float EmpRecoveryProgress => 1f - Mathf.Clamp01(EmpSecondsRemaining / Mathf.Max(.1f, empDisableDuration));
     public event Action<int, int> BatteryHealthChanged;
     private int lastBatteryDisplayHP = -1;
     private int lastBatteryDisplaySeconds = -1;
@@ -407,6 +408,7 @@ public class CarController : MonoBehaviour
 
         if (engaged)
         {
+            FirstRunHints.Complete(FirstRunHints.Tip.Park);
             CancelInvoke(nameof(DecelerateCar));
             deceleratingCar = false;
             throttleAxis = 0f;

@@ -616,8 +616,8 @@ public sealed class StatTradeSystem : MonoBehaviour
         highlightedCard = null;
         if (curseRays != null) curseRays.Clear();
         if (revealParticles != null) revealParticles.Clear();
-        if (menuHeading != null)
-        { menuHeading.text = declined ? "BARGAIN DECLINED" : "BARGAIN SEALED"; menuHeading.color = declined ? (Color) new Color32(166, 179, 187, 255) : BrightCurse; }
+        if (!declined && menuHeading != null)
+            menuHeading.text = "BARGAIN SEALED";
         float hold = declined ? Mathf.Min(.12f, confirmationHold) : Mathf.Max(0f, confirmationHold);
         float close = Mathf.Max(0f, menuCloseDuration);
         if (hold + close <= 0f) { Close(true); return; }
@@ -704,7 +704,8 @@ public sealed class StatTradeSystem : MonoBehaviour
             maximumValue = max,
             lowerIsBetter = lower,
             enabled = enabled,
-            strengthMultiplier = strength
+            strengthMultiplier = strength,
+            bonusStrengthMultiplier = stat == PlayerStatToModify.GunFireRate || stat == PlayerStatToModify.HPRegeneration ? .5f : 1f
         };
 
     private static VehicleTradeStat V(CarStatToModify stat, string name, float min, float max,
@@ -716,7 +717,8 @@ public sealed class StatTradeSystem : MonoBehaviour
             maximumValue = max,
             lowerIsBetter = lower,
             enabled = enabled,
-            strengthMultiplier = strength
+            strengthMultiplier = strength,
+            bonusStrengthMultiplier = stat == CarStatToModify.TurretFireRate ? .5f : 1f
         };
 
     private static List<PlayerTradeStat> DefaultPlayerStats() => new List<PlayerTradeStat>

@@ -78,10 +78,11 @@ public sealed class HeloBoss : RunBoss
     [SerializeField, Range(1,32)] private int gunProjectiles=22;
     [SerializeField, Min(.1f)] private float gunFireRate=9f, gunProjectileSpeed=55f;
     [SerializeField, Min(0f)] private float gunPlayerDamage=4f, gunCarDamage=3f, gunHordeDamage=12f;
-    [SerializeField, Range(0f,15f)] private float gunSpreadDegrees=1.2f;
+    [SerializeField, Range(0f,15f)] private float gunSpreadDegrees=2.4f;
     [SerializeField, Min(0f)] private float gunSweepHalfWidth=3.2f;
     [SerializeField, Min(0f)] private float gunTargetLead=.45f;
-    [SerializeField, Min(0f)] private float gunTrackingSpeed = 2.8f, gunCorrectionLimit = 4.5f;
+    [SerializeField, Min(0f)] private float gunTrackingSpeed = 14f, gunCorrectionLimit = 16f;
+    [SerializeField, Range(0f, 1f)] private float gunTrackingStrength = .9f;
     [SerializeField] private bool gunFriendlyFire=true;
     [SerializeField] private LayerMask gunHitLayers=~0;
     [SerializeField] private Material gunTracerMaterial;
@@ -126,7 +127,7 @@ public sealed class HeloBoss : RunBoss
     public override bool IsFinished => finished;
     public override Transform AutomaticTarget => !defeated && health!=null && health.IsTargetable ? health.transform : null;
 
-    public override bool TryInitialize(HordeManager manager,PlayerHealth target)
+    public override bool TryInitialize(HordeManager manager,PlayerHealth target,float healthMultiplier = 1f)
     {
         if(initialized || manager==null || target==null || manager.TarotTerrain==null || manager.TarotTerrain.terrain==null ||
             health==null || health.transform==transform || !health.transform.IsChildOf(transform) || !health.enabled || !health.HasSolidCollider ||
@@ -150,7 +151,8 @@ public sealed class HeloBoss : RunBoss
         }
         orbitAngle=Mathf.Atan2(p.x-live.x,p.z-live.z)*Mathf.Rad2Deg;
         p=AtAltitude(p,highAltitude+7f);transform.SetPositionAndRotation(p,LookHorizontal(live-p));
-        health.Initialize(horde);health.DestroyedByDamage+=OnDestroyedByDamage;
+        health.Initialize(horde, healthMultiplier);
+        health.DestroyedByDamage+=OnDestroyedByDamage;
         health.KnockbackReceived += OnKnockback;
         rockets=new MoonMortarField(horde,player,maximumAirborneRockets,24);
         gunFire=new HeloGunFire(this,horde,player,gunTracerMaterial);
@@ -459,9 +461,10 @@ public sealed class HeloBoss : RunBoss
             right = AtAltitude(strafeFrom - tangent * 20f, strafeAltitude);
             strafeTo = (left - strafeFrom).sqrMagnitude >= (right - strafeFrom).sqrMagnitude ? left : right;
         }
-        // Tracking can move the sight a few metres off this original pass.
+        // Let the sweep follow a car for the entire burst. Corrections for turns
+        // are still limited, so a change of direction can evade the gun.
         float burstTime = Mathf.Min(strafeSeconds, (gunProjectiles - 1) / Mathf.Max(.1f, gunFireRate));
-        Vector3 projectedTravel = Vector3.ClampMagnitude(velocity * burstTime, 30f);
+        Vector3 projectedTravel = velocity * burstTime;
         sweepFrom=ClampMap(target-tangent*gunSweepHalfWidth,1f);
         sweepTo=ClampMap(target+projectedTravel+tangent*gunSweepHalfWidth,1f);
         sweepFrom.y=Ground(sweepFrom)+.85f;sweepTo.y=Ground(sweepTo)+.85f;
@@ -470,11 +473,18 @@ public sealed class HeloBoss : RunBoss
     private Vector3 TrackGun(float progress, float dt)
     {
         Vector3 lane = Vector3.Lerp(sweepFrom, sweepTo, progress);
-        float lead = Vector3.Distance(gunMuzzle.position, LivePosition()) / Mathf.Max(1f,gunProjectileSpeed);
-        if (state == State.GunWindup) lead += Mathf.Max(0f, gunWindupSeconds - age);
-        Vector3 wanted = LivePosition() + TargetVelocity() * lead;
+        Vector3 velocity = TargetVelocity();
+        float delay = state == State.GunWindup ? Mathf.Max(0f, gunWindupSeconds - age) : 0f;
+        Vector3 target = LivePosition() + Vector3.up * .9f + velocity * delay;
+        Vector3 wanted = target;
+        // Refine flight time using the predicted range, especially for a fleeing car.
+        for (int i = 0; i < 3; i++)
+        {
+            float flightTime = Vector3.Distance(gunMuzzle.position, wanted) / Mathf.Max(1f, gunProjectileSpeed);
+            wanted = target + velocity * Mathf.Min(flightTime, 2f);
+        }
         Vector3 correction = Vector3.ProjectOnPlane(wanted - lane,Vector3.up);
-        gunCorrection = Vector3.MoveTowards(gunCorrection, Vector3.ClampMagnitude(correction * .75f, gunCorrectionLimit), gunTrackingSpeed * dt);
+        gunCorrection = Vector3.MoveTowards(gunCorrection, Vector3.ClampMagnitude(correction * gunTrackingStrength, gunCorrectionLimit), gunTrackingSpeed * dt);
         Vector3 aim = ClampMap(lane + gunCorrection, 1f);
         aim.y = Ground(aim) + .9f;
         AimGun(aim);

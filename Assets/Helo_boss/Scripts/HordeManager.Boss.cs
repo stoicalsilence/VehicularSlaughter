@@ -22,7 +22,9 @@ public sealed partial class HordeManager
     public bool BossEncounterStarted { get; private set; }
     public bool IsBossFightActive => activeBoss != null && !bossFinished;
     public bool HasDefeatedBoss { get; private set; }
-    public RunBoss ActiveBoss => activeBoss;
+    // Targeting may see either boss. Only activeBoss controls final encounter flow.
+    public RunBoss ActiveBoss => activeBoss != null ? activeBoss : summonedBoss;
+    private RunBoss summonedBoss;
     public bool LastStandActive => bossFinished && IsRunning;
     private float lastStandStarted;
 
@@ -61,6 +63,7 @@ public sealed partial class HordeManager
     private RunBoss activeBoss;
     private bool bossAttempted, bossFinished;
     private BossHealthHud bossHud;
+    private BossHealthHud summonedBossHud;
 
     private void TickFinalBoss(float dt)
     {
@@ -79,6 +82,32 @@ public sealed partial class HordeManager
         if (!IsRunning || activeBoss != boss || boss == null) return;
         if (boss.IsFinished && boss.IsDefeated) FinishFinalBoss(boss);
     }
+    private static bool IsUsableBoss(RunBoss prefab) =>
+        prefab != null && prefab.enabled && prefab.gameObject.activeSelf;
+
+    internal bool CanSummonBoss => IsRunning && !BossEncounterStarted && summonedBoss == null &&
+        terrainGenerator != null && terrainGenerator.terrain != null &&
+        bossPool != null && Array.Exists(bossPool, IsUsableBoss);
+
+    internal RunBoss SummonBoss(PlayerHealth target, float healthMultiplier)
+    {
+        if (!CanSummonBoss || target == null || target.CurrentHealth <= 0f) return null;
+        summonedBoss = CreateBoss(target, healthMultiplier);
+        if (summonedBoss != null) summonedBossHud = CreateBossHud(summonedBoss);
+        return summonedBoss;
+    }
+
+    internal void ReleaseSummonedBoss(RunBoss boss)
+    {
+        if (summonedBoss != boss) return;
+        if (summonedBossHud != null) summonedBossHud.Dispose();
+        summonedBossHud = null;
+        summonedBoss = null;
+        if (boss == null) return;
+        boss.Abort();
+        Destroy(boss.gameObject);
+    }
+
     private bool TryStartBoss()
     {
         if (!IsRunning || bossAttempted || BossEncounterStarted || !enableFinalBoss) return false;
@@ -87,9 +116,38 @@ public sealed partial class HordeManager
         if (health == null && player != null) health = player.GetComponentInChildren<PlayerHealth>();
         if (health == null || health.CurrentHealth <= 0f || terrainGenerator == null || terrainGenerator.terrain == null)
         { Debug.LogWarning("Final boss: missing living player or generated Terrain. Continuing the original run.",this); return false; }
+        activeBoss = CreateBoss(health, 1f);
+        if (activeBoss == null)
+        {
+            Debug.LogWarning("Final boss pool has no usable prefabs. Assign the generated HELO prefab; continuing the original run.",this);
+            return false;
+        }
+        BossEncounterStarted = true;
+        bossFinished = HasDefeatedBoss = false;
+        ResetDirectedSpawning();
+        fountainPending = false;
+        startupTarotPending = false;
+        bossHud = CreateBossHud(activeBoss);
+        // Leave space for the final bar's taller Last Stand state if both bosses are alive.
+        if (summonedBossHud != null)
+            ((RectTransform)summonedBossHud.transform).anchoredPosition =
+                bossHudOffset + Vector2.down * (Mathf.Max(72f, bossHudSize.y) + 10f);
+        Debug.Log("Final boss encounter: " + activeBoss.DisplayName,this);
+        return true;
+    }
+
+    private BossHealthHud CreateBossHud(RunBoss boss)
+    {
+        Canvas canvas = bossHudCanvas != null ? bossHudCanvas : runTimerText != null ? runTimerText.GetComponentInParent<Canvas>() : null;
+        try { return BossHealthHud.Create(boss, canvas, bossHudOffset, bossHudSize); }
+        catch (Exception ex) { Debug.LogException(ex, this); return null; }
+    }
+
+    private RunBoss CreateBoss(PlayerHealth health, float healthMultiplier)
+    {
         var candidates = new List<RunBoss>();
         if (bossPool != null) foreach (var prefab in bossPool)
-            if (prefab != null && prefab.enabled && prefab.gameObject.activeSelf && !candidates.Contains(prefab)) candidates.Add(prefab);
+            if (IsUsableBoss(prefab) && !candidates.Contains(prefab)) candidates.Add(prefab);
         while (candidates.Count > 0)
         {
             int index = Random.Range(0,candidates.Count);
@@ -98,7 +156,7 @@ public sealed partial class HordeManager
             try
             {
                 instance = Instantiate(prefab,health.transform.position + Vector3.up*35f,Quaternion.identity);
-                if (!instance.TryInitialize(this,health)) { instance.Abort(); Destroy(instance.gameObject); continue; }
+                if (!instance.TryInitialize(this,health,healthMultiplier)) { instance.Abort(); Destroy(instance.gameObject); continue; }
             }
             catch (Exception ex)
             {
@@ -106,22 +164,18 @@ public sealed partial class HordeManager
                 if (instance != null) { instance.Abort(); Destroy(instance.gameObject); }
                 continue;
             }
-            activeBoss = instance;
-            BossEncounterStarted = true; bossFinished = HasDefeatedBoss = false;
-            ResetDirectedSpawning(); // no pending groups or reinforcement credit
-            fountainPending = false; startupTarotPending = false;
-            Canvas canvas = bossHudCanvas != null ? bossHudCanvas : runTimerText != null ? runTimerText.GetComponentInParent<Canvas>() : null;
-            try { bossHud = BossHealthHud.Create(instance,canvas,bossHudOffset,bossHudSize); }
-            catch (Exception ex) { Debug.LogException(ex,this); } // a HUD error cannot cancel combat
-            Debug.Log("Final boss encounter: " + instance.DisplayName,this);
-            return true;
+            return instance;
         }
-        Debug.LogWarning("Final boss pool has no usable prefabs. Assign the generated HELO prefab; continuing the original run.",this);
-        return false;
+        return null;
     }
     // Mark lethal damage immediately; the presentation-complete hook is separate.
     internal void MarkBossLethal(RunBoss boss)
     {
+        if (boss == summonedBoss)
+        {
+            RecordTarotLethalKill();
+            return;
+        }
         if (activeBoss != boss || HasDefeatedBoss) return;
         HasDefeatedBoss = true;
         RecordTarotLethalKill();

@@ -22,6 +22,7 @@ public sealed partial class HordeManager
     private readonly List<BuddyBot> buddyBots = new List<BuddyBot>(4);
     private float nextDroneStationSpawn;
     public int ActiveDroneStationCount => droneStations.Count;
+    internal bool CapturingBuddy => droneStations.Exists(station => station != null && station.IsCapturing);
     public int ActiveBuddyCount => buddyBots.Count;
     internal IReadOnlyList<HordeEnemy> BuddyEnemies => activeEnemies;
     internal CarStats BuddyStats => buddyCarStatsOverride != null ? buddyCarStatsOverride :

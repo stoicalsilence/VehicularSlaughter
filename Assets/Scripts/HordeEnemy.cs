@@ -1175,12 +1175,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         DropXP();
 
-        if (IsElite && manager != null)
-            manager.TryDropEliteCrate(deathPosition);
-
-        // Return enemy to the pool.
         if (manager != null)
         {
+            if (IsElite) manager.TryDropEliteLoot(deathPosition);
             manager.DespawnEnemy(this);
         }
         else

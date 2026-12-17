@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Lightweight, camera-facing loot marker shared by both crate prefabs.</summary>
+/// <summary>Camera-facing loot and landmark marker.</summary>
 [DisallowMultipleComponent]
 public sealed class CrateBeacon : MonoBehaviour
 {
@@ -10,10 +10,13 @@ public sealed class CrateBeacon : MonoBehaviour
     [SerializeField] private Color tint = new Color(1f, 0.68f, 0.3f, 0.7f);
     [SerializeField, Min(1f)] private float height = 13f;
     [SerializeField, Min(0.1f)] private float width = 1.15f;
+    [Tooltip("Keep large landmarks bright and wide across the map.")]
+    [SerializeField] private bool longRange;
 
     private static readonly int TintId = Shader.PropertyToID("_Tint");
     private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
     private static readonly int PhaseId = Shader.PropertyToID("_Phase");
+    private static readonly int LandmarkId = Shader.PropertyToID("_Landmark");
     private static Mesh shaftMesh;
 
     private Camera targetCamera;
@@ -37,6 +40,7 @@ public sealed class CrateBeacon : MonoBehaviour
 
         shaftProperties = new MaterialPropertyBlock();
         shaftProperties.SetColor(TintId, tint);
+        shaftProperties.SetFloat(LandmarkId, longRange ? 1f : 0f);
         float phase = Mathf.Repeat(GetInstanceID() * 0.618f, Mathf.PI * 2f);
         shaftProperties.SetFloat(PhaseId, phase);
     }
@@ -55,11 +59,12 @@ public sealed class CrateBeacon : MonoBehaviour
         if (distance > 0.001f)
             shaft.rotation = Quaternion.LookRotation(toCamera / distance, Vector3.up);
 
-        // The beam leads the player to a crate, then gives way to the crate itself.
+        // Let the object take over up close. Keep distant landmarks readable above the terrain.
         float nearFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 14f, distance));
         float farFade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(45f, 180f, distance));
-        shaft.localScale = new Vector3(width * Mathf.Lerp(1f, 0.7f, farFade), height, 1f);
-        shaftProperties.SetFloat(OpacityId, nearFade * Mathf.Lerp(1f, 0.55f, farFade));
+        float widthScale = longRange ? Mathf.Clamp(distance / 220f, 1f, 2.5f) : Mathf.Lerp(1f, 0.7f, farFade);
+        shaft.localScale = new Vector3(width * widthScale, height, 1f);
+        shaftProperties.SetFloat(OpacityId, nearFade * (longRange ? 1f : Mathf.Lerp(1f, 0.55f, farFade)));
         shaftRenderer.SetPropertyBlock(shaftProperties);
     }
 

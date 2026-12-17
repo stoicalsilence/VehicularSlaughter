@@ -9,7 +9,8 @@ public enum TarotOutcome { Information, Success, Failure, Cancelled }
 /// <summary>One manager-owned registry per run. Effect-owned leases never overwrite base configuration.</summary>
 public sealed class TarotRuntimeModifiers
 {
-    private readonly Dictionary<long, float> eliteBonuses = new Dictionary<long, float>();
+    private readonly Dictionary<long, (float spawnBonus, float crateReduction)> eliteBonuses =
+        new Dictionary<long, (float spawnBonus, float crateReduction)>();
     private sealed class SpawnWeightEntry
     {
         public HordeEnemy prefab;
@@ -85,22 +86,26 @@ public sealed class TarotRuntimeModifiers
         }
     }
     public float EliteChanceBonus { get; private set; }
-    public IDisposable AddEliteChance(float bonus)
+    public float CrateChanceReduction { get; private set; }
+    public IDisposable AddEliteChance(float bonus, float crateReduction = 0f)
     {
         long id = ++nextId;
-        eliteBonuses.Add(id, Mathf.Clamp01(bonus));
+        eliteBonuses.Add(id, (Mathf.Clamp01(bonus), Mathf.Clamp01(crateReduction)));
         Recalculate();
         return new Lease(this,id);
     }
     private void Recalculate()
     {
-        float value = 0f;
-        foreach (float bonus in eliteBonuses.Values) value += bonus;
-        EliteChanceBonus = Mathf.Clamp01(value);
+        EliteChanceBonus = CrateChanceReduction = 0f;
+        foreach (var modifier in eliteBonuses.Values)
+        {
+            EliteChanceBonus = Mathf.Clamp01(EliteChanceBonus + modifier.spawnBonus);
+            CrateChanceReduction = Mathf.Clamp01(CrateChanceReduction + modifier.crateReduction);
+        }
     }
     public void Clear()
     {
-        eliteBonuses.Clear(); EliteChanceBonus = 0f;
+        eliteBonuses.Clear(); Recalculate();
         spawnWeightLeases.Clear(); spawnWeightBonuses.Clear();
         spawnOptions.Clear();
     }

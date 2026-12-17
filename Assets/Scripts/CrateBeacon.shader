@@ -5,6 +5,7 @@ Shader "Custom/VehicularSlaughter/CrateBeacon"
         [HDR] _Tint ("Beacon Color", Color) = (1, 0.68, 0.3, 0.7)
         _Opacity ("Opacity", Range(0, 1)) = 1
         [HideInInspector] _Phase ("Pulse Phase", Float) = 0
+        [HideInInspector] _Landmark ("Long Range", Float) = 0
     }
 
     SubShader
@@ -25,6 +26,7 @@ Shader "Custom/VehicularSlaughter/CrateBeacon"
             float4 _Tint;
             float _Opacity;
             float _Phase;
+            float _Landmark;
 
             struct Attributes
             {
@@ -53,7 +55,7 @@ Shader "Custom/VehicularSlaughter/CrateBeacon"
 
                 float center = saturate(1.0 - abs(uv.x * 2.0 - 1.0));
                 float halo = pow(center, 2.5);
-                float core = pow(center, 18.0);
+                float core = pow(center, lerp(18.0, 5.0, _Landmark));
                 float heightFade = 1.0 - smoothstep(0.28, 1.0, uv.y);
                 float baseFade = 0.72 + 0.28 * smoothstep(0.0, 0.04, uv.y);
 
@@ -69,7 +71,9 @@ Shader "Custom/VehicularSlaughter/CrateBeacon"
                 }
 
                 float alpha = (0.12 * halo + 0.36 * core + sparks) * heightFade * baseFade;
+                alpha *= lerp(1.0, 1.65, _Landmark);
                 float3 color = _Tint.rgb * (0.82 + 0.38 * core + sparks);
+                color += _Landmark * core * float3(0.45, 0.15, 0.1);
                 return float4(color, saturate(alpha * _Tint.a * _Opacity * pulse));
             }
             ENDCG

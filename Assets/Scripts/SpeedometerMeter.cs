@@ -124,10 +124,10 @@ public sealed class SpeedometerMeter : MonoBehaviour
         bool high = hasCar && warnNearMaximum && ratio >= Mathf.Clamp01(warningFraction) && speed > 0f;
 
         // Keep the actual speed readable even when power is disabled and the car is coasting.
-        string status = wrecked ? "OFFLINE" : emp ? "EMP OFFLINE" : parked ? "PARK" : reverse ? "R" : "";
+        string status = wrecked ? "OFFLINE" : parked ? "PARK" : reverse ? "R" : "";
         Color numberTint = wrecked || emp ? offlineColor : high ? warningColor : normalColor;
         Color gaugeTint = wrecked || emp ? offlineColor : high ? warningColor : accentColor;
-        Color statusTint = wrecked || emp || parked ? warningColor : accentColor;
+        Color statusTint = wrecked || parked ? warningColor : accentColor;
         int rounded = Mathf.RoundToInt(speed);
         if (speedText != null)
         {

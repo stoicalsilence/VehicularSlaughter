@@ -45,7 +45,14 @@ public sealed partial class HordeManager : MonoBehaviour
     [SerializeField, Min(1f)] private float eliteHealthMultiplier = 2.5f;
     [SerializeField, Min(1f)] private float eliteSpeedMultiplier = 1.25f;
     [SerializeField, Min(1f)] private float eliteDamageMultiplier = 1.75f;
-    [SerializeField, Range(0f, 1f)] private float eliteCrateDropChance = 0.12f;
+
+    [Header("Enemy Drops")]
+    [Tooltip("One roll per elite kill, split equally between healing and repair. Only misses can roll a crate.")]
+    [SerializeField, Range(0f, 1f)] private float enemyPickupDropChance = 0.02f;
+    [SerializeField] private GameObject healingPickupPrefab;
+    [SerializeField] private GameObject repairPickupPrefab;
+    [SerializeField] private AudioClip pickupSpawnSound;
+    [SerializeField, Range(0f, 1f)] private float eliteCrateDropChance = 0.25f;
     [Tooltip("Optional override; otherwise uses the existing normal crate prefab.")]
     [SerializeField] private GameObject eliteCratePrefab;
     [SerializeField, Min(0f)] private float eliteCrateGroundOffset = 0.25f;
@@ -161,6 +168,7 @@ public sealed partial class HordeManager : MonoBehaviour
     public HordeEnemy TarotDefaultEnemy => enemyPrefab;
     public float TarotEstimatedSpawnRate => BossEncounterStarted ? 0f : Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * SpawnRateMultiplier);
     public float TarotEliteChance => Mathf.Clamp01(eliteSpawnChance + TarotModifiers.EliteChanceBonus);
+    public float EliteCrateChance => Mathf.Clamp01(eliteCrateDropChance - TarotModifiers.CrateChanceReduction);
     public bool HasTarotEliteArchetype
     {
         get
@@ -991,17 +999,30 @@ public sealed partial class HordeManager : MonoBehaviour
         );
     }
 
-    internal void TryDropEliteCrate(Vector3 position)
+    internal void TryDropEliteLoot(Vector3 position)
     {
-        GameObject prefab = eliteCratePrefab != null ? eliteCratePrefab : cratePrefab;
-        if (prefab == null || !RollChance(eliteCrateDropChance)) return;
+        bool pickup = RollChance(enemyPickupDropChance);
+        GameObject prefab;
+        if (pickup)
+            prefab = Random.value < 0.5f ? healingPickupPrefab : repairPickupPrefab;
+        else
+        {
+            if (!RollChance(EliteCrateChance)) return;
+            prefab = eliteCratePrefab != null ? eliteCratePrefab : cratePrefab;
+        }
+        if (prefab == null) return;
         // A climbing enemy may die well above the ground. Drop at a walkable surface.
         float height = Mathf.Max(1f, raycastHeight);
         if (!Physics.Raycast(position + Vector3.up * 0.5f, Vector3.down,
             out RaycastHit hit, height, groundLayer, QueryTriggerInteraction.Ignore)) return;
         if (terrainGenerator != null && !terrainGenerator.IsInsidePlayableArea(hit.point)) return;
-        Instantiate(prefab, hit.point + Vector3.up * eliteCrateGroundOffset, Quaternion.identity);
-        AudioManager.Play3D(eliteDropCrateSound, position, 1, 1, 1, 50);
+        Instantiate(prefab, pickup ? hit.point : hit.point + Vector3.up * eliteCrateGroundOffset, Quaternion.identity);
+        if (pickup)
+        {
+            if (pickupSpawnSound != null) AudioManager.Play3D(pickupSpawnSound, hit.point);
+        }
+        else if (eliteDropCrateSound != null)
+            AudioManager.Play3D(eliteDropCrateSound, position, 1, 1, 1, 50);
     }
 
     public void DespawnEnemy(HordeEnemy enemy)
@@ -1197,6 +1218,21 @@ public sealed partial class HordeManager : MonoBehaviour
     // TarotEncounterDirector also checks Time.timeScale and optional explicit modal blockers.
     private void LateUpdate()
     {
+        if (announcementText != null && announcementText.gameObject.activeSelf)
+        {
+            // Both bars and the announcement share a top-centre anchor. Reserve the
+            // full text height even while the entrance animation scales it up.
+            Vector2 position = fountainAnnouncementPosition;
+            var lowestBar = summonedBossHud != null ? summonedBossHud : bossHud;
+            if (lowestBar != null)
+            {
+                var bar = (RectTransform)lowestBar.transform;
+                float bottom = bar.anchoredPosition.y + bar.rect.yMin;
+                float halfHeight = announcementText.rectTransform.rect.height * announcementBaseScale.y * .5f;
+                position.y = Mathf.Min(position.y, bottom - halfHeight - 10f);
+            }
+            announcementText.rectTransform.anchoredPosition = position;
+        }
         if (!IsRunning || Time.timeScale <= 0f || BossEncounterStarted) return;
 
         // Wait until LateUpdate so scene Start methods (including terrain setup)

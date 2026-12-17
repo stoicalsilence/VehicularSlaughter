@@ -16,6 +16,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
     [SerializeField, Min(0.1f)] private float projectileSpeed = 24f;
     [SerializeField, Min(0.01f)] private float projectileRadius = 0.22f;
     [SerializeField, Min(0.05f)] private float projectileLifetime = 2.5f;
+    [SerializeField, Range(0f, 1f)] private float rangedCarDamageMultiplier = 0.5f;
     [Tooltip("Colliders for player/world. Enemy Layer 7 is always excluded.")]
     [SerializeField] private LayerMask collisionLayers = ~0;
 
@@ -113,7 +114,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
         Flight shot = inactive.Count > 0 ? inactive.Pop() : CreateFlight();
         shot.direction = direction.normalized;
         shot.damage = damage;
-        shot.carDamageMultiplier = patrol != null ? patrol.CarShotDamageMultiplier : 1f;
+        shot.carDamageMultiplier = patrol != null ? patrol.CarShotDamageMultiplier : rangedCarDamageMultiplier;
         shot.lifetimeLeft = Mathf.Max(0.05f, projectileLifetime);
         shot.owner = shooter;
         shot.ownerGeneration = shooter != null ? shooter.SpawnGeneration : 0;
@@ -161,10 +162,12 @@ public sealed class HordeProjectilePool : MonoBehaviour
                 }
                 else if (playerRoot != null && hit.collider.transform.IsChildOf(playerRoot))
                 {
-                    if (playerHealth.TakeDamage(shot.damage, attacker) && patrol != null)
+                    // A driver hit is redirected to the hull by PlayerHealth.
+                    CarController occupiedCar = vehicleInteractor != null && vehicleInteractor.IsInVehicle
+                        ? vehicleInteractor.currentCarController : null;
+                    float damage = occupiedCar != null ? shot.damage * shot.carDamageMultiplier : shot.damage;
+                    if (playerHealth.TakeDamage(damage, attacker) && patrol != null)
                     {
-                        CarController occupiedCar = vehicleInteractor != null && vehicleInteractor.IsInVehicle
-                            ? vehicleInteractor.currentCarController : null;
                         patrol.ReceiveThornsDamage(occupiedCar != null
                             ? occupiedCar.VehicleThornsDamage : playerHealth.thornsDamage);
                     }
