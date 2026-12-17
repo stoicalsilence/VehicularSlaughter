@@ -729,8 +729,8 @@ MonoBehaviour:
     unlockId: 7223215fe6cf4498bcc6d5d760e8f37c
     statModifiers: []
   - displayName: Evil Eye
-    description: 'Player Gun: Each kill via weakpoint permanently grants +1 Damage
-      per stack.'
+    description: Weakpoint kills add +1 gun damage per Evil Eye. Lose some bonus
+      when Player takes damage.
     rarity: 3
     allowDuplicates: 1
     maxStacks: 3

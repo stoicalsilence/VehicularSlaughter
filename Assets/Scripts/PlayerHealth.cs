@@ -117,6 +117,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     public event Action<float, float> HealthChanged;
     public event Action<float> HealthRestored;
+    public event Action DamageTaken;
     public event Action Died;
     internal Vector3 FatalImpactDirection { get; private set; }
     private bool deathReported;
@@ -349,7 +350,9 @@ public sealed class PlayerHealth : MonoBehaviour
         if (currentHealth <= 0f)
             return false;
 
+        float previousHealth = currentHealth;
         currentHealth = Mathf.Max(0f, currentHealth - damage * playerStats.damageTakenMultiplier);
+        if (currentHealth < previousHealth) DamageTaken?.Invoke();
         regenerationResumeTime = Time.time + RegenerationDelayAfterHit;
         if (currentHealth == 0f && attacker != null)
             FatalImpactDirection = transform.position - attacker.transform.position;

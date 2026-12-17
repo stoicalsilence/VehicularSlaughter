@@ -372,6 +372,9 @@ public class CarController : MonoBehaviour
     [Header("Parking Brake")]
     [SerializeField] private KeyCode parkingBrakeKey = KeyCode.V;
     [SerializeField, Min(1000f)] private float parkingBrakeTorque = 15000f;
+    [SerializeField, Min(0f), Tooltip("Extra grounded braking in metres per second squared.")]
+    private float parkingBrakeDeceleration = 14f;
+    [SerializeField, Min(0f)] private float autoParkBelowKmh = 10f;
     [SerializeField, Min(0.01f)] private float parkingLockSpeed = 0.3f;
     [SerializeField, Tooltip("Played when the parking brake is engaged or released.")]
     private AudioClip parkingBrakeToggleSound;
@@ -399,16 +402,26 @@ public class CarController : MonoBehaviour
     public void SetParkingBrake(bool engaged)
     {
         if (Time.time < nextParkingBrakeToggleTime) return;
+        ChangeParkingBrake(engaged, false);
+    }
 
+    internal void ParkOnDriverExit()
+    {
+        if (ActualSpeedKmh < autoParkBelowKmh)
+            ChangeParkingBrake(true, true);
+    }
+
+    private void ChangeParkingBrake(bool engaged, bool automatic)
+    {
         if (!HasPlayerInDriverSeat() || parkingBrakeEngaged == engaged || vehicleWrecked) return;
         parkingBrakeEngaged = engaged;
-        nextParkingBrakeToggleTime = Time.time + parkingBrakeToggleCooldown;
+        nextParkingBrakeToggleTime = automatic ? Time.time : Time.time + parkingBrakeToggleCooldown;
         if (parkingBrakeToggleSound != null)
             AudioManager.Play2D(parkingBrakeToggleSound, 1f);
 
         if (engaged)
         {
-            FirstRunHints.Complete(FirstRunHints.Tip.Park);
+            if (!automatic) FirstRunHints.Complete(FirstRunHints.Tip.Park);
             CancelInvoke(nameof(DecelerateCar));
             deceleratingCar = false;
             throttleAxis = 0f;
@@ -451,8 +464,7 @@ public class CarController : MonoBehaviour
     {
         if (!parkingBrakeEngaged || carRigidbody == null || vehicleWrecked) return;
         ApplyParkingBrake();
-        if (parkingPositionLocked || carRigidbody.velocity.sqrMagnitude > parkingLockSpeed * parkingLockSpeed)
-            return;
+        if (parkingPositionLocked || carRigidbody.isKinematic) return;
 
         // Never suspend a car in mid-air: at least two wheels must touch the ground.
         WheelHit hit;
@@ -462,6 +474,12 @@ public class CarController : MonoBehaviour
         if (rearLeftCollider.GetGroundHit(out hit)) grounded++;
         if (rearRightCollider.GetGroundHit(out hit)) grounded++;
         if (grounded < 2) return;
+
+        Vector3 velocity = carRigidbody.velocity;
+        Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
+        horizontal = Vector3.MoveTowards(horizontal, Vector3.zero, parkingBrakeDeceleration * Time.fixedDeltaTime);
+        carRigidbody.velocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
+        if (carRigidbody.velocity.sqrMagnitude > parkingLockSpeed * parkingLockSpeed) return;
 
         constraintsBeforeParking = carRigidbody.constraints;
         parkingPositionLocked = true;

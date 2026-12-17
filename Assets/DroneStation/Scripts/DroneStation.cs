@@ -29,6 +29,8 @@ public sealed class DroneStation : MonoBehaviour
     [SerializeField] private AudioClip activationSound;
     [SerializeField] private AudioClip milestoneSound;
     [SerializeField] private AudioClip deploymentSound;
+    [SerializeField, Min(1f)] private float deploymentFullVolumeRange = 24f;
+    [SerializeField, Min(1f)] private float deploymentMaxRange = 200f;
     [Header("Appearance")]
     [SerializeField, Min(.02f)] private float ringWidth = .32f;
     [SerializeField, Min(.01f)] private float groundLift = .13f;
@@ -118,7 +120,9 @@ public sealed class DroneStation : MonoBehaviour
             GameObject fx = Instantiate(launchEffect, transform.position + Vector3.up * .32f, transform.rotation);
             Destroy(fx, 3f);
         }
-        if (deploymentSound != null) AudioManager.Play3D(deploymentSound, transform.position, 1f, 1, 4, 125);
+        if (deploymentSound != null)
+            AudioManager.Play3D(deploymentSound, transform.position, 1f, 1f, deploymentFullVolumeRange,
+                Mathf.Max(deploymentFullVolumeRange, deploymentMaxRange), priority: 64);
     }
 
     private void UpdatePresentation(float dt, bool active, bool unavailable)

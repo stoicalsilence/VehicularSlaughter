@@ -7,12 +7,21 @@ public sealed class EvilEyeAmmoBadge : MaskableGraphic
     [SerializeField] private TextMeshProUGUI label;
     private int previous = -1;
     private float hop;
+    private float shake;
+    private float restX;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        restX = label.rectTransform.anchoredPosition.x;
+    }
 
     internal void Present(int damage)
     {
         if (damage != previous)
         {
             hop = previous >= 0 && damage > previous ? 1f : 0f;
+            shake = damage >= 0 && damage < previous ? 1f : 0f;
             previous = damage;
             gameObject.SetActive(damage >= 0);
             if (damage >= 0) label.text = "+" + damage + " DMG";
@@ -20,6 +29,8 @@ public sealed class EvilEyeAmmoBadge : MaskableGraphic
         }
         if (damage < 0) return;
         Vector2 pos = label.rectTransform.anchoredPosition;
+        pos.x = restX + 6f * shake * shake * Mathf.Sin(6f * Mathf.PI * (1f - shake));
+        shake = Mathf.Max(0f, shake - Time.deltaTime / .25f);
         pos.y = 4f * Mathf.Sin(Mathf.PI * hop);
         label.rectTransform.anchoredPosition = pos;
         hop = Mathf.Max(0f, hop - Time.deltaTime / .17f);

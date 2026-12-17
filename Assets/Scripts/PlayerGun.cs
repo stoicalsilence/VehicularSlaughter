@@ -74,6 +74,10 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     private CarController carController;
 
+    [Header("Evil Eye")]
+    [SerializeField, Range(0f, 1f)] private float evilEyeLossFraction = .2f;
+    [SerializeField, Min(0)] private int evilEyeMinimumLoss = 3;
+    [SerializeField, Min(0)] private int evilEyeMaximumLoss = 10;
     private int evilEyeBonusDamage;
     private int evilEyeWeakpointKillsThisShot;
     internal int EvilEyeBonusDamage => playerInventory != null && playerInventory.HasItemByName("Evil Eye") ? evilEyeBonusDamage : -1;
@@ -334,6 +338,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         playerInventory = GetComponent<PlayerInventory>();
         playerHealth = GetComponent<PlayerHealth>();
+        if (playerHealth != null) playerHealth.DamageTaken += LoseEvilEyeStacks;
 
         // Give the camera-mounted arms an independent offset above their animated pose.
         if (playerCamera != null && weaponAnimator != null &&
@@ -576,8 +581,17 @@ public sealed partial class PlayerGun : MonoBehaviour
     }
 
 
+    private void LoseEvilEyeStacks()
+    {
+        if (evilEyeBonusDamage <= 0 || EvilEyeBonusDamage < 0) return;
+        int loss = Mathf.Clamp(Mathf.RoundToInt(evilEyeBonusDamage * evilEyeLossFraction),
+            evilEyeMinimumLoss, Mathf.Max(evilEyeMinimumLoss, evilEyeMaximumLoss));
+        evilEyeBonusDamage = Mathf.Max(0, evilEyeBonusDamage - loss);
+    }
+
     private void OnDestroy()
     {
+        if (playerHealth != null) playerHealth.DamageTaken -= LoseEvilEyeStacks;
         reloadSequence?.Kill();
         RestoreAnimatorSpeed();
     }
@@ -966,7 +980,7 @@ public sealed partial class PlayerGun : MonoBehaviour
                 damagePerPellet,
                 criticalHits);
 
-            // Weakpoint kills from earlier shots permanently improve this run's gun.
+            // Apply the remaining bonus from earlier weakpoint kills.
             if (hasEvilEye)
                 finalDamage += evilEyeBonusDamage;
 

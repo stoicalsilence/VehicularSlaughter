@@ -481,10 +481,29 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         reward.displayMode = percentagePoints ? DisplayMode.PercentagePoints : DisplayMode.Integer;
         reward.percentagePointsDisplayScale = percentagePoints ? 100f : 1f;
         reward.overrideRarityRanges = true;
-        reward.customFlatRanges = new FloatRarityRanges
+        reward.customFlatRanges = reward.playerStat == PlayerStatToModify.MaxHealth
+            ? new FloatRarityRanges
+            {
+                common = new Vector2(5, 11), rare = new Vector2(13, 21),
+                epic = new Vector2(26, 32), legendary = new Vector2(35, 45)
+            }
+            : new FloatRarityRanges
         {
             common = new Vector2(6, 12), rare = new Vector2(16, 24),
             epic = new Vector2(30, 36), legendary = new Vector2(40, 50)
+        };
+        return reward;
+    }
+
+    private static RewardDefinition AirstrikeCooldownReward()
+    {
+        var reward = PlayerReward(PlayerStatToModify.RadioAirstrikeCooldown, "Airstrike Cooldown",
+            MagnitudeMode.IntegerStep, lowerIsBetter: true, displayMode: DisplayMode.Integer, minimumValue: 3f);
+        reward.overrideRarityRanges = true;
+        reward.customIntegerRanges = new IntegerRarityRanges
+        {
+            common = new Vector2Int(2, 2), rare = new Vector2Int(4, 4),
+            epic = new Vector2Int(6, 6), legendary = new Vector2Int(8, 8)
         };
         return reward;
     }
@@ -523,7 +542,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             PlayerReward(PlayerStatToModify.GunCriticalChance, "Gun Critical Chance", MagnitudeMode.FlatAmount,
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
             FlatPoints(PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
-            PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", roundToInteger: true, maximumValue: 120f),
+            PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, maximumValue: 120f),
             PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Speed", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             PlayerReward(PlayerStatToModify.GunMaxShotDistance, "Gun Range", maximumValue: 150f),
 
@@ -531,7 +550,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             PlayerReward(PlayerStatToModify.RadioChargeRate, "Radio Charge Rate", maximumValue: 2f),
             PlayerReward(PlayerStatToModify.RadioRepositionCooldown, "Radio Reposition Cooldown", lowerIsBetter: true, minimumValue: 0.5f),
             PlayerReward(PlayerStatToModify.RadioRespawnCooldown, "Radio Respawn Cooldown", lowerIsBetter: true, minimumValue: 1f),
-            PlayerReward(PlayerStatToModify.RadioAirstrikeCooldown, "Airstrike Cooldown", lowerIsBetter: true, minimumValue: 5f),
+            AirstrikeCooldownReward(),
             PlayerReward(PlayerStatToModify.RadioAirstrikeDelay, "Airstrike Activation Delay", lowerIsBetter: true, minimumValue: 0.25f),
             PlayerReward(PlayerStatToModify.RadioAirstrikeScale, "Airstrike Size", maximumValue: 8f),
             PlayerReward(PlayerStatToModify.RadioAirstrikeDamage, "Airstrike Damage", maximumValue: 500f),
@@ -612,7 +631,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             VehicleReward(CarStatToModify.TurretCriticalChance, "Turret Critical Chance", MagnitudeMode.FlatAmount,
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
             FlatPoints(VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
-            VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", roundToInteger: true, maximumValue: 120f),
+            VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, flatScale: 2.5f, maximumValue: 120f),
             VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Speed", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             VehicleReward(CarStatToModify.TurretDetectionRange, "Turret Detection Range", maximumValue: 100f),
             VehicleReward(CarStatToModify.TurretMaxShotDistance, "Turret Shooting Range", maximumValue: 150f)
@@ -1412,6 +1431,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 {
                     Vector2 range = GetFlatRange(definition, rarity);
                     magnitude = UnityEngine.Random.Range(range.x, range.y) * definition.flatScale;
+                    if (target == RewardTarget.Player && definition.playerStat == PlayerStatToModify.GunMagazineSize && playerStats != null)
+                        magnitude *= playerStats.MagazineRewardMultiplier;
                     break;
                 }
 

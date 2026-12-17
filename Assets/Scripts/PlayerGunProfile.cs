@@ -15,6 +15,8 @@ public sealed class PlayerGunProfile : ScriptableObject
     [Min(0f), Tooltip("Percentage, 100 guarantees a critical hit.")] public float criticalChance;
     [Min(1f)] public float criticalDamageMultiplier = 2f;
     [Min(1)] public int magazineSize = 7;
+    [Min(0.01f), Tooltip("Scales flat XP Fountain magazine rewards before rounding to whole rounds.")]
+    public float magazineRewardMultiplier = 1f;
     [Min(0.01f)] public float reloadDuration = 2.2f;
     [Min(0.1f)] public float maxShotDistance = 999f;
     [Min(0f)] public float pierces;
@@ -77,6 +79,7 @@ public sealed class PlayerGunProfile : ScriptableObject
         stats.gunCriticalChance = Mathf.Max(0f, criticalChance);
         stats.gunCriticalDamageMultiplier = Mathf.Max(1f, criticalDamageMultiplier);
         stats.gunMagazineSize = Mathf.Max(1, magazineSize);
+        stats.MagazineRewardMultiplier = Mathf.Max(.01f, magazineRewardMultiplier);
         stats.gunReloadDuration = Mathf.Max(.01f, reloadDuration);
         stats.gunMaxShotDistance = Mathf.Max(.1f, maxShotDistance);
         stats.pierces = Mathf.Max(0f, pierces);

@@ -552,6 +552,8 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
         VehicleSeat vehicle = currentVehicle;
         Transform exitPoint = vehicle.ExitPoint;
+        if (!forced && currentCarController != null)
+            currentCarController.ParkOnDriverExit();
 
         // Do not carry a pending vehicle mark into the on-foot camera,
         // including when a wreck forcibly ejects the player before LateUpdate.

@@ -20,6 +20,7 @@ MonoBehaviour:
   criticalChance: 0
   criticalDamageMultiplier: 2
   magazineSize: 30
+  magazineRewardMultiplier: 2.5
   reloadDuration: 3.5
   maxShotDistance: 999
   pierces: 0

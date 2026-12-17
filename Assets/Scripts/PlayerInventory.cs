@@ -516,10 +516,10 @@ public sealed class PlayerInventory : MonoBehaviour
         if (HasItemByName("Loot Goblin"))
         {
             int stacks = GetStacksByName("Loot Goblin");
-            playerStats.groundMoveSpeed += (1 * stacks);
+            playerStats.groundMoveSpeed += (0.3f * stacks);
             if (carStats != null)
             {
-                carStats.maxSpeed += 15 * stacks;
+                carStats.maxSpeed += 5 * stacks;
                 carStats.launchAcceleration += carStats.lootGoblinAccelerationPerCrate * stacks;
             }
         }

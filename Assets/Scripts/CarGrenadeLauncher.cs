@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Passive Grenade Launcher item. Attach to the player's car root.
 /// Uses the existing player grenade prefab and GrenadeProjectile.Arm API.
-/// Independent of turret ammo, aiming, reload, fire rate and all stat modifiers.
+/// Shares grenade size upgrades while retaining its own base radius and firing cycle.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CarController))]
@@ -288,8 +288,15 @@ public sealed class CarGrenadeLauncher : MonoBehaviour
         // Keep the planned flight time for ballistics only. The existing grenade
         // owns the safety fuse and the one-shot damage/VFX guard.
         projectile.enabled = true;
-        projectile.Arm(blast, GrenadeDamage, Mathf.Max(0.1f, explosionRadius),
-            Mathf.Max(0f, explosionKnockback), Mathf.Max(0.01f, explosionVisualScale),
+        float size = 1f;
+        const PlayerStatToModify radiusStat = PlayerStatToModify.GrenadeExplosionRadius;
+        if (inventory != null && inventory.TryGetPlayerStatValue(radiusStat, out float radius))
+        {
+            float initialRadius = inventory.PlayerModifiers(radiusStat, radius).baseValue;
+            if (initialRadius > 0f) size = radius / initialRadius;
+        }
+        projectile.Arm(blast, GrenadeDamage, Mathf.Max(0.1f, explosionRadius * size),
+            Mathf.Max(0f, explosionKnockback), Mathf.Max(0.01f, explosionVisualScale * size),
             Mathf.Max(0.1f, explosionVisualLifetime), Mathf.Max(0.1f, safetyFuseSeconds), bounceSound);
         // Added to this instance only: the shared player grenade prefab is unchanged.
         CarGrenadeImpact impact = grenade.GetComponent<CarGrenadeImpact>();
