@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -1494,7 +1493,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             resultingValue = resultingValue,
             vehicleIdentity = target == RewardTarget.Vehicle ? (object)inventory.CurrentCarStats : null,
             amountText = definition.displayMode == DisplayMode.SpeedBonus
-                ? speedBonus.ToString("0.##%", CultureInfo.InvariantCulture)
+                ? RewardNumbers.Percent(speedBonus * 100f)
                 : BuildAmountText(definition, currentValue, baseValue, actualDelta, usedZeroFallback),
             statName = statName
         };
@@ -1587,7 +1586,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             if (definition.magnitudeMode == MagnitudeMode.PercentOfBase && !usedZeroFallback)
             {
                 if (!definition.lowerIsBetter)
-                    return (actualAmount / Mathf.Abs(baseValue)).ToString("0.##%", CultureInfo.InvariantCulture);
+                    return RewardNumbers.Percent(actualAmount / Mathf.Abs(baseValue) * 100f);
                 mode = DisplayMode.PercentageOfCurrentValue;
             }
             else if (definition.roundToInteger || definition.magnitudeMode == MagnitudeMode.IntegerStep)
@@ -1605,32 +1604,16 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             case DisplayMode.PercentageOfCurrentValue:
                 {
                     if (usedZeroFallback || Mathf.Abs(currentValue) <= StatEpsilon)
-                        return FormatAmount(actualAmount);
-                    return (actualAmount / Mathf.Abs(currentValue)).ToString("0.##%", CultureInfo.InvariantCulture);
+                        return RewardNumbers.Number(actualAmount);
+                    return RewardNumbers.Percent(actualAmount / Mathf.Abs(currentValue) * 100f);
                 }
 
             case DisplayMode.PercentagePoints:
-                return FormatAmount(actualAmount * definition.percentagePointsDisplayScale) + "%";
-
-            case DisplayMode.Integer:
-                return FormatAmount(actualAmount);
+                return RewardNumbers.Percent(actualAmount * definition.percentagePointsDisplayScale);
 
             default:
-                return FormatAmount(actualAmount);
+                return RewardNumbers.Number(actualAmount);
         }
-    }
-
-    private static string FormatAmount(float value)
-    {
-        // Avoid showing tiny but nonzero improvements as zero.
-        return value.ToString(Mathf.Abs(value) < 0.01f && value != 0f ? "0.####" : "0.##", CultureInfo.InvariantCulture);
-    }
-
-    private static string FormatStatValue(float value, RewardDefinition definition)
-    {
-        if (definition.displayMode == DisplayMode.PercentagePoints)
-            return FormatAmount(value * definition.percentagePointsDisplayScale) + "%";
-        return FormatAmount(value);
     }
 
     private Color GetRarityColor(ItemRarity rarity)
@@ -1671,11 +1654,11 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             string target = option.target == RewardTarget.Player ? "PLAYER" : "VEHICLE";
             bool speed = option.definition.displayMode == DisplayMode.SpeedBonus;
             string amount = (option.delta < 0f && !speed ? "-" : "+") + option.amountText;
-            string before = FormatStatValue(option.originalValue, option.definition);
-            string after = FormatStatValue(option.resultingValue, option.definition);
-            if (speed) { before += "s"; after += "s"; }
+            bool points = option.definition.displayMode == DisplayMode.PercentagePoints;
+            float scale = points ? option.definition.percentagePointsDisplayScale : 1f;
             string green = ColorUtility.ToHtmlStringRGB(improvementColor);
-            string comparison = $"{before}  ->  <color=#{green}>{after}</color>";
+            string comparison = RewardNumbers.Comparison(option.originalValue * scale,
+                option.resultingValue * scale, points ? "%" : speed ? "s" : "", green);
 
             HUDRewardCard tactical = At(tacticalCards, i);
             if (tactical != null)

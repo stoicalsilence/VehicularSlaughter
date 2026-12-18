@@ -41,6 +41,8 @@ public sealed class SolarTowerAttack : MonoBehaviour
     [SerializeField, Min(.1f)] private float initialGraceSeconds = 2f;
     [Header("Damage (nominal HP / sec)")]
     [SerializeField, Min(0f)] private float playerDamagePerSecond = 18f;
+    [Tooltip("Player and occupied vehicle damage rises from 1x to this value by the end of the countdown. Difficulty and Last Stand apply separately.")]
+    [SerializeField, Min(1f)] private float endPlayerDamageMultiplier = 6f;
     [SerializeField, Min(0f)] private float hordeDamagePerSecond = 180f;
     [SerializeField, Min(.1f)] private float damageInterval = .25f;
     [Tooltip("PlayerHealth's own cooldown still applies to each damage pulse.")]
@@ -257,9 +259,9 @@ public sealed class SolarTowerAttack : MonoBehaviour
             if (hitHorde || playerDue || parkedDue)
             {
                 float threat = horde.EnemyDamageMultiplier;
-                float playerPulse = playerDamagePerSecond * playerStep * threat;
+                float basePulse = playerDamagePerSecond * playerStep;
                 DamageBeam(start, end, endpointActor, hitHorde ? hordeDamagePerSecond * hordeStep * threat : 0f,
-                    playerDue ? playerPulse : 0f, parkedDue ? playerPulse : 0f);
+                    playerDue ? basePulse : 0f, parkedDue ? basePulse * threat : 0f);
             }
         }
         if (!owner.IsTargetable) return;
@@ -426,7 +428,7 @@ public sealed class SolarTowerAttack : MonoBehaviour
         if (Vector3.Dot(point - end, delta) > .001f || Vector3.Dot(point - start, delta) < -.001f) return false;
         return !Blocked(start, point);
     }
-    private void DamageBeam(Vector3 start, Vector3 end, Collider endpointActor, float enemyDamage, float playerDamage, float parkedDamage)
+    private void DamageBeam(Vector3 start, Vector3 end, Collider endpointActor, float enemyDamage, float basePlayerDamage, float parkedDamage)
     {
         if ((end - start).sqrMagnitude < .01f) return;
         if (hordeEnemiesBlockBeam)
@@ -445,7 +447,7 @@ public sealed class SolarTowerAttack : MonoBehaviour
         // receive the player/car pulse. Don't lose a hit to end-cap rounding.
         CarController hitCar = endpointActor != null ? endpointActor.GetComponentInParent<CarController>() : null;
         bool actorContact = endpointActor != null;
-        bool hitPlayer = playerDamage > 0f && actorContact &&
+        bool hitPlayer = basePlayerDamage > 0f && actorContact &&
             (occupied != null ? hitCar == occupied : hitCar == null && endpointActor.GetComponentInParent<PlayerHealth>() == player);
         bool hitParked = parkedDamage > 0f && actorContact && hitCar != null && hitCar == persistentCar && hitCar != occupied;
         // Legacy piercing mode only. In blocking mode the endpoint is the
@@ -475,7 +477,7 @@ public sealed class SolarTowerAttack : MonoBehaviour
         {
             // Rejected pulses (existing invulnerability/cooldown) are never banked.
             nextPlayerPulse = phaseTime + Mathf.Max(.1f, playerDamageInterval);
-            player.TakeDamage(playerDamage);
+            player.TakeDamage(basePlayerDamage * horde.DamageMultiplierFor(endPlayerDamageMultiplier));
         }
         if (owner.IsTargetable && hitParked && persistentCar != null && persistentCar != OccupiedCar && !persistentCar.IsVehicleWrecked)
         {

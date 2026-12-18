@@ -148,9 +148,8 @@ internal sealed class PauseMenuView
         UpdateResumeHint();
 
         int railCount = ui.Count;
-        bool overtime = horde != null && horde.IsRunning && horde.RemainingSeconds <= 0f;
-        if (overtime) view.timeLabel.text = "OVERTIME";
-        view.clock.text = horde == null ? "—" : Clock(overtime ? horde.ElapsedSeconds - horde.RunDurationSeconds : horde.RemainingSeconds);
+        if (horde != null && horde.IsOvertime) view.timeLabel.text = "OVERTIME";
+        view.clock.text = horde == null ? "—" : horde.ClockText;
         view.kills.text = horde == null ? "—" : horde.TarotLethalKills.ToString("N0");
         view.level.text = levels == null ? "—" : (levels.TotalLevelsEarned + 1).ToString();
         view.banked.text = levels == null ? "—" : levels.BankedLevels.ToString();
@@ -187,12 +186,6 @@ internal sealed class PauseMenuView
         cardNumeral.text = card.hudSprite == null ? card.numeral : "";
         cardName.text = card.displayName;
         cardDescription.text = card.description;
-    }
-
-    private static string Clock(float seconds)
-    {
-        int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
-        return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
     }
 
     private void OpenBuild()

@@ -100,11 +100,11 @@ public sealed class RunTimerMeter : MonoBehaviour
             if (IsFinite(duration) && duration > 0f && IsFinite(remaining))
             {
                 remaining = Mathf.Max(0f, remaining);
-                seconds = Mathf.CeilToInt(remaining);
+                seconds = source.ClockSeconds;
                 fraction = Mathf.Clamp01(remaining / duration);
                 if (!source.IsRunning)
                     state = source.ElapsedSeconds <= 0f ? ClockState.Ready : ClockState.Stopped;
-                else if (remaining <= 0f)
+                else if (source.IsOvertime)
                     state = ClockState.Overtime;
                 else if (criticalSeconds > 0f && remaining <= criticalSeconds)
                     state = ClockState.Critical;
@@ -115,14 +115,14 @@ public sealed class RunTimerMeter : MonoBehaviour
             }
         }
 
-        if (seconds != lastSeconds)
+        bool stateChanged = !hasState || state != lastState;
+        if (seconds != lastSeconds || stateChanged)
         {
             lastSeconds = seconds;
             if (timerText != null)
-                timerText.text = seconds < 0 ? "--:--" : $"{seconds / 60:00}:{seconds % 60:00}";
+                timerText.text = seconds < 0 ? "--:--" : source.ClockText;
         }
 
-        bool stateChanged = !hasState || state != lastState;
         Color accent = GetAccent(state);
         if (stateChanged)
         {

@@ -3811,6 +3811,7 @@ MonoBehaviour:
   cooldownSeconds: 4
   initialGraceSeconds: 2
   playerDamagePerSecond: 18
+  endPlayerDamageMultiplier: 6
   hordeDamagePerSecond: 96
   damageInterval: 0.1
   playerDamageInterval: 0.25

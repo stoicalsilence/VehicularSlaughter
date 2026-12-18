@@ -280,6 +280,11 @@ public sealed partial class HordeManager : MonoBehaviour
     internal RunStatSnapshot StartingStats { get; private set; }
     public float ElapsedSeconds { get; private set; }
     public float RemainingSeconds => Mathf.Max(0f, runDuration - ElapsedSeconds);
+    internal bool IsOvertime => ElapsedSeconds >= runDuration;
+    internal int ClockSeconds => IsOvertime
+        ? Mathf.FloorToInt(ElapsedSeconds - runDuration)
+        : Mathf.CeilToInt(RemainingSeconds);
+    internal string ClockText => (IsOvertime ? "+" : "") + FormatTime(ClockSeconds);
     // Read-only duration for procedural timer HUDs.
     public float RunDurationSeconds => runDuration;
     public float PlayerDifficulty
@@ -1267,10 +1272,18 @@ public sealed partial class HordeManager : MonoBehaviour
         nextTarotEvent++;
     }
 
+    private float TimeScalingRamp => Mathf.Pow(Progress01, Mathf.Max(0.01f, timeScalingExponent));
+
+    // Alternate damage curves still use the run's difficulty and Last Stand growth.
+    internal float DamageMultiplierFor(float endMultiplier)
+    {
+        float damage = Scale(endMultiplier, TimeScalingRamp, PlayerDifficulty - 1f, difficultyDamageInfluence);
+        return LastStandActive ? damage * lastStandPower : damage;
+    }
+
     private void CalculateThreat()
     {
-        float progress = Mathf.Clamp01(ElapsedSeconds / Mathf.Max(1f, runDuration));
-        float ramp = Mathf.Pow(progress, Mathf.Max(0.01f, timeScalingExponent));
+        float ramp = TimeScalingRamp;
         float extra = PlayerDifficulty - 1f;
         SpawnRateMultiplier = Scale(endSpawnMultiplier, ramp, extra, difficultySpawnInfluence);
         EnemyHealthMultiplier = Scale(endHealthMultiplier, ramp, extra, difficultyHealthInfluence);
@@ -1417,11 +1430,11 @@ public sealed partial class HordeManager : MonoBehaviour
 
     private void RefreshHUD()
     {
-        int seconds = Mathf.CeilToInt(RemainingSeconds);
+        int seconds = ClockSeconds;
         if (runTimerText != null && seconds != lastTimer)
         {
             lastTimer = seconds;
-            runTimerText.text = FormatTime(seconds);
+            runTimerText.text = ClockText;
         }
         int difficulty = Mathf.RoundToInt(PlayerDifficulty * 100f);
         int threat = Mathf.RoundToInt(SpawnRateMultiplier * 100f);

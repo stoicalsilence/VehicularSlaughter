@@ -10,7 +10,7 @@ public sealed class BossHealthHud : MonoBehaviour
     [SerializeField] private TextMeshProUGUI caption;
     private string lastStandTitle;
     private bool showingBonus;
-    private float displayedHealth = -1f, displayedDamage = -1f;
+    private float displayedStrength = -1f;
     [SerializeField] private RectTransform lastStand;
     [SerializeField] private TextMeshProUGUI heading, strength;
 
@@ -62,11 +62,10 @@ public sealed class BossHealthHud : MonoBehaviour
                 showingBonus = false;
                 caption.text = lastStandTitle;
             }
-            if (displayedHealth != run.EnemyHealthMultiplier || displayedDamage != run.EnemyDamageMultiplier)
+            if (displayedStrength != run.EnemyDamageMultiplier)
             {
-                displayedHealth = run.EnemyHealthMultiplier;
-                displayedDamage = run.EnemyDamageMultiplier;
-                strength.text = $"ENEMY HP  x{displayedHealth:0.00}     /     DAMAGE  x{displayedDamage:0.00}";
+                displayedStrength = run.EnemyDamageMultiplier;
+                strength.text = $"ENEMY STRENGTH: {displayedStrength:0.00}x";
             }
             return;
         }

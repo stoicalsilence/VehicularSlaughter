@@ -191,6 +191,7 @@ public sealed partial class HordeManager
         lastStandStarted = ElapsedSeconds;
         lastStandSecond = 0;
         lastStandPower = lastStandSpeed = 1f;
+        ClearXPCrystals();
         ResetDirectedSpawning();
         if (bossHud != null) bossHud.BeginLastStand(this, runTimerText != null ? runTimerText.font : null);
         try { BossDefeated?.Invoke(boss); }

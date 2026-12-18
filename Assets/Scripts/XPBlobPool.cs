@@ -7,7 +7,8 @@ public class XPBlobPool : MonoBehaviour
     [SerializeField] private int prewarmCount = 64;
     [SerializeField] private int maxPoolSize = 512;
     private Stack<XPBlob> pool = new Stack<XPBlob>();
-    public bool IsReady => prefab != null && isActiveAndEnabled;
+    public bool IsReady => prefab != null && isActiveAndEnabled &&
+        (HordeManager.Instance == null || !HordeManager.Instance.LastStandActive);
     private void Awake()
     {
         if (prefab == null) return;
@@ -28,12 +29,14 @@ public class XPBlobPool : MonoBehaviour
     }
     public XPBlob Spawn(Vector3 position, float xpValue)
     {
+        if (!IsReady) return null;
         XPBlob blob = Rent(position, xpValue);
         blob.gameObject.SetActive(true); XPBlobCollector.NotifyBlobSpawned(blob); return blob;
     }
     public XPBlob SpawnForced(Vector3 position, float xpValue, PlayerLevelSystem recipient,
         Vector3 endpoint, float scatterDuration, float arc, Material trailMaterial)
     {
+        if (!IsReady) return null;
         XPBlob blob = Rent(position, xpValue);
         blob.ConfigureForced(recipient);
         blob.gameObject.SetActive(true);
