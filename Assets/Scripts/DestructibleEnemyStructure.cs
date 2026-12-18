@@ -43,6 +43,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     public float CurrentHealth => currentHealth;
     public float MaxHealth => initialized ? effectiveHealth : Mathf.Max(1f, maxHealth);
     public bool IsDead => dead;
+    public bool IsEmplacement => chariot == null && GetComponentInParent<RunBoss>() == null;
     public bool IsTargetable => !dead && isActiveAndEnabled && gameObject.activeInHierarchy;
     public event Action<DestructibleEnemyStructure> TargetInvalidated;
     public event Action<DestructibleEnemyStructure> DestroyedByDamage;

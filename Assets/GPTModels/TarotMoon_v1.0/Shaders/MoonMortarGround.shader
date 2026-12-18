@@ -3,6 +3,7 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
     Properties { _Tint("Tint", Color) = (1,.29,.16,.85) _Progress("Warning progress", Range(0,1)) = 0 _Fill("Fill", Range(0,1)) = .12 _Scorch("Scorch mode", Float) = 0
         _Core("Impact core", Range(.3,1)) = 1
         _Wave("Shockwave progress", Float) = -1
+        _HighContrast("Outlined warning", Float) = 0
     }
     SubShader
     {
@@ -17,7 +18,7 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
             #include "UnityCG.cginc"
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; UNITY_FOG_COORDS(1) };
-            float4 _Tint; float _Progress,_Fill,_Scorch,_Core,_Wave;
+            float4 _Tint; float _Progress,_Fill,_Scorch,_Core,_Wave,_HighContrast;
             v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.uv=v.uv*2-1; UNITY_TRANSFER_FOG(o,o.pos); return o; }
             fixed4 frag(v2f i):SV_Target
             {
@@ -51,8 +52,23 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
                     float timer = 1-smoothstep(.012, .012+aa, abs(r-radius));
                     float crosshair = (1-smoothstep(.012,.012+aa,axes))*(1-smoothstep(.10,.14,r));
                     float urgency = smoothstep(.60,1,_Progress);
-                    c.rgb = lerp(c.rgb, float3(1,.81,.55), saturate(timer*.67+urgency*.31));
-                    c.a *= fringe + edge*saturate(_Fill*(.55+urgency)+rim+ticks+timer*.92+crosshair*.9);
+                    if (_HighContrast > .5)
+                    {
+                        // Dark backing keeps the moving ring legible over sunlit grass.
+                        float stroke = saturate(rim + ticks + timer + crosshair);
+                        float backing = max(smoothstep(.92-aa,.92+aa,r),
+                            1-smoothstep(.045,.045+aa,abs(r-radius)));
+                        float3 ink = float3(.014,.025,.006);
+                        c.rgb = lerp(c.rgb, ink, backing);
+                        c.rgb = lerp(c.rgb, lerp(_Tint.rgb,float3(.82,.98,.46),
+                            saturate(.32 + .55*timer + .24*urgency)), stroke);
+                        c.a *= saturate(fringe + edge*max(_Fill*(.7+urgency),max(stroke,backing*.88)));
+                    }
+                    else
+                    {
+                        c.rgb = lerp(c.rgb, float3(1,.81,.55), saturate(timer*.67+urgency*.31));
+                        c.a *= fringe + edge*saturate(_Fill*(.55+urgency)+rim+ticks+timer*.92+crosshair*.9);
+                    }
                 }
                 UNITY_APPLY_FOG(i.fogCoord,c); return c;
             }

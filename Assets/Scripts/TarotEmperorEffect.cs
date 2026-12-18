@@ -3,7 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Tarot/Effects/Emperor", fileName = "Effect_Emperor")]
 public sealed class TarotEmperorEffect : TarotEffect
 {
-    [SerializeField, Range(.01f, 1f)] private float healthMultiplier = .66f;
+    [SerializeField, Range(.01f, 1f)] private float healthMultiplier = .5f;
 
     public override TarotLifetime Lifetime => TarotLifetime.Encounter;
     public override string Label(TarotEffectContext context) => "BOSS ENCOUNTER";

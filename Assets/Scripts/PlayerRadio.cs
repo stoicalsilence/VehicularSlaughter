@@ -20,6 +20,8 @@ public sealed class PlayerRadio : MonoBehaviour
 
     [Header("Airstrike")]
     public Material airstrikeMarker;
+    public Color airstrikeGroundColor = new Color(.53f, .65f, .28f, .98f);
+    [Min(0f)] public float airstrikeStructureDamageMultiplier = 1.5f;
     [Range(0, 1)] public float airstrikeEdgeDamage = .7f;
     [Tooltip("Bright impact ring as a fraction of the damage radius. A soft fringe shows the full reach.")]
     [Range(.3f, 1f)] public float airstrikeCoreFraction = .55f;
@@ -455,7 +457,14 @@ public sealed class PlayerRadio : MonoBehaviour
         state = RadioState.Placing;
 
         if (selectedCall == CallType.Airstrike)
+        {
             airstrikeGhostYaw = 0f;
+            var tint = new MaterialPropertyBlock();
+            tint.SetColor("_Color", airstrikeGroundColor);
+            tint.SetColor("_EmissionColor", airstrikeGroundColor.linear);
+            foreach (var mesh in placementGhost.GetComponentsInChildren<MeshRenderer>(true))
+                mesh.SetPropertyBlock(tint);
+        }
 
         if (promptText != null)
         {
@@ -758,12 +767,12 @@ public sealed class PlayerRadio : MonoBehaviour
         MoonMortarField.GroundDisc marker = null;
         if (airstrikeMarker != null && terrain != null && radius > 0f)
         {
-            marker = new MoonMortarField.GroundDisc(null, terrain, point, radius, .12f, airstrikeMarker, "Airstrike warning");
+            marker = new MoonMortarField.GroundDisc(null, terrain, point, radius, .12f, airstrikeMarker, "Airstrike warning", highContrast: true);
             warnings.Add(marker);
         }
         for (float t = 0f; t < delay; t += Time.deltaTime)
         {
-            marker?.Update(t / delay, new Color(1f, .43f, .12f, .9f), .13f, false, airstrikeCoreFraction);
+            marker?.Update(t / delay, airstrikeGroundColor, .27f, false, airstrikeCoreFraction);
             yield return null;
         }
         AirstrikeBlast(point, radius, scale, nextOffset);
@@ -772,7 +781,9 @@ public sealed class PlayerRadio : MonoBehaviour
         // Carry the explosion across the softer outer damage zone.
         for (float t = 0f; t < 1f; t += Time.deltaTime / .32f)
         {
-            marker.Update(1f, new Color(1f, .62f, .23f, .8f * (1f - t)), 0f, false, airstrikeCoreFraction, t);
+            Color wave = airstrikeGroundColor;
+            wave.a *= 1f - t;
+            marker.Update(1f, wave, 0f, false, airstrikeCoreFraction, t);
             yield return null;
         }
         warnings.Remove(marker);
@@ -797,7 +808,8 @@ public sealed class PlayerRadio : MonoBehaviour
     {
         float damage = playerStats.radioAirstrikeDamage * playerStats.radioAirstrikeDamageMultiplier;
         ExplosionUtility.Explode(airstrikeExplosion, point, point + Vector3.up * 2f,
-            radius, damage, airstrikeKnockbackForce, scale, airstrikeExplosionLifetime, airstrikeEdgeDamage);
+            radius, damage, airstrikeKnockbackForce, scale, airstrikeExplosionLifetime, airstrikeEdgeDamage,
+            airstrikeStructureDamageMultiplier);
 
         // Only enemies and structures take damage. Use the existing launch grace for overlapping blasts.
         if (radius <= 0f) return;

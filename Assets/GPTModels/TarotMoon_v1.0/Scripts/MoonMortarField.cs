@@ -368,8 +368,9 @@ internal sealed class MoonMortarField
         private readonly Vector2[] uv;
         private readonly float radius, offset;
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,string name)
+        public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,string name, bool highContrast = false)
         {
+            if (highContrast) block.SetFloat("_HighContrast", 1f);
             go = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer)); go.transform.SetParent(parent,false); go.transform.position = p;
             renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
