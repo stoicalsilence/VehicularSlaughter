@@ -17,6 +17,8 @@ public sealed partial class HordeManager : MonoBehaviour
     [SerializeField] private HordeEnemy enemyPrefab;
     [Header("Horde Footstep Audio")]
     [SerializeField] private HordeFootstepAudio footstepAudio;
+    [Header("Horde Death Audio")]
+    [SerializeField] private HordeDeathAudio deathAudio = new HordeDeathAudio();
     [Header("Enemy Archetypes (prefabs, not modifiers)")]
     [Tooltip("Relative spawn weight of the original melee prefab. Keeps the existing Enemy Prefab reference.")]
     [SerializeField, Min(0f)] private float defaultEnemyWeight = 1f;
@@ -518,6 +520,7 @@ public sealed partial class HordeManager : MonoBehaviour
         }
 
         Instance = this;
+        deathAudio.Initialize(transform);
         if (footstepAudio == null)
             footstepAudio = GetComponent<HordeFootstepAudio>();
 
@@ -556,6 +559,7 @@ public sealed partial class HordeManager : MonoBehaviour
     private void OnDisable()
     {
         if (Instance != this) return;
+        deathAudio.Stop();
         ClearSupportAuras();
         // This is a one-shot scene run. Ordinary menu pauses use Time.timeScale instead.
         IsRunning = false;
@@ -974,16 +978,18 @@ public sealed partial class HordeManager : MonoBehaviour
         return distanceSqr >= min * min && distanceSqr <= max * max;
     }
 
-    internal void PlayEMPImpact(Vector3 position)
+    internal void QueueDeathSound(AudioClip clip, Vector3 position, float volume)
+    {
+        deathAudio.Queue(clip, position, volume);
+    }
+
+    internal void PlayEMPImpact(Vector3 position, bool killed = false)
     {
         // Play EMP sound independently of particles.
         if (empExplosionSound != null)
         {
-            AudioManager.Play3D(
-                empExplosionSound,
-                position,
-                1
-            );
+            if (killed) deathAudio.Queue(empExplosionSound, position, 1f, 20f, 128);
+            else AudioManager.Play3D(empExplosionSound, position);
         }
 
         // Spawn EMP explosion particles.
@@ -1223,6 +1229,7 @@ public sealed partial class HordeManager : MonoBehaviour
     // TarotEncounterDirector also checks Time.timeScale and optional explicit modal blockers.
     private void LateUpdate()
     {
+        deathAudio.Flush(player);
         if (announcementText != null && announcementText.gameObject.activeSelf)
         {
             // Both bars and the announcement share a top-centre anchor. Reserve the

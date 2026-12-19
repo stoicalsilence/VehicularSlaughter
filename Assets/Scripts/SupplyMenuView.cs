@@ -45,7 +45,7 @@ internal sealed class SupplyMenuView
         backKey = ui.Bind(view.backKey, back);
         previous = ui.Bind(view.previous, () => Browse(-1));
         next = ui.Bind(view.next, () => Browse(1));
-        open.HorizontalStep = Browse;
+        previous.HorizontalStep = next.HorizontalStep = Browse;
         flash = view.flash;
         sparks = view.sparks;
         controls = view.controls;
@@ -107,7 +107,23 @@ internal sealed class SupplyMenuView
         next.gameObject.SetActive(supplies.Length > 1);
         var tint = supply != null ? supply.crateTint : Color.white;
         display.Show(catalog.crateArtwork, false, direction, tint: remaining == 0 ? tint * new Color(.65f, .65f, .65f, 1f) : tint);
-        ui.WireAvailable(open.interactable ? open : supplies.Length > 1 ? next : backKey);
+        WireBrowsing(direction);
+    }
+
+    private void WireBrowsing(int direction)
+    {
+        // Keep horizontal moves browsing even when Open becomes unavailable.
+        open.HorizontalStep = backKey.HorizontalStep = Browse;
+        var primary = open.interactable ? open :
+            supplies.Length < 2 ? backKey : direction < 0 ? previous : next;
+        var toBack = new Navigation { mode = Navigation.Mode.Explicit,
+            selectOnUp = backKey, selectOnDown = backKey };
+        open.navigation = toBack;
+        previous.navigation = next.navigation = new Navigation { mode = Navigation.Mode.Explicit,
+            selectOnUp = open.interactable ? open : backKey, selectOnDown = backKey };
+        backKey.navigation = new Navigation { mode = Navigation.Mode.Explicit,
+            selectOnUp = primary, selectOnDown = primary };
+        primary.Select();
     }
 
     private void PullOrContinue()
@@ -209,6 +225,7 @@ internal sealed class SupplyMenuView
             controls.interactable = true;
             open.gameObject.SetActive(true);
             open.Caption.text = "Continue";
+            open.HorizontalStep = backKey.HorizontalStep = null;
             ui.WireAvailable(open);
         }
     }

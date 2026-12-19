@@ -1181,7 +1181,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         if (IsEMP && manager != null)
         {
             // EMP-specific explosion particles and sound.
-            manager.PlayEMPImpact(deathPosition);
+            manager.PlayEMPImpact(deathPosition, killed: true);
         }
         else
         {
@@ -1202,11 +1202,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             // Regular death sound.
             if (deathSound != null)
             {
-                AudioManager.Play3D(
-                    deathSound,
-                    deathPosition,
-                    deathSoundVolume, 1, 1, 50, 100
-                );
+                if (manager != null) manager.QueueDeathSound(deathSound, deathPosition, deathSoundVolume);
+                else AudioManager.Play3D(deathSound, deathPosition, deathSoundVolume, 1, 1, 50, 100);
             }
         }
 
