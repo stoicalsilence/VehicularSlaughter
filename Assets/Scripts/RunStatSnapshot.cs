@@ -103,6 +103,8 @@ internal sealed class RunStatSnapshot
         car.Add("Top speed", stats.maxSpeed, " km/h");
         car.Add("Launch acceleration", stats.EffectiveLaunchAcceleration, " m/s²");
         car.Add("Ground grip", stats.groundGrip * 100f, "%");
+        car.Add("Stability assist", stats.stabilityAssist * 100f, "%");
+        car.Add("High-speed steering", stats.highSpeedSteering * 100f, "%");
         car.Add("Peak ram damage", stats.maximumEnemyDamage);
         car.Add("Peak ram knockback", stats.maximumEnemyKnockback);
         car.Add("Thorns damage", stats.vehicleThornsDamage);

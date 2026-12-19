@@ -21,6 +21,8 @@ public sealed class CarStats : MonoBehaviour
     [Min(0f)] public float lootGoblinAccelerationPerCrate = 4f;
     [Tooltip("Multiplier on the wheels' forward and sideways friction stiffness at run start.")]
     [Min(0.01f)] public float groundGrip = 1f;
+    [Tooltip("Resists the rear sliding sideways at speed. Zero keeps normal handling. Disabled during handbrake drifts.")]
+    [Range(0f, 1f)] public float stabilityAssist = 0f;
 
     // Keep early pickups at full strength, then approach the limit gradually.
     public float EffectiveLaunchAcceleration
@@ -35,6 +37,8 @@ public sealed class CarStats : MonoBehaviour
 
     [SerializeField, Min(0)] public int maxSteeringAngle = 45;
     [SerializeField, Min(0.01f)] public float steeringSpeed = 1f;
+    [Tooltip("Extra front axle turning force, fading in from 40 to 90 km/h. Zero keeps normal handling.")]
+    [Range(0f, 1f)] public float highSpeedSteering = 0f;
     [SerializeField, Min(0)] public int brakeForce = 390;
     [SerializeField, Min(0)] public int decelerationMultiplier = 1;
     [SerializeField, Min(1)] public int handbrakeDriftMultiplier = 10;
@@ -99,8 +103,10 @@ public sealed class CarStats : MonoBehaviour
         maxReverseSpeed = Mathf.Max(0, maxReverseSpeed);
         accelerationMultiplier = Mathf.Max(0, accelerationMultiplier);
         groundGrip = Mathf.Max(0.01f, groundGrip);
+        stabilityAssist = Mathf.Clamp01(stabilityAssist);
         maxSteeringAngle = Mathf.Max(0, maxSteeringAngle);
         steeringSpeed = Mathf.Max(0.01f, steeringSpeed);
+        highSpeedSteering = Mathf.Clamp01(highSpeedSteering);
         brakeForce = Mathf.Max(0, brakeForce);
         decelerationMultiplier = Mathf.Max(0, decelerationMultiplier);
         handbrakeDriftMultiplier = Mathf.Max(1, handbrakeDriftMultiplier);

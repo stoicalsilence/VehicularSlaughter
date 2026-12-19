@@ -1140,7 +1140,6 @@ public class CarController : MonoBehaviour
         }
     }
 
-    // Cache the pre-solver velocity so OnCollisionEnter can evaluate the actual approach speed.
     private void ApplyLaunchAcceleration()
     {
         if (!PlayerDrivingEnabled || parkingBrakeEngaged || carRigidbody == null || carStats == null ||
@@ -1159,14 +1158,64 @@ public class CarController : MonoBehaviour
         carRigidbody.AddForce(transform.forward * boost, ForceMode.Acceleration);
     }
 
+    private void ApplyStabilityAssist()
+    {
+        if (carStats == null || carStats.stabilityAssist <= 0f || !PlayerDrivingEnabled ||
+            parkingBrakeEngaged || isTractionLocked || driftingAxis > 0f ||
+            GameInput.Held(GameAction.Handbrake) || !HasRearWheelContact()) return;
+
+        // Measure the tail's motion, including yaw. A rolling rear axle can follow a
+        // normal turn without sliding, even when the centre of mass moves sideways.
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        float speed = Vector3.Dot(carRigidbody.velocity, forward);
+        float blend = Mathf.InverseLerp(2f, 8f, speed);
+        if (blend <= 0f) return;
+
+        Vector3 right = Vector3.Cross(Vector3.up, forward);
+        Vector3 axle = (rearLeftCollider.transform.position + rearRightCollider.transform.position) * 0.5f;
+        // Keep the correction horizontal and at COM height to avoid rolling the car on bumps.
+        axle.y = carRigidbody.worldCenterOfMass.y;
+        float slip = Vector3.Dot(carRigidbody.GetPointVelocity(axle), right);
+        float excess = Mathf.MoveTowards(slip, 0f, 0.35f);
+        float correction = Mathf.Clamp(excess * 4f, -8f, 8f) * blend * carStats.stabilityAssist;
+        carRigidbody.AddForceAtPosition(-right * correction, axle, ForceMode.Acceleration);
+    }
+
+    private void ApplyHighSpeedSteering()
+    {
+        if (carStats == null || carStats.highSpeedSteering <= 0f || !PlayerDrivingEnabled ||
+            steeringAxis == 0f || maxSteeringAngle == 0 || parkingBrakeEngaged || isTractionLocked ||
+            driftingAxis > 0f || GameInput.Held(GameAction.Handbrake) ||
+            (!frontLeftCollider.isGrounded && !frontRightCollider.isGrounded)) return;
+
+        float speed = SignedForwardSpeedKmh;
+        float blend = Mathf.InverseLerp(40f, 90f, speed);
+        if (blend <= 0f) return;
+
+        // Help the front bite on turn-in. Ease out as yaw builds so holding the
+        // stick doesn't keep adding rotation once the car is already turning.
+        float turnRate = carRigidbody.angularVelocity.y * Mathf.Sign(steeringAxis);
+        const float targetLateralAcceleration = 18f; // m/s² at full steering input
+        float turning = Mathf.Max(0f, turnRate) * (speed / 3.6f) / targetLateralAcceleration;
+        float demand = Mathf.MoveTowards(steeringAxis, 0f, turning);
+        Vector3 right = Vector3.Cross(Vector3.up, transform.forward).normalized;
+        Vector3 axle = (frontLeftCollider.transform.position + frontRightCollider.transform.position) * 0.5f;
+        axle.y = carRigidbody.worldCenterOfMass.y;
+        float acceleration = demand * blend * carStats.highSpeedSteering * 10f;
+        carRigidbody.AddForceAtPosition(right * acceleration, axle, ForceMode.Acceleration);
+    }
+
     void FixedUpdate()
     {
+        // Cache the pre-solver velocity for collision damage.
         if (carRigidbody != null)
             velocityBeforePhysicsStep = carRigidbody.velocity;
 
         CleanupEnemyContactStates();
         FixedUpdateParkingBrake();
         ApplyLaunchAcceleration();
+        ApplyStabilityAssist();
+        ApplyHighSpeedSteering();
         if (fireTrail != null)
             fireTrail.Tick(this);
     }
