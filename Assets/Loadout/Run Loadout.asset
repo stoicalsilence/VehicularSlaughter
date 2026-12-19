@@ -17,6 +17,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b21901e062cb4f96b98524d355b00e8e, type: 2}
   - {fileID: 11400000, guid: 0c6e80f3a44f4ab28301940520317cae, type: 2}
   - {fileID: 11400000, guid: b1db9f8045db40fe85e5b24d9f5c308c, type: 2}
+  - {fileID: 11400000, guid: d09cf252e3d24d29aefbf8edb4e1381e, type: 2}
   supplies:
   - title: Weapon crate
     price: 5
@@ -26,7 +27,8 @@ MonoBehaviour:
   - title: Vehicle crate
     crateTint: {r: 0.64, g: 0.91, b: 0.57, a: 1}
     price: 5
-    rewards: []
+    rewards:
+    - {fileID: 11400000, guid: d09cf252e3d24d29aefbf8edb4e1381e, type: 2}
   - title: Item crate
     crateTint: {r: 0.67, g: 0.92, b: 1, a: 1}
     itemPool: {fileID: 11400000, guid: ad154cdecea345049955b6aa54a5af79, type: 2}

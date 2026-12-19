@@ -4,15 +4,27 @@ using UnityEngine;
 /// <summary>Places the existing, Inspector-wired scene actors when TerrainGenerator starts a run.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TerrainGenerator))]
+[DefaultExecutionOrder(-1000)] // Select before HUD subscriptions and vehicle Awake calls.
 public sealed class RunStartSpawn : MonoBehaviour
 {
+    [System.Serializable]
+    private struct VehicleOption
+    {
+        public LoadoutItem item;
+        public CarController controller;
+    }
+
     [Tooltip("The on-foot player instance in this scene.")]
     [SerializeField] private PlayerVehicleInteractor player;
-    [Tooltip("The drivable car instance in this scene.")]
-    [SerializeField] private CarController car;
-    [Tooltip("Editor comparison model. Live patrols are owned by The Chariot card.")]
-    [SerializeField] private Transform comparisonVehicle;
+    [Tooltip("Match the menu items to scene vehicles. The first owned entry is the default for direct play.")]
+    [SerializeField] private VehicleOption[] vehicles;
+    [SerializeField] private HordeManager horde;
+    [SerializeField] private CarHealthMeter healthMeter;
+    [SerializeField] private CarBatteryMeter batteryMeter;
+    [SerializeField] private SpeedometerMeter speedometer;
+    private CarController car;
 
+    [Header("Placement")]
     [Tooltip("Horizontal distance from the middle of the four wheels to the player, on the car's left.")]
     [SerializeField, Min(1f)] private float playerDistance = 4f;
     [Tooltip("Degrees the player looks left of the car at spawn. Zero centres the car.")]
@@ -26,7 +38,38 @@ public sealed class RunStartSpawn : MonoBehaviour
 
     private void Awake()
     {
-        if (comparisonVehicle != null) comparisonVehicle.gameObject.SetActive(false);
+        foreach (var option in vehicles)
+        {
+            if (option.controller == null || option.item == null ||
+                option.item.slot != LoadoutSlot.Vehicle || !option.item.Owned) continue;
+
+            if (car == null) car = option.controller;
+            if (option.item != RunLoadout.Vehicle) continue;
+            car = option.controller;
+            break;
+        }
+
+        foreach (var option in vehicles)
+            if (option.controller != null && option.controller != car)
+                option.controller.gameObject.SetActive(false);
+
+        if (car == null || player == null)
+        {
+            Debug.LogError("RunStartSpawn needs a player and an owned starting vehicle.", this);
+            return;
+        }
+
+        var stats = car.GetComponent<CarStats>();
+        player.SetStartingVehicle(car, stats);
+        if (horde != null) horde.SetRunVehicle(car);
+        if (healthMeter != null)
+        {
+            healthMeter.car = car;
+            healthMeter.carStats = stats;
+        }
+        if (batteryMeter != null) batteryMeter.car = car;
+        if (speedometer != null) speedometer.SetStartingVehicle(car);
+        car.gameObject.SetActive(true);
     }
 
     internal void Place(TerrainGenerator map, IReadOnlyList<Vector3> scenery)

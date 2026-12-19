@@ -1,10 +1,12 @@
 Setting up a run start
 
 Open Assets/Scenes/testsce.unity and select TerrainGenerator under the game manager.
-Its Run Start Spawn component references the scene's ###Q3PlayerSmall### and PlayerCarFRV.
-Leave both actors active in the hierarchy. Their editor positions are just editing
-positions. At play start the generator finishes the terrain, trees and POIs, then
-moves the same two instances before HordeManager starts the run.
+Its Run Start Spawn component pairs each vehicle in the loadout with a scene car.
+Persey is the default when playing the scene directly. Deploying from MainMenu
+uses the confirmed vehicle, including on retries. Both cars can be visible while
+editing. Awake disables the unused car and binds the player, HUD and horde to the
+selected car before they initialize. Once the terrain, trees and POIs are ready,
+the generator places the player and selected car before the horde starts.
 
 Tuning the opening view
 
@@ -27,8 +29,10 @@ Tuning the opening view
 
 Adding gameplay objects
 
-1. On a new map, add Run Start Spawn to the active TerrainGenerator and drag
-   the scene player and car into its two fields. Use Generate On Start for a
+1. On a new map, add Run Start Spawn to the active TerrainGenerator and assign
+   the player, HordeManager and the three vehicle meters. In Vehicles, pair each
+   LoadoutItem from Run Loadout with its scene CarController. Put the starter
+   vehicle first. Use Generate On Start for a
    procedural map. For a prebuilt map, turn that off and assign the Terrain.
    The Terrain and TerrainCollider must use the same TerrainData.
 2. Keep the CharacterController, Q3PlayerController and PlayerVehicleInteractor
@@ -40,9 +44,10 @@ Adding gameplay objects
    vehicle camera on VehicleSeat. Mount new vehicle equipment under this root.
    Grounding uses the wheel geometry, so moving a wheel or changing its radius
    also changes the start pose.
-4. Drag these same scene instances into new HUD, enemy, inventory or other
-   scripts that need them. Awake/OnEnable can cache references and subscribe
-   to events. Read the opening world positions in an ordinary Start or later.
+4. Bind any new vehicle-dependent HUD or gameplay references in RunStartSpawn.Awake
+   before their OnEnable methods subscribe to events. Keep the radio and inventory
+   on the player root. Tune health, launch acceleration and ground grip per car
+   on CarStats. Read the opening world positions in an ordinary Start or later.
    TerrainGenerator places the actors at execution order -150. HordeManager
    begins its run at -100. A script that creates solid scenery must finish
    before placement for that scenery to participate in the clearance check.

@@ -19,6 +19,8 @@ public sealed class CarStats : MonoBehaviour
     [Tooltip("Limit the extra acceleration from large item stacks so the car stays controllable.")]
     [Min(1f)] public float maxLaunchAcceleration = 20f;
     [Min(0f)] public float lootGoblinAccelerationPerCrate = 4f;
+    [Tooltip("Multiplier on the wheels' forward and sideways friction stiffness at run start.")]
+    [Min(0.01f)] public float groundGrip = 1f;
 
     // Keep early pickups at full strength, then approach the limit gradually.
     public float EffectiveLaunchAcceleration
@@ -96,6 +98,7 @@ public sealed class CarStats : MonoBehaviour
         maxSpeed = Mathf.Max(0, maxSpeed);
         maxReverseSpeed = Mathf.Max(0, maxReverseSpeed);
         accelerationMultiplier = Mathf.Max(0, accelerationMultiplier);
+        groundGrip = Mathf.Max(0.01f, groundGrip);
         maxSteeringAngle = Mathf.Max(0, maxSteeringAngle);
         steeringSpeed = Mathf.Max(0.01f, steeringSpeed);
         brakeForce = Mathf.Max(0, brakeForce);

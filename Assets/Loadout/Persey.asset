@@ -16,6 +16,6 @@ MonoBehaviour:
   slot: 1
   displayName: LSV-01 Persey
   artwork: {fileID: 2800000, guid: 313131c9fb9f4239afc0e0a9e379777f, type: 3}
-  notes: ""
+  notes: Decent at everything
   initiallyOwned: 1
   weapon: {fileID: 0}

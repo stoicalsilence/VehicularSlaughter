@@ -549,7 +549,19 @@ public class CarController : MonoBehaviour
         }
     }
 
-    // Start is called before the first frame update
+    // Cache the tuned curve so releasing the handbrake restores this car's grip.
+    private WheelFrictionCurve ConfigureGrip(WheelCollider wheel, out float originalSlip)
+    {
+        WheelFrictionCurve forward = wheel.forwardFriction;
+        WheelFrictionCurve sideways = wheel.sidewaysFriction;
+        forward.stiffness *= carStats.groundGrip;
+        sideways.stiffness *= carStats.groundGrip;
+        wheel.forwardFriction = forward;
+        wheel.sidewaysFriction = sideways;
+        originalSlip = sideways.extremumSlip;
+        return sideways;
+    }
+
     void Start()
     {
         //In this part, we set the 'carRigidbody' value with the Rigidbody attached to this
@@ -566,37 +578,10 @@ public class CarController : MonoBehaviour
 
         VehicleHealthChanged?.Invoke(currentVehicleHealth, maxVehicleHealth);
 
-        //Initial setup to calculate the drift value of the car. This part could look a bit
-        //complicated, but do not be afraid, the only thing we're doing here is to save the default
-        //friction values of the car wheels so we can set an appropiate drifting value later.
-        FLwheelFriction = new WheelFrictionCurve();
-        FLwheelFriction.extremumSlip = frontLeftCollider.sidewaysFriction.extremumSlip;
-        FLWextremumSlip = frontLeftCollider.sidewaysFriction.extremumSlip;
-        FLwheelFriction.extremumValue = frontLeftCollider.sidewaysFriction.extremumValue;
-        FLwheelFriction.asymptoteSlip = frontLeftCollider.sidewaysFriction.asymptoteSlip;
-        FLwheelFriction.asymptoteValue = frontLeftCollider.sidewaysFriction.asymptoteValue;
-        FLwheelFriction.stiffness = frontLeftCollider.sidewaysFriction.stiffness;
-        FRwheelFriction = new WheelFrictionCurve();
-        FRwheelFriction.extremumSlip = frontRightCollider.sidewaysFriction.extremumSlip;
-        FRWextremumSlip = frontRightCollider.sidewaysFriction.extremumSlip;
-        FRwheelFriction.extremumValue = frontRightCollider.sidewaysFriction.extremumValue;
-        FRwheelFriction.asymptoteSlip = frontRightCollider.sidewaysFriction.asymptoteSlip;
-        FRwheelFriction.asymptoteValue = frontRightCollider.sidewaysFriction.asymptoteValue;
-        FRwheelFriction.stiffness = frontRightCollider.sidewaysFriction.stiffness;
-        RLwheelFriction = new WheelFrictionCurve();
-        RLwheelFriction.extremumSlip = rearLeftCollider.sidewaysFriction.extremumSlip;
-        RLWextremumSlip = rearLeftCollider.sidewaysFriction.extremumSlip;
-        RLwheelFriction.extremumValue = rearLeftCollider.sidewaysFriction.extremumValue;
-        RLwheelFriction.asymptoteSlip = rearLeftCollider.sidewaysFriction.asymptoteSlip;
-        RLwheelFriction.asymptoteValue = rearLeftCollider.sidewaysFriction.asymptoteValue;
-        RLwheelFriction.stiffness = rearLeftCollider.sidewaysFriction.stiffness;
-        RRwheelFriction = new WheelFrictionCurve();
-        RRwheelFriction.extremumSlip = rearRightCollider.sidewaysFriction.extremumSlip;
-        RRWextremumSlip = rearRightCollider.sidewaysFriction.extremumSlip;
-        RRwheelFriction.extremumValue = rearRightCollider.sidewaysFriction.extremumValue;
-        RRwheelFriction.asymptoteSlip = rearRightCollider.sidewaysFriction.asymptoteSlip;
-        RRwheelFriction.asymptoteValue = rearRightCollider.sidewaysFriction.asymptoteValue;
-        RRwheelFriction.stiffness = rearRightCollider.sidewaysFriction.stiffness;
+        FLwheelFriction = ConfigureGrip(frontLeftCollider, out FLWextremumSlip);
+        FRwheelFriction = ConfigureGrip(frontRightCollider, out FRWextremumSlip);
+        RLwheelFriction = ConfigureGrip(rearLeftCollider, out RLWextremumSlip);
+        RRwheelFriction = ConfigureGrip(rearRightCollider, out RRWextremumSlip);
 
         // We save the initial pitch of the car engine sound.
         if (carEngineSound != null)
@@ -984,9 +969,18 @@ public class CarController : MonoBehaviour
             return 0f;
 
         currentVehicleHealth = next;
+        if (next > maximum * 0.3f) ClearDamageSmoke();
         VehicleHealthChanged?.Invoke(currentVehicleHealth, maximum);
         VehicleHealthRestored?.Invoke(restored);
         return restored;
+    }
+
+    private void ClearDamageSmoke()
+    {
+        if (!severeDamageActive) return;
+        severeDamageActive = false;
+        if (severeDamageParticleEffect != null)
+            severeDamageParticleEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
     /// <summary>Fully heals the car, including a wreck, without instantiating a new one.</summary>
@@ -1000,6 +994,7 @@ public class CarController : MonoBehaviour
         parkingBrakeEngaged = false;
         currentVehicleHealth = maxVehicleHealth;
         vehicleWrecked = false;
+        ClearDamageSmoke();
         ResetBattery();
         enemyContactStates.Clear();
         staleEnemyContacts.Clear();
@@ -1186,15 +1181,6 @@ public class CarController : MonoBehaviour
             {
                 carEngineSound.Pause();
                 enginePaused = true;
-            }
-
-            if (severeDamageParticleEffect != null && severeDamageParticleEffect.isPlaying)
-            {
-                if (currentVehicleHealth / carStats.maxVehicleHealth > 0.3f)
-                {
-                    severeDamageActive = false;
-                    severeDamageParticleEffect.Stop();
-                }
             }
 
             if (tireScreechSound != null && tireScreechSound.isPlaying)

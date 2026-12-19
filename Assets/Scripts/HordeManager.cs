@@ -167,6 +167,7 @@ public sealed partial class HordeManager : MonoBehaviour
     public long TarotLethalKills { get; private set; }
     internal void RecordTarotLethalKill() { if (IsRunning) TarotLethalKills++; }
     public CarController TarotVehicle => empTargetCar;
+    internal void SetRunVehicle(CarController car) => empTargetCar = car;
     public HordeEnemy TarotDefaultEnemy => enemyPrefab;
     public float TarotEstimatedSpawnRate => BossEncounterStarted ? 0f : Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * SpawnRateMultiplier);
     public float TarotEliteChance => Mathf.Clamp01(eliteSpawnChance + TarotModifiers.EliteChanceBonus);

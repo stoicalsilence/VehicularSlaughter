@@ -48,6 +48,8 @@ public sealed class SpeedometerMeter : MonoBehaviour
     private bool warnedInvalidRoot;
     private bool warnedMissingInteractor;
 
+    internal void SetStartingVehicle(CarController car) => standaloneCar = car;
+
     private void OnEnable()
     {
         initialized = false;

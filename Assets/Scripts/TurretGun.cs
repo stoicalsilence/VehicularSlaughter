@@ -950,6 +950,8 @@ public class TurretGun : MonoBehaviour
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null || !hit.collider.enabled || !hit.collider.gameObject.activeInHierarchy) continue;
+            // A low-mounted gun can fire back across its own roll cage.
+            if (owningCar != null && hit.collider.transform.IsChildOf(owningCar.transform)) continue;
             if (hit.collider.isTrigger)
             {
                 XPCrystal crystal = XPCrystal.FromHit(hit.collider);

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e303bcf5947e4090af272c019369877b, type: 3}
+  m_Name: Bibim
+  m_EditorClassIdentifier:
+  saveId: bibim
+  slot: 1
+  displayName: FAV-17 Bibim
+  artwork: {fileID: 2800000, guid: 57f853db40034957a631129b18216fba, type: 3}
+  notes: "Fast launch acceleration\nBetter ground grip\nLower maximum health"
+  initiallyOwned: 0
+  weapon: {fileID: 0}

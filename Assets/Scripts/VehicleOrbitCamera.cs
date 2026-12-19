@@ -58,12 +58,14 @@ public class VehicleOrbitCamera : MonoBehaviour
     private float pitch;
     private Vector3 positionSmoothVelocity;
     private bool initialized;
+    private bool snapOnEntry;
     [Header("Run-over Feedback")]
     [SerializeField, Range(0f, 1f)] private float runOverKickScale = 1f;
     private float runOverKick;
     private float runOverSide;
     private Quaternion appliedKick = Quaternion.identity;
     private void Awake() { GameplayCameraOptions.Attach(GetComponent<Camera>(), true); }
+    private void OnEnable() { snapOnEntry = true; }
 
     public void AddRunOverKick(Vector3 impactPoint, float strength, bool lethal)
     {
@@ -163,9 +165,8 @@ public class VehicleOrbitCamera : MonoBehaviour
 
         Vector3 desiredPosition = focusPoint + orbitDirection * actualDistance;
 
-        // Snap inward when an obstacle blocks the camera to reduce wall clipping.
-        // Otherwise smoothly follow the moving vehicle.
-        if (obstructed || positionSmoothTime <= 0f)
+        // The shared camera can still be at its previous position when a driver enters.
+        if (snapOnEntry || obstructed || positionSmoothTime <= 0f)
         {
             transform.position = desiredPosition;
             positionSmoothVelocity = Vector3.zero;
@@ -183,7 +184,7 @@ public class VehicleOrbitCamera : MonoBehaviour
         if (lookDirection.sqrMagnitude > 0.0001f)
         {
             Quaternion desiredRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
-            if (rotationSmoothSpeed <= 0f)
+            if (snapOnEntry || rotationSmoothSpeed <= 0f)
                 transform.rotation = desiredRotation;
             else
                 transform.rotation = Quaternion.Slerp(
@@ -191,6 +192,7 @@ public class VehicleOrbitCamera : MonoBehaviour
                     desiredRotation,
                     1f - Mathf.Exp(-rotationSmoothSpeed * Time.deltaTime));
         }
+        snapOnEntry = false;
         // Rotation only: never feeds a camera displacement into obstacle avoidance.
         runOverKick = Mathf.MoveTowards(runOverKick, 0f, Time.deltaTime * 6f);
         if (RunOptions.ReducedMotion) runOverKick = 0f;

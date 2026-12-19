@@ -98,7 +98,10 @@ public sealed class VehicleSeat : MonoBehaviour
         // The camera GameObject should remain active; switch its components to avoid deactivating
         // the whole vehicle-camera hierarchy.
         if (orbitCamera != null)
+        {
+            if (active) orbitCamera.target = transform;
             orbitCamera.enabled = active;
+        }
 
         if (vehicleCamera != null)
             vehicleCamera.enabled = active;

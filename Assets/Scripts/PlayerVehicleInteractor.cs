@@ -90,6 +90,13 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         ? currentVehicle.VehicleCamera
         : playerCamera;
 
+    internal void SetStartingVehicle(CarController car, CarStats stats)
+    {
+        markingTurret = car.VehicleTurret;
+        if (TryGetComponent(out PlayerRadio radio)) radio.carController = car;
+        if (TryGetComponent(out PlayerInventory inventory)) inventory.SetCurrentCarStats(stats);
+    }
+
     private void Awake()
     {
         GameInput.RegisterLegacyDefault(GameAction.EnterExitVehicle, interactKey);
