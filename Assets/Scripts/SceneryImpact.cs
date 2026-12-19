@@ -3,6 +3,10 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class SceneryImpact : MonoBehaviour
 {
+    [Tooltip("Ground enemies steer around this obstacle until it is uprooted.")]
+    [SerializeField] private bool steerEnemiesAround;
+    public bool SteerEnemiesAround => steerEnemiesAround && !activated;
+
     [Header("Impact Requirements")]
 
     [SerializeField, Min(0f)]
@@ -58,6 +62,11 @@ public class SceneryImpact : MonoBehaviour
 
         if (collision.rigidbody == null)
             return;
+
+        // A wide enemy can catch a corner even when its forward rays miss the trunk.
+        if (steerEnemiesAround && collision.contactCount > 0 &&
+            collision.rigidbody.TryGetComponent(out HordeEnemy enemy))
+            enemy.NoticeTree(collision.GetContact(0).thisCollider);
 
         // Only accept impacts from allowed layers.
         if ((impactLayers.value &

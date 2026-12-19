@@ -106,13 +106,14 @@ public sealed class HordeFootstepAudio : MonoBehaviour
         for (int i = 0; i < activeEnemies.Count; i++)
         {
             HordeEnemy enemy = activeEnemies[i];
-            if (enemy == null || !enemy.IsMovingForFootsteps)
+            if (enemy == null)
                 continue;
 
             Vector3 offset = enemy.transform.position - origin;
             offset.y = 0f;
             float distanceSqr = offset.x * offset.x + offset.z * offset.z;
-            if (distanceSqr >= rangeSqr || distanceSqr < 0.04f)
+            // Only read Rigidbody velocity for enemies inside the audible range.
+            if (distanceSqr >= rangeSqr || distanceSqr < 0.04f || !enemy.IsMovingForFootsteps)
                 continue;
 
             float front = offset.x * forward.x + offset.z * forward.z;

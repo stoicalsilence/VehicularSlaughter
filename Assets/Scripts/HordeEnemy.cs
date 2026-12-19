@@ -64,6 +64,13 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     [SerializeField] private float separationRadius = 1.5f;
     [SerializeField] private float separationStrength = 2.5f;
 
+    [Header("Tree Avoidance")]
+    [SerializeField, Min(0f)] private float treeLookAhead = 1.8f;
+    [SerializeField, Min(0f)] private float treeClearance = 0.2f;
+    private Collider avoidedTree;
+    private Collider adjacentTree;
+    private float passingSide;
+
     [Header("Wall Climbing")]
     [SerializeField] private LayerMask climbableLayers;
 
@@ -391,34 +398,13 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             rangedAttack.ManagedTick(dt, targetPosition, horizontalDirection, climbableLayers))
             return;
 
-        // Already climbing?
-        if (isClimbing)
-        {
-            if (TryGetWallAhead(horizontalDirection, out RaycastHit hit))
-            {
-                wallNormal = hit.normal;
+        float stop = EffectiveStopDistance;
+        bool chasing = horizontalDirection.sqrMagnitude > stop * stop;
+        Vector3 heading = horizontalDirection.normalized;
+        if ((isClimbing || chasing) && TryNavigateObstacle(dt, horizontalDirection, heading, toTarget))
+            return;
 
-                SimulateClimbing(dt, toTarget);
-                return;
-            }
-
-            // Wall ended. Return to normal movement.
-            ExitClimbing();
-        }
-
-        // Look for a wall in front of us.
-        if (horizontalDirection.sqrMagnitude >
-            EffectiveStopDistance * EffectiveStopDistance)
-        {
-            if (TryStartClimbing(horizontalDirection))
-            {
-                SimulateClimbing(dt, toTarget);
-                return;
-            }
-        }
-
-        // No climbable wall: normal ground movement.
-        SimulateGroundMovement(dt, horizontalDirection);
+        ApplyGroundVelocity(dt, chasing ? heading * MoveSpeed : Vector3.zero);
     }
 
     // Called by HordeManager.
@@ -443,22 +429,6 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     // ------------------------------------------------
     // GROUND MOVEMENT
     // ------------------------------------------------
-
-    private void SimulateGroundMovement(
-        float dt,
-        Vector3 directionToPlayer)
-    {
-        Vector3 desiredVelocity = Vector3.zero;
-
-        if (directionToPlayer.sqrMagnitude >
-            EffectiveStopDistance * EffectiveStopDistance)
-        {
-            desiredVelocity =
-                directionToPlayer.normalized * MoveSpeed;
-        }
-
-        ApplyGroundVelocity(dt, desiredVelocity);
-    }
 
     private void ApplyGroundVelocity(float dt, Vector3 desiredVelocity)
     {
@@ -504,21 +474,14 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         }
 
         Vector3 steering = supportBanner.GetSteering(horizontalToTarget);
-        if (isClimbing)
+        if (steering.sqrMagnitude > 0.001f)
         {
-            if (steering.sqrMagnitude > 0.001f && TryGetWallAhead(steering, out RaycastHit hit))
-            {
-                wallNormal = hit.normal;
-                SimulateClimbing(dt, steering);
+            if (TryNavigateObstacle(dt, steering, steering.normalized, steering))
                 return;
-            }
+        }
+        else if (isClimbing)
             ExitClimbing();
-        }
-        if (steering.sqrMagnitude > 0.001f && TryStartClimbing(steering))
-        {
-            SimulateClimbing(dt, steering);
-            return;
-        }
+
         ApplyGroundVelocity(dt, steering * MoveSpeed);
     }
 
@@ -542,8 +505,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
     private Vector3 CalculateSeparation()
     {
+        Vector3 position = rb.position;
         int count = Physics.OverlapSphereNonAlloc(
-            rb.position,
+            position,
             separationRadius,
             separationBuffer,
             enemyLayers,
@@ -556,7 +520,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         {
             Collider other = separationBuffer[i];
 
-            if (other == null)
+            if (ReferenceEquals(other, capsule) || other == null)
                 continue;
 
             Rigidbody otherBody = other.attachedRigidbody;
@@ -564,8 +528,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             if (otherBody == null || otherBody == rb)
                 continue;
 
-            Vector3 away =
-                rb.position - otherBody.position;
+            Vector3 away = position - otherBody.position;
 
             away.y = 0f;
 
@@ -578,7 +541,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             float strength =
                 1f - distance / separationRadius;
 
-            separation += away.normalized * strength;
+            separation += (away / distance) * strength;
         }
 
         return separation * separationStrength;
@@ -588,20 +551,11 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     // WALL DETECTION
     // ------------------------------------------------
 
-    private bool TryStartClimbing(Vector3 direction)
-    {
-        if (!TryGetWallAhead(direction, out RaycastHit hit))
-            return false;
-
-        wallNormal = hit.normal;
-        EnterClimbing();
-        return true;
-    }
-
-    private bool TryGetWallAhead(Vector3 direction, out RaycastHit hit)
+    // Probe once per tick, including the tick where the feet clear a ledge.
+    private bool TryNavigateObstacle(float dt, Vector3 direction, Vector3 heading, Vector3 toTarget)
     {
         if (direction.sqrMagnitude > 0.0001f)
-            climbForward = direction.normalized;
+            climbForward = heading;
 
         Bounds bounds = capsule.bounds;
         float radius = Mathf.Min(bounds.extents.x, bounds.extents.z);
@@ -609,9 +563,90 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         Vector3 foot = bounds.center;
         foot.y = bounds.min.y + Mathf.Min(0.08f, radius * 0.2f);
 
-        // A low ray sees short steps and stays on the face until our feet clear it.
-        // The middle ray also catches props whose sides overhang their base.
-        return HitsWall(foot, reach, out hit) || HitsWall(bounds.center, reach, out hit);
+        // Keep the low step probe short. Only trees use the extra middle-ray range.
+        bool hitWall = HitsWall(foot, reach, out RaycastHit hit) ||
+            HitsWall(bounds.center, Mathf.Max(reach, radius + treeLookAhead), out hit);
+        if (hitWall && hit.collider.TryGetComponent(out SceneryImpact scenery) && scenery.SteerEnemiesAround)
+        {
+            NoticeTree(hit.collider);
+            hitWall = false;
+        }
+
+        if (!hitWall || hit.distance > reach)
+        {
+            if (isClimbing) ExitClimbing();
+            if (avoidedTree != null)
+            {
+                if (TrySteerAroundTree(dt, bounds, radius, heading)) return true;
+                ClearTreeAvoidance();
+            }
+            return false;
+        }
+
+        ClearTreeAvoidance();
+        wallNormal = hit.normal;
+        if (!isClimbing) EnterClimbing();
+        SimulateClimbing(dt, toTarget);
+        return true;
+    }
+
+    private void ClearTreeAvoidance()
+    {
+        avoidedTree = null;
+        adjacentTree = null;
+    }
+
+    internal void NoticeTree(Collider tree)
+    {
+        if (avoidedTree == tree || adjacentTree == tree) return;
+        // A second trunk blocking the chosen route means the gap may be too narrow.
+        adjacentTree = avoidedTree;
+        avoidedTree = tree;
+        passingSide = 0f;
+    }
+
+    private bool TrySteerAroundTree(float dt, Bounds body, float radius, Vector3 heading)
+    {
+        // Uprooted trees gain a Rigidbody and are no longer fixed obstacles.
+        if (!avoidedTree.enabled || avoidedTree.attachedRigidbody != null) return false;
+        Bounds tree = avoidedTree.bounds;
+        if (body.min.y >= tree.max.y || body.max.y <= tree.min.y) return false;
+        bool paired = adjacentTree != null && adjacentTree.enabled && adjacentTree.attachedRigidbody == null;
+        if (paired)
+            tree.Encapsulate(adjacentTree.bounds);
+
+        Vector3 inward = tree.center - body.center;
+        inward.y = 0f;
+        float ahead = Vector3.Dot(inward, heading);
+
+        // Account for the rear corner as well as the front face on angled approaches.
+        Vector3 right = Vector3.Cross(Vector3.up, heading);
+        float halfWidth = Mathf.Abs(right.x) * tree.extents.x + Mathf.Abs(right.z) * tree.extents.z;
+        float halfDepth = Mathf.Abs(heading.x) * tree.extents.x + Mathf.Abs(heading.z) * tree.extents.z;
+        float clearance = halfWidth + radius + treeClearance;
+        if (ahead <= -halfDepth || ahead > halfDepth + radius + treeClearance + treeLookAhead) return false;
+
+        // Commit to one side until clear, even after the centre ray misses the trunk.
+        float offset = Vector3.Dot(right, inward);
+        if (Mathf.Abs(offset) >= clearance) return false;
+        if (passingSide == 0f)
+            passingSide = offset > 0f ? -1f : 1f;
+
+        float lateralGap = clearance + passingSide * offset;
+        float forwardRoom = Mathf.Max(0f, ahead - radius - halfDepth);
+
+        // Back out of a pinch before turning across the front of the two trunks.
+        if (paired && Mathf.Abs(offset) < halfWidth && ahead < halfDepth + radius)
+        {
+            if (ahead < 0f)
+                return false;
+            // Reverse nearly straight when wedged deep between the two faces.
+            if (ahead < halfDepth) lateralGap *= 0.1f;
+            forwardRoom = -clearance;
+        }
+        Vector3 steering = (right * (passingSide * lateralGap) + heading * forwardRoom).normalized;
+        ApplyGroundVelocity(dt, steering * MoveSpeed);
+        return true;
     }
 
     private bool HitsWall(Vector3 origin, float reach, out RaycastHit hit)
@@ -722,6 +757,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private void ResetMovementState()
     {
         isClimbing = false;
+        ClearTreeAvoidance();
 
         wallNormal = Vector3.zero;
         climbForward = Vector3.zero;
@@ -963,6 +999,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         );
 
         knockbackTimer = knockbackDuration;
+        ClearTreeAvoidance();
         if (rangedAttack != null)
             rangedAttack.CancelForKnockback();
         if (flyingAttack != null)
