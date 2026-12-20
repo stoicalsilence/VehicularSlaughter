@@ -59,7 +59,7 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
   - displayName: Radar Dish
-    description: 'Car Turret: +5 meters to Detection Range'
+    description: Increases turret detection range.
     rarity: 0
     allowDuplicates: 1
     maxStacks: 15
@@ -70,8 +70,8 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 30
-      flatPerStack: 5
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.25
       stackingMode: 0
   - displayName: Latest Model Walkie Talkie
     description: Reduce Airstrike Cooldown by 5 seconds
@@ -146,7 +146,7 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
   - displayName: Putey (Angry)
-    description: +5 Bullet Damage
+    description: Increases bullet damage.
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -157,14 +157,14 @@ MonoBehaviour:
     - target: 0
       playerStat: 20
       carStat: 0
-      flatPerStack: 5
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.5
       stackingMode: 0
     - target: 1
       playerStat: 0
       carStat: 22
-      flatPerStack: 5
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.5
       stackingMode: 0
   - displayName: Spicy Slice
     description: +10% Crit Chance for Player Gun and Car Turret
@@ -263,14 +263,14 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 23
-      flatPerStack: 5
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.5
       stackingMode: 0
     - target: 0
       playerStat: 22
       carStat: 0
-      flatPerStack: 5
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.5
       stackingMode: 0
   - displayName: Lucky Bullet
     description: The first shot of each magazine has +25% Crit Chance per stack
@@ -303,14 +303,14 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 24
-      flatPerStack: 0.65
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.1
       stackingMode: 0
     - target: 0
       playerStat: 23
       carStat: 0
-      flatPerStack: 0.65
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.1
       stackingMode: 0
   - displayName: Hot Wheel
     description: Increase Car Acceleration & Ram Damage
@@ -341,18 +341,18 @@ MonoBehaviour:
       stackingMode: 0
     - target: 1
       playerStat: 0
-      carStat: 17
+      carStat: 13
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
     - target: 1
       playerStat: 0
-      carStat: 16
+      carStat: 12
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
   - displayName: Ammo Box
-    description: +10 turret magazine capacity and +8% reload speed per stack.
+    description: Increases turret magazine capacity and reload speed.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 15
@@ -363,8 +363,8 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 28
-      flatPerStack: 10
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.3
       stackingMode: 0
     - target: 1
       playerStat: 0
@@ -551,8 +551,8 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 24
-      flatPerStack: 2
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.35
       stackingMode: 0
     - target: 1
       playerStat: 0
@@ -563,8 +563,8 @@ MonoBehaviour:
     - target: 0
       playerStat: 23
       carStat: 0
-      flatPerStack: 2
-      percentPerStack: 0
+      flatPerStack: 0
+      percentPerStack: 0.35
       stackingMode: 0
     - target: 0
       playerStat: 24

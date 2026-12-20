@@ -214,6 +214,16 @@ public sealed class PlayerInventory : MonoBehaviour
     internal sealed class StatModifierTotals
     {
         public readonly float baseValue;
+        // Carry only the rounding difference, never a bonus denied by a cap.
+        public float MagazineRemainder { get; set; }
+        public StatModifierTotals PreviewCopy() => (StatModifierTotals)MemberwiseClone();
+        public float PreviewRounds(float amount, int stacks, out float remainder)
+        {
+            float raw = Mathf.Max(1f, amount) * stacks + MagazineRemainder;
+            float rounds = Mathf.Floor(raw + .5f);
+            remainder = raw - rounds;
+            return rounds;
+        }
         private float flatTotal;
         private float linearPercentTotal;
         private float hyperbolicRawPercentTotal;
@@ -259,7 +269,19 @@ public sealed class PlayerInventory : MonoBehaviour
             else if (modifier.stackingMode == ItemStatStackingMode.Hyperbolic)
                 hyperbolicRawPercentTotal += percent;
             else
-                linearPercentTotal += percent;
+            {
+                var player = modifier.target == ItemStatTarget.Player ? modifier.playerStat : PlayerStatToModify.None;
+                var car = modifier.target == ItemStatTarget.Car ? modifier.carStat : CarStatToModify.None;
+                if (percent > 0f && RewardNumbers.IsMagazine(player, car))
+                {
+                    flatTotal += PreviewRounds(baseValue * modifier.percentPerStack, addedStacks, out float remainder);
+                    MagazineRemainder = remainder;
+                }
+                else if (percent > 0f && RewardNumbers.Step(player, car) > 0f)
+                    flatTotal += RewardNumbers.RoundBonus(baseValue * modifier.percentPerStack, player, car) * addedStacks;
+                else
+                    linearPercentTotal += percent;
+            }
 
             return current + (CalculateValue() - previous);
         }
@@ -1507,6 +1529,110 @@ public sealed class PlayerInventory : MonoBehaviour
         }
     }
 
+    // Evaluate the same stack calculation on a copy. Looking at a crate must never
+    // consume a fractional round, advance a reload bonus or trigger a one-shot item.
+    private string WithStatComparisons(ItemDefinition item, string description)
+    {
+        var text = new System.Text.StringBuilder(description);
+        bool first = true;
+        foreach (var m in item.statModifiers)
+        {
+            if (m == null) continue;
+            bool vehicle = m.target == ItemStatTarget.Car;
+            var player = vehicle ? PlayerStatToModify.None : m.playerStat;
+            var car = vehicle ? m.carStat : CarStatToModify.None;
+            if (vehicle ? carStats == null || car == CarStatToModify.None :
+                playerStats == null || player == PlayerStatToModify.None) continue;
+
+            float before = vehicle ? GetCarStatValue(car) : GetStatValue(player, string.Empty);
+            var totals = vehicle ? CarModifiers(car, before) : PlayerModifiers(player, before);
+            bool reload = car == CarStatToModify.TurretReloadTime || player == PlayerStatToModify.GunReloadDuration;
+            float flat = player == PlayerStatToModify.GunFireRate ? playerStats.FlatFireRateItemMultiplier : 1f;
+            float after = totals.PreviewCopy().ApplyItem(before, m, 1, flat, reload);
+            string label = vehicle ? CarLabel(car) : PlayerLabel(player);
+            string unit = RewardNumbers.Unit(player, car);
+            if (label == null) continue;
+            if (car == CarStatToModify.LaunchAcceleration)
+            {
+                before = carStats.EffectiveLaunchAcceleration;
+                after = carStats.LaunchAccelerationFor(after);
+            }
+            if (car == CarStatToModify.TurretAccuracySpreadDegrees) after = Mathf.Min(after, 20f);
+            if (player == PlayerStatToModify.GunAccuracySpreadDegrees) after = Mathf.Min(after, 30f);
+            if (player == PlayerStatToModify.DamageTakenMultiplier || car == CarStatToModify.DamageTakenMultiplier)
+            {
+                before = (1f - before) * 100f;
+                after = (1f - Mathf.Clamp01(after)) * 100f;
+                unit = "%";
+            }
+            after = Mathf.Max(0f, after);
+            if (Mathf.Approximately(before, after)) continue;
+            bool lowerBetter = reload || player == PlayerStatToModify.RadioAirstrikeCooldown ||
+                player == PlayerStatToModify.GunAccuracySpreadDegrees || car == CarStatToModify.TurretAccuracySpreadDegrees;
+            string color = (after < before) == lowerBetter ? "75EFBE" : "FFA682";
+            text.Append(first ? "\n\n" : "\n").Append(label).Append("  ")
+                .Append(RewardNumbers.Change(before, after, unit, color));
+            first = false;
+        }
+        return text.ToString();
+    }
+
+    private static string PlayerLabel(PlayerStatToModify stat)
+    {
+        switch (stat)
+        {
+            case PlayerStatToModify.GunDamagePerPellet: return "Player damage";
+            case PlayerStatToModify.GunFireRate: return "Player fire rate";
+            case PlayerStatToModify.GunReloadDuration: return "Player reload";
+            case PlayerStatToModify.GunMagazineSize: return "Player magazine";
+            case PlayerStatToModify.GunAccuracySpreadDegrees: return "Player spread";
+            case PlayerStatToModify.GunKnockbackForce: return "Player knockback";
+            case PlayerStatToModify.GunCriticalChance: return "Player crit chance";
+            case PlayerStatToModify.GunPelletsPerShot: return "Player projectiles";
+            case PlayerStatToModify.GunPierces: return "Pierces";
+            case PlayerStatToModify.MaxHealth: return "Max health";
+            case PlayerStatToModify.HPRegeneration: return "Regeneration";
+            case PlayerStatToModify.RadioAirstrikeCooldown: return "Airstrike cooldown";
+            case PlayerStatToModify.RadioAirstrikeScale: return "Airstrike size";
+            case PlayerStatToModify.ThornsDamage: return "Player thorns";
+            case PlayerStatToModify.DamageTakenMultiplier: return "Player resistance";
+            case PlayerStatToModify.GroundMoveSpeed: return "Move speed";
+            case PlayerStatToModify.GroundAcceleration: return "Acceleration";
+            case PlayerStatToModify.AirMoveSpeed: return "Air speed";
+            case PlayerStatToModify.AirAcceleration: return "Air acceleration";
+            case PlayerStatToModify.StrafeMaxSpeed: return "Strafe speed";
+            case PlayerStatToModify.StrafeAcceleration: return "Strafe acceleration";
+            case PlayerStatToModify.JumpForce: return "Jump force";
+            default: return null;
+        }
+    }
+
+    private static string CarLabel(CarStatToModify stat)
+    {
+        switch (stat)
+        {
+            case CarStatToModify.TurretDamagePerShot: return "Turret damage";
+            case CarStatToModify.TurretFireRate: return "Turret fire rate";
+            case CarStatToModify.TurretReloadTime: return "Reload time";
+            case CarStatToModify.TurretMagazineSize: return "Magazine size";
+            case CarStatToModify.TurretAccuracySpreadDegrees: return "Turret spread";
+            case CarStatToModify.TurretKnockbackForce: return "Turret knockback";
+            case CarStatToModify.TurretCriticalChance: return "Turret crit chance";
+            case CarStatToModify.TurretPelletsPerShot: return "Turret projectiles";
+            case CarStatToModify.TurretDetectionRange: return "Detection range";
+            case CarStatToModify.MaxVehicleHealth: return "Max durability";
+            case CarStatToModify.DamageTakenMultiplier: return "Vehicle resistance";
+            case CarStatToModify.VehicleThornsDamage: return "Vehicle thorns";
+            case CarStatToModify.CarExplosionDamage: return "Explosion damage";
+            case CarStatToModify.CarExplosionDamageRange: return "Explosion radius";
+            case CarStatToModify.MaxSpeed: return "Top speed";
+            case CarStatToModify.MaxReverseSpeed: return "Reverse speed";
+            case CarStatToModify.LaunchAcceleration: return "Launch acceleration";
+            case CarStatToModify.MaximumEnemyDamage: return "Peak ram damage";
+            default: return null;
+        }
+    }
+
     private void UpdateChoiceInformation()
     {
         if (itemNameText != null)
@@ -1569,7 +1695,8 @@ public sealed class PlayerInventory : MonoBehaviour
                 }
             }
 
-            descriptionText.text = description;
+            descriptionText.richText = true;
+            descriptionText.text = WithStatComparisons(offeredItem, description);
         }
 
         if (banishCountText != null)

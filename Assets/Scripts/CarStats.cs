@@ -25,14 +25,13 @@ public sealed class CarStats : MonoBehaviour
     [Range(0f, 1f)] public float stabilityAssist = 0f;
 
     // Keep early pickups at full strength, then approach the limit gradually.
-    public float EffectiveLaunchAcceleration
+    public float EffectiveLaunchAcceleration => LaunchAccelerationFor(launchAcceleration);
+
+    internal float LaunchAccelerationFor(float value)
     {
-        get
-        {
-            float half = Mathf.Max(1f, maxLaunchAcceleration) * .5f;
-            if (launchAcceleration <= half) return Mathf.Max(0f, launchAcceleration);
-            return half * (2f - half / launchAcceleration);
-        }
+        float half = Mathf.Max(1f, maxLaunchAcceleration) * .5f;
+        if (value <= half) return Mathf.Max(0f, value);
+        return half * (2f - half / value);
     }
 
     [SerializeField, Min(0)] public int maxSteeringAngle = 45;

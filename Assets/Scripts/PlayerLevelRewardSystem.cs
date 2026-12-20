@@ -160,6 +160,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         public ItemRarity rarity;
         public float delta;
         public float speedBonus;
+        public float? magazineRemainder;
         public float originalValue;
         public float resultingValue;
         public object vehicleIdentity;
@@ -542,7 +543,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
             FlatPoints(PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
             PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, maximumValue: 120f),
-            PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Speed", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
+            PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Time", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             PlayerReward(PlayerStatToModify.GunMaxShotDistance, "Gun Range", maximumValue: 150f),
 
             // Radio
@@ -631,7 +632,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
             FlatPoints(VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
             VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, flatScale: 2.5f, maximumValue: 120f),
-            VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Speed", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
+            VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Time", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             VehicleReward(CarStatToModify.TurretDetectionRange, "Turret Detection Range", maximumValue: 100f),
             VehicleReward(CarStatToModify.TurretMaxShotDistance, "Turret Shooting Range", maximumValue: 150f)
         };
@@ -1379,6 +1380,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             : inventory.TryAddCarStat(option.definition.carStat, option.delta);
         if (applied && option.speedBonus > 0f)
             Modifiers(option.definition, option.target, option.originalValue).AddSpeed(option.speedBonus);
+        if (applied && option.magazineRemainder.HasValue)
+            Modifiers(option.definition, option.target, option.originalValue).MagazineRemainder = option.magazineRemainder.Value;
         return applied;
     }
 
@@ -1396,6 +1399,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         bool usedZeroFallback = false;
         float baseValue = currentValue;
         float speedFactor = 0f;
+        float? magazineRemainder = null;
+        var player = target == RewardTarget.Player ? definition.playerStat : PlayerStatToModify.None;
+        var car = target == RewardTarget.Vehicle ? definition.carStat : CarStatToModify.None;
 
         switch (definition.magnitudeMode)
         {
@@ -1422,6 +1428,19 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                     else
                     {
                         magnitude = Mathf.Abs(baseValue) * percentage;
+                        if (RewardNumbers.IsMagazine(player, car) && magnitude > 0f)
+                        {
+                            magnitude = totals.PreviewRounds(magnitude, 1, out float remainder);
+                            magazineRemainder = remainder;
+                        }
+                        else
+                        {
+                            magnitude = RewardNumbers.RoundBonus(magnitude, player, car);
+                            // Keep small weapons from rolling the same +1 damage at three rarities.
+                            if (magnitude > 0f && (player == PlayerStatToModify.GunDamagePerPellet ||
+                                car == CarStatToModify.TurretDamagePerShot))
+                                magnitude = Mathf.Max(magnitude, 1 + (int)rarity);
+                        }
                     }
                     break;
                 }
@@ -1489,12 +1508,13 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             rarity = rarity,
             delta = actualDelta,
             speedBonus = speedBonus,
+            magazineRemainder = magazineRemainder,
             originalValue = currentValue,
             resultingValue = resultingValue,
             vehicleIdentity = target == RewardTarget.Vehicle ? (object)inventory.CurrentCarStats : null,
             amountText = definition.displayMode == DisplayMode.SpeedBonus
-                ? RewardNumbers.Percent(speedBonus * 100f)
-                : BuildAmountText(definition, currentValue, baseValue, actualDelta, usedZeroFallback),
+                ? RewardNumbers.Duration(Mathf.Abs(actualDelta))
+                : BuildAmountText(definition, currentValue, actualDelta, usedZeroFallback),
             statName = statName
         };
     }
@@ -1574,32 +1594,11 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private string BuildAmountText(
         RewardDefinition definition,
         float currentValue,
-        float baseValue,
         float actualDelta,
         bool usedZeroFallback)
     {
         float actualAmount = Mathf.Abs(actualDelta);
-        DisplayMode mode = definition.displayMode;
-
-        if (mode == DisplayMode.Auto)
-        {
-            if (definition.magnitudeMode == MagnitudeMode.PercentOfBase && !usedZeroFallback)
-            {
-                if (!definition.lowerIsBetter)
-                    return RewardNumbers.Percent(actualAmount / Mathf.Abs(baseValue) * 100f);
-                mode = DisplayMode.PercentageOfCurrentValue;
-            }
-            else if (definition.roundToInteger || definition.magnitudeMode == MagnitudeMode.IntegerStep)
-            {
-                mode = DisplayMode.Integer;
-            }
-            else
-            {
-                mode = DisplayMode.Number;
-            }
-        }
-
-        switch (mode)
+        switch (definition.displayMode)
         {
             case DisplayMode.PercentageOfCurrentValue:
                 {
@@ -1652,13 +1651,13 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             Color accent = GetRarityColor(option.rarity);
             Color targetColor = option.target == RewardTarget.Player ? playerAccent : vehicleAccent;
             string target = option.target == RewardTarget.Player ? "PLAYER" : "VEHICLE";
-            bool speed = option.definition.displayMode == DisplayMode.SpeedBonus;
-            string amount = (option.delta < 0f && !speed ? "-" : "+") + option.amountText;
+            string amount = (option.delta < 0f ? "-" : "+") + option.amountText;
             bool points = option.definition.displayMode == DisplayMode.PercentagePoints;
             float scale = points ? option.definition.percentagePointsDisplayScale : 1f;
             string green = ColorUtility.ToHtmlStringRGB(improvementColor);
-            string comparison = RewardNumbers.Comparison(option.originalValue * scale,
-                option.resultingValue * scale, points ? "%" : speed ? "s" : "", green);
+            string unit = points ? "%" : RewardNumbers.Unit(option.definition.playerStat, option.definition.carStat);
+            string comparison = RewardNumbers.Change(option.originalValue * scale,
+                option.resultingValue * scale, unit, green);
 
             HUDRewardCard tactical = At(tacticalCards, i);
             if (tactical != null)
