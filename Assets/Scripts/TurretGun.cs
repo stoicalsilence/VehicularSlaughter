@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Autonomous hitscan turret for a 3D horde shooter.
 /// Requires DOTween.
-/// Uses one assigned LineRenderer for bullet tracers.
+/// Reuses a pool of pellet trails styled after the assigned bullet tracer.
 /// </summary>
 // Run the indicator LateUpdate after ordinary camera LateUpdate callbacks.
 [DefaultExecutionOrder(100)]
@@ -29,8 +29,16 @@ public class TurretGun : MonoBehaviour
     public Transform GunVisual;
 
     [SerializeField] private Transform muzzlePoint;
+    [Tooltip("Optional second barrel, fired on alternate shots.")]
+    [SerializeField] private Transform alternateMuzzle;
+    private Transform ActiveMuzzle => alternateMuzzle != null && totalShotsFired % 2 != 0
+        ? alternateMuzzle : muzzlePoint;
     [SerializeField] private GameObject muzzleFlash;
     [SerializeField] private LineRenderer bulletTracer;
+    [Tooltip("Optional preallocated trails. Extra trails are created and reused as pellet count grows.")]
+    [SerializeField] private List<LineRenderer> pelletTracers = new List<LineRenderer>();
+    private Transform firedMuzzle;
+    private Vector3 flashOffset;
 
     [SerializeField] private float damagePerShot => carStats.turretDamagePerShot;
     [SerializeField] private int pelletsPerShot => carStats.turretPelletsPerShot;
@@ -279,16 +287,13 @@ public class TurretGun : MonoBehaviour
         AmmoInitialized = true;
         SetMarkedIndicatorActive(false);
 
+        if (muzzleFlash != null && muzzlePoint != null)
+            flashOffset = muzzlePoint.InverseTransformPoint(muzzleFlash.transform.position);
         if (muzzleFlash != null)
             muzzleFlash.SetActive(false);
 
-        // The LineRenderer is a scene component, not a prefab.
-        if (bulletTracer != null)
-        {
-            bulletTracer.useWorldSpace = true;
-            bulletTracer.positionCount = 2;
-            bulletTracer.enabled = false;
-        }
+        PrepareTracer(bulletTracer);
+        foreach (var tracer in pelletTracers) PrepareTracer(tracer);
     }
 
     private void Start()
@@ -343,8 +348,8 @@ public class TurretGun : MonoBehaviour
             return;
         }
 
-        Vector3 shotOrigin = muzzlePoint != null
-            ? muzzlePoint.position
+        Vector3 shotOrigin = ActiveMuzzle != null
+            ? ActiveMuzzle.position
             : GunVisual.position;
 
         float distanceToTarget =
@@ -418,8 +423,7 @@ public class TurretGun : MonoBehaviour
         nextTargetScanTime = 0f;
         nextAimTweenTime = 0f;
 
-        if (bulletTracer != null)
-            bulletTracer.enabled = false;
+        HideTracers();
 
         if (muzzleFlash != null)
             muzzleFlash.SetActive(false);
@@ -591,6 +595,16 @@ public class TurretGun : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Keep the near ends on the barrel through movement and reload tweens.
+        // The impact points stay fixed in world space.
+        if (tracerOffTime > 0f && firedMuzzle != null)
+        {
+            Vector3 origin = firedMuzzle.position;
+            if (bulletTracer != null && bulletTracer.enabled) bulletTracer.SetPosition(0, origin);
+            foreach (var tracer in pelletTracers)
+                if (tracer != null && tracer.enabled) tracer.SetPosition(0, origin);
+        }
+
         // A single world-space indicator follows the mark, including while
         // the turret is using a temporary fallback target.
         if (markedTarget != null && markedTargetIndicator != null)
@@ -815,7 +829,7 @@ public class TurretGun : MonoBehaviour
     private Vector3 GetAimPoint(Transform target)
     {
         if (markedCrystal != null && target == markedTarget) return markedCrystal.AimPosition;
-        return currentStructure != null && target == currentTarget ? currentStructure.GetAimPosition(muzzlePoint != null ? muzzlePoint.position : transform.position) : target.position + targetAimOffset;
+        return currentStructure != null && target == currentTarget ? currentStructure.GetAimPosition(ActiveMuzzle != null ? ActiveMuzzle.position : transform.position) : target.position + targetAimOffset;
     }
 
 
@@ -876,8 +890,8 @@ public class TurretGun : MonoBehaviour
 
     private void FireAtTarget(Vector3 aimPoint, float shotDistance)
     {
-        Vector3 shotOrigin = muzzlePoint != null
-            ? muzzlePoint.position
+        Vector3 shotOrigin = ActiveMuzzle != null
+            ? ActiveMuzzle.position
             : GunVisual.position;
 
         Vector3 baseDirection = aimPoint - shotOrigin;
@@ -887,14 +901,16 @@ public class TurretGun : MonoBehaviour
 
         baseDirection.Normalize();
 
+        firedMuzzle = ActiveMuzzle;
         totalShotsFired++;
+        HideTracers();
 
         var thunderTargets = new HashSet<Component>();
         bool arrowUsed = false;
 
         for (int pellet = 0; pellet < Mathf.Max(1, pelletsPerShot); pellet++)
         {
-            FirePellet(shotOrigin, baseDirection, shotDistance, thunderTargets, ref arrowUsed);
+            FirePellet(shotOrigin, baseDirection, shotDistance, pellet, thunderTargets, ref arrowUsed);
             if (!isActiveAndEnabled || empDisabled)
                 break;
         }
@@ -923,7 +939,7 @@ public class TurretGun : MonoBehaviour
             Time.time + (1f / Mathf.Max(0.01f, EffectiveFireRate));
     }
 
-    private void FirePellet(Vector3 shotOrigin, Vector3 baseDirection, float shotDistance,
+    private void FirePellet(Vector3 shotOrigin, Vector3 baseDirection, float shotDistance, int pellet,
         HashSet<Component> thunderTargets, ref bool arrowUsed)
     {
         Vector3 shotDirection = ApplyAccuracySpread(baseDirection);
@@ -1058,7 +1074,7 @@ public class TurretGun : MonoBehaviour
         if (tracerTier > 0 && criticalSmoke != null)
             OpeningShotTrail.Play(shotOrigin, tracerEnd, criticalSmoke, tracerTier);
         else
-            ShowTracer(shotOrigin, tracerEnd);
+            ShowTracer(pellet, shotOrigin, tracerEnd);
     }
 
     private void ApplyThunderRound(Vector3 point, Vector3 normal, float damage, Component target)
@@ -1209,28 +1225,63 @@ public class TurretGun : MonoBehaviour
             overclockGlow.intensity = (2.1f + .5f * Mathf.Cos(Time.time * 12f)) * Mathf.Clamp01(MarkedMomentumRemaining * 3f);
     }
 
-    private void ShowTracer(Vector3 start, Vector3 end)
+    private static void PrepareTracer(LineRenderer tracer)
     {
-        if (bulletTracer == null)
-            return;
-
-        bulletTracer.SetPosition(0, start);
-        bulletTracer.SetPosition(1, end);
-
-        bulletTracer.enabled = true;
-
-        tracerOffTime =
-            Time.time + Mathf.Max(0.01f, tracerLifetime);
+        if (tracer == null) return;
+        tracer.useWorldSpace = true;
+        tracer.positionCount = 2;
+        tracer.enabled = false;
     }
 
+    private LineRenderer CreatePelletTracer(int pellet)
+    {
+        // The template lives on the weapon itself. Cloning it would duplicate the turret.
+        var trail = new GameObject("Pellet Tracer " + (pellet + 1));
+        trail.layer = bulletTracer.gameObject.layer;
+        trail.transform.SetParent(bulletTracer.transform, false);
+        var line = trail.AddComponent<LineRenderer>();
+        line.sharedMaterials = bulletTracer.sharedMaterials;
+        line.widthCurve = bulletTracer.widthCurve;
+        line.widthMultiplier = bulletTracer.widthMultiplier;
+        line.colorGradient = bulletTracer.colorGradient;
+        line.alignment = bulletTracer.alignment;
+        line.textureMode = bulletTracer.textureMode;
+        line.numCapVertices = bulletTracer.numCapVertices;
+        line.shadowCastingMode = bulletTracer.shadowCastingMode;
+        line.receiveShadows = bulletTracer.receiveShadows;
+        PrepareTracer(line);
+        return line;
+    }
+
+    private void ShowTracer(int pellet, Vector3 start, Vector3 end)
+    {
+        if (bulletTracer == null) return;
+        var tracer = bulletTracer;
+        if (pellet > 0)
+        {
+            // Critical pellets use a separate effect and can leave gaps.
+            while (pelletTracers.Count < pellet) pelletTracers.Add(null);
+            if (pelletTracers[pellet - 1] == null)
+                pelletTracers[pellet - 1] = CreatePelletTracer(pellet);
+            tracer = pelletTracers[pellet - 1];
+        }
+        tracer.SetPosition(0, start);
+        tracer.SetPosition(1, end);
+        tracer.enabled = true;
+        tracerOffTime = Time.time + Mathf.Max(0.01f, tracerLifetime);
+    }
+
+    private void HideTracers()
+    {
+        if (bulletTracer != null) bulletTracer.enabled = false;
+        foreach (var tracer in pelletTracers)
+            if (tracer != null) tracer.enabled = false;
+        tracerOffTime = 0f;
+    }
 
     private void UpdateBulletTracer()
     {
-        if (bulletTracer == null || !bulletTracer.enabled)
-            return;
-
-        if (Time.time >= tracerOffTime)
-            bulletTracer.enabled = false;
+        if (tracerOffTime > 0f && Time.time >= tracerOffTime) HideTracers();
     }
 
 
@@ -1242,6 +1293,9 @@ public class TurretGun : MonoBehaviour
     {
         if (muzzleFlash == null)
             return;
+
+        if (alternateMuzzle != null && firedMuzzle != null)
+            muzzleFlash.transform.position = firedMuzzle.TransformPoint(flashOffset);
 
         Vector3 localEuler =
             muzzleFlash.transform.localEulerAngles;

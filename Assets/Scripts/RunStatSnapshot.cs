@@ -113,7 +113,12 @@ internal sealed class RunStatSnapshot
         var carController = stats.GetComponent<CarController>();
         var gun = carController != null ? carController.VehicleTurret : null;
         var turret = AddGroup("TURRET", CarGroups, starting);
-        turret.Add("Shot damage", stats.turretDamagePerShot);
+        if (stats.turretPelletsPerShot > 1)
+        {
+            turret.Add("Pellet damage", stats.turretDamagePerShot);
+            turret.Add("Pellets per shot", stats.turretPelletsPerShot);
+        }
+        else turret.Add("Shot damage", stats.turretDamagePerShot);
         turret.Add("Knockback", stats.turretKnockbackForce);
         turret.Add("Fire rate", gun != null && gun.carStats == stats ? gun.EffectiveFireRate : stats.turretFireRate, " shots/s");
         turret.Add("Critical chance", stats.turretCriticalChance, "%");

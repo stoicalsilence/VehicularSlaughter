@@ -16,13 +16,15 @@ MonoBehaviour:
   slot: 1
   displayName: FAV-17 Bibim
   artwork: {fileID: 2800000, guid: 57f853db40034957a631129b18216fba, type: 3}
-  notes: 'Fast launch acceleration
+  notes: 'Turret: Short-range shotgun
 
-    Good ground grip
+    Fast launch acceleration
+
+    Good ground
+    grip
 
     Low Durability
 
-    Low
-    Ram Damage'
+    Low Ram Damage'
   initiallyOwned: 0
   weapon: {fileID: 0}
