@@ -159,6 +159,9 @@ public sealed class ItemStatModifier
 
     [Tooltip("Linear gives the same percentage bonus per stack. Hyperbolic applies diminishing returns to the accumulated percentage.")]
     public ItemStatStackingMode stackingMode = ItemStatStackingMode.Linear;
+
+    [Tooltip("Show this stat's before and after values on the item discovery card. The modifier still applies when hidden.")]
+    public bool showOnCard = true;
 }
 
 [Serializable]
@@ -304,6 +307,7 @@ public sealed class PlayerInventory : MonoBehaviour
     {
         carStats = currentCar;
         ApplyPendingCarStatModifiers();
+        ApplyGloveToTurret();
     }
 
     [Header("Item Pool")]
@@ -445,10 +449,67 @@ public sealed class PlayerInventory : MonoBehaviour
     private int cauldronEnemiesKilled;
     private int cauldronBonusHealthGranted;
 
+    [Header("Crate and close-range items")]
+    [SerializeField, Min(0f)] private float gloveCritPoints = 1f;
+    [SerializeField, Min(0f)] private float knifeRange = 5f;
+    [SerializeField, Min(0f)] private float shanklerDamage = 8f;
+    [SerializeField, Range(0f, 1f)] private float stablerHealFraction = .08f;
+    [SerializeField, Min(0f)] private float stablerCooldown = 10f;
+    [SerializeField, Min(0f)] private float tentHealingPerSecond = 1.5f;
+
+    private PlayerHealth itemHealth;
+    private float nextStablerHeal;
+    private float earnedGloveCrit;
+    private readonly Dictionary<CarStats, float> appliedGloveCrit = new Dictionary<CarStats, float>();
+    private int shanklerStacks, stablerStacks;
+    internal float TentHealing { get; private set; }
+
+    private void RefreshFootItems()
+    {
+        shanklerStacks = GetStacksByName("The Shankler");
+        stablerStacks = GetStacksByName("The Stabler");
+        TentHealing = tentHealingPerSecond * GetStacksByName("Tent");
+    }
+
+    private void ApplyGloveToTurret()
+    {
+        if (carStats == null || earnedGloveCrit <= 0f) return;
+        appliedGloveCrit.TryGetValue(carStats, out float applied);
+        carStats.turretCriticalChance += earnedGloveCrit - applied;
+        appliedGloveCrit[carStats] = earnedGloveCrit;
+    }
+
+    // Only player attacks pass an inventory. Check distance before a lethal hit can
+    // despawn the enemy, and never award a kill for an already dead target.
+    internal static void DealHit(PlayerInventory source, ITurretDamageable target, float damage,
+        Vector3? point = null, float knockback = 0f, int crits = 0)
+    {
+        var enemy = target as HordeEnemy;
+        var structure = target as DestructibleEnemyStructure;
+        bool close = source != null && damage > 0f && (source.shanklerStacks > 0 || source.stablerStacks > 0)
+            && source.itemHealth != null && source.itemHealth.AliveOnFoot
+            && ((enemy != null && !enemy.IsDead) || (structure != null && structure.IsTargetable))
+            && (((Component)target).transform.position - source.transform.position).sqrMagnitude < source.knifeRange * source.knifeRange;
+        uint generation = close && enemy != null ? enemy.SpawnGeneration : 0;
+        if (close) damage += source.shanklerDamage * source.shanklerStacks;
+        if (point.HasValue) target.TakeDamage(damage, point.Value, knockback, crits);
+        else target.TakeDamage(damage, crits);
+
+        if (!close || source.stablerStacks == 0 || Time.time < source.nextStablerHeal) return;
+        if ((enemy != null && (enemy.IsDead || enemy.SpawnGeneration != generation)) ||
+            (structure != null && structure.IsDead))
+        {
+            if (source.itemHealth.Heal(source.itemHealth.MaxHealth * source.stablerHealFraction * source.stablerStacks) > 0f)
+                source.nextStablerHeal = Time.time + source.stablerCooldown;
+        }
+    }
+
     public int TotalEnemiesKilled => totalEnemiesKilled;
 
     private void Awake()
     {
+        itemHealth = GetComponent<PlayerHealth>();
+        RefreshFootItems();
         if (playerStats == null)
             playerStats = GetComponent<PlayerStats>();
 
@@ -546,6 +607,14 @@ public sealed class PlayerInventory : MonoBehaviour
             }
         }
 
+        // Opening counts even if the offer is banished. Only gloves already owned count.
+        float crit = gloveCritPoints * GetStacksByName("Thievin' Glove");
+        if (crit > 0f && playerStats != null)
+        {
+            playerStats.gunCriticalChance += crit;
+            earnedGloveCrit += crit;
+            ApplyGloveToTurret();
+        }
         OpenChoiceMenu(item, crate);
 
         return true;
@@ -710,6 +779,35 @@ public sealed class PlayerInventory : MonoBehaviour
         return 0;
     }
 
+    private const string SodaName = "Bonus Soda";
+    private const float SodaHealthStep = 50f;
+
+    // Keep Soda separate from permanent stats. Health changes take effect immediately
+    // and neither extra stacks nor damage upgrades compound the starting damage.
+    private float SodaPerStack(float startingDamage) =>
+        playerStats == null ? 0f : startingDamage * .25f * Mathf.Floor(playerStats.MaxHealth / SodaHealthStep);
+
+    private float StartingGunDamage => playerStatModifierTotals.TryGetValue(
+        PlayerStatToModify.GunDamagePerPellet, out var totals) ? totals.baseValue : playerStats.gunDamagePerPellet;
+
+    private float StartingTurretDamage(CarStats vehicle) =>
+        carStatModifierTotalsByVehicle.TryGetValue(vehicle, out var byStat) &&
+        byStat.TryGetValue(CarStatToModify.TurretDamagePerShot, out var totals)
+            ? totals.baseValue : vehicle.turretDamagePerShot;
+
+    internal float GunSodaDamage => playerStats == null ? 0f :
+        SodaPerStack(StartingGunDamage) * GetStacksByName(SodaName);
+
+    internal float TurretSodaDamage(CarStats vehicle) => vehicle == null ? 0f :
+        SodaPerStack(StartingTurretDamage(vehicle)) * GetStacksByName(SodaName);
+
+    internal float DisplayDamageBonus(PlayerStatToModify player, CarStatToModify car)
+    {
+        if (player == PlayerStatToModify.GunDamagePerPellet) return GunSodaDamage;
+        if (car == CarStatToModify.TurretDamagePerShot) return TurretSodaDamage(carStats);
+        return 0f;
+    }
+
     /// <summary>
     /// Returns how many stacks of this exact ItemDefinition instance the player owns.
     /// Returns 0 if the item has not been collected.
@@ -766,6 +864,7 @@ public sealed class PlayerInventory : MonoBehaviour
         }
 
         stack.stackCount++;
+        RefreshFootItems();
 
         // Player effects apply immediately. Car effects are applied to the current
         // vehicle if one is assigned, or deferred until SetCurrentCarStats assigns one.
@@ -784,6 +883,16 @@ public sealed class PlayerInventory : MonoBehaviour
     // STAT MODIFIERS
     // ==================================================
 
+    private float PlayerItemMultiplier(ItemStatModifier modifier)
+    {
+        if (modifier.playerStat == PlayerStatToModify.GunFireRate)
+            return playerStats.FlatFireRateItemMultiplier;
+        if (modifier.playerStat == PlayerStatToModify.GunAccuracySpreadDegrees &&
+            modifier.flatPerStack > 0f && playerStats.WeaponProfile != null)
+            return playerStats.WeaponProfile.spreadPenaltyMultiplier;
+        return 1f;
+    }
+
     private void ApplyPlayerStatModifiers(
         ItemDefinition item,
         int addedStacks)
@@ -801,7 +910,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
             float current = GetStatValue(stat, item.displayName);
             var totals = PlayerModifiers(stat, current);
-            float flatMultiplier = stat == PlayerStatToModify.GunFireRate ? playerStats.FlatFireRateItemMultiplier : 1f;
+            float flatMultiplier = PlayerItemMultiplier(modifier);
             SetStatValue(stat, totals.ApplyItem(current, modifier, addedStacks, flatMultiplier,
                 stat == PlayerStatToModify.GunReloadDuration));
         }
@@ -1534,10 +1643,34 @@ public sealed class PlayerInventory : MonoBehaviour
     private string WithStatComparisons(ItemDefinition item, string description)
     {
         var text = new System.Text.StringBuilder(description);
+        if (item.displayName == "Angerjuice Injection" && playerStats != null)
+        {
+            var gun = playerStats.GetComponentInChildren<PlayerGun>(true);
+            int eye = gun != null ? Mathf.Max(0, gun.EvilEyeBonusDamage) : 0;
+            int stacks = GetStackCount(item);
+            float soda = GunSodaDamage;
+            string Preview(int crits) => RewardNumbers.Change(
+                PlayerGun.StandardHitDamage(playerStats, crits, eye, stacks, soda),
+                PlayerGun.StandardHitDamage(playerStats, crits, eye, stacks + 1, soda), "", "75EFBE");
+            text.Append("<line-height=140%>\n</line-height>Low HP damage  ").Append(Preview(0));
+            text.Append("\nLow HP critical damage  ").Append(Preview(1));
+        }
+        else if (item.displayName == SodaName && playerStats != null && playerStats.MaxHealth >= SodaHealthStep)
+        {
+            float gun = playerStats.gunDamagePerPellet + GunSodaDamage;
+            text.Append("\n\nPlayer damage  ").Append(RewardNumbers.Change(gun,
+                gun + SodaPerStack(StartingGunDamage), "", "75EFBE"));
+            if (carStats != null)
+            {
+                float turret = carStats.turretDamagePerShot + TurretSodaDamage(carStats);
+                text.Append("\nTurret damage  ").Append(RewardNumbers.Change(turret,
+                    turret + SodaPerStack(StartingTurretDamage(carStats)), "", "75EFBE"));
+            }
+        }
         bool first = true;
         foreach (var m in item.statModifiers)
         {
-            if (m == null) continue;
+            if (m == null || !m.showOnCard) continue;
             bool vehicle = m.target == ItemStatTarget.Car;
             var player = vehicle ? PlayerStatToModify.None : m.playerStat;
             var car = vehicle ? m.carStat : CarStatToModify.None;
@@ -1547,11 +1680,14 @@ public sealed class PlayerInventory : MonoBehaviour
             float before = vehicle ? GetCarStatValue(car) : GetStatValue(player, string.Empty);
             var totals = vehicle ? CarModifiers(car, before) : PlayerModifiers(player, before);
             bool reload = car == CarStatToModify.TurretReloadTime || player == PlayerStatToModify.GunReloadDuration;
-            float flat = player == PlayerStatToModify.GunFireRate ? playerStats.FlatFireRateItemMultiplier : 1f;
+            float flat = vehicle ? 1f : PlayerItemMultiplier(m);
             float after = totals.PreviewCopy().ApplyItem(before, m, 1, flat, reload);
             string label = vehicle ? CarLabel(car) : PlayerLabel(player);
             string unit = RewardNumbers.Unit(player, car);
             if (label == null) continue;
+            float soda = DisplayDamageBonus(player, car);
+            before += soda;
+            after += soda;
             if (car == CarStatToModify.LaunchAcceleration)
             {
                 before = carStats.EffectiveLaunchAcceleration;
@@ -1988,6 +2124,8 @@ public sealed class PlayerInventory : MonoBehaviour
         if (!TryGetPlayerStatValue(stat, out float currentValue))
             return false;
 
+        // A trade or flat XP reward may be the first change to this weapon.
+        if (stat == PlayerStatToModify.GunDamagePerPellet) PlayerModifiers(stat, currentValue);
         SetStatValue(stat, currentValue + amount);
         return true;
     }
@@ -2012,6 +2150,7 @@ public sealed class PlayerInventory : MonoBehaviour
         if (!TryGetCarStatValue(stat, out float currentValue))
             return false;
 
+        if (stat == CarStatToModify.TurretDamagePerShot) CarModifiers(stat, currentValue);
         SetCarStatValue(stat, currentValue + amount);
         return true;
     }

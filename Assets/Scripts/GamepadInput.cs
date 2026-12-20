@@ -17,6 +17,7 @@ public sealed class GamepadInput : BaseInput
     internal static Vector2 Look { get; private set; }
     internal static bool Active { get; private set; }
     private static Vector2 hat;
+    internal static float DpadY => hat.y;
     private static bool leftPressed, rightPressed, previousLeft, previousRight;
     private static readonly Control[] bindings = new Control[GameInput.Definitions.Count];
     private const string Prefix = "TacticalSalvage.Pad.";

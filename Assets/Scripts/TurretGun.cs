@@ -14,7 +14,6 @@ public class TurretGun : MonoBehaviour
 {
     [Header("References")]
     public CarStats carStats;
-    private PlayerStats playerStats;
     private PlayerInventory playerInventory;
     private CarController owningCar;
     private SupportBeamsVisual supportBeamsVisual;
@@ -300,7 +299,6 @@ public class TurretGun : MonoBehaviour
     {
         var gun = FindObjectOfType<PlayerGun>(true);
         if (gun != null) criticalSmoke = gun.TrailMaterial;
-        playerStats = FindObjectOfType<PlayerStats>();
         playerInventory = FindObjectOfType<PlayerInventory>();
 
         if (markedTargetIndicator != null && indicatorViewSource == null)
@@ -989,7 +987,7 @@ public class TurretGun : MonoBehaviour
             if (driverSeat != null && !driverSeat.IsOccupied && playerInventory != null)
                 finalDamage += 12f * playerInventory.GetStacksByName("Advanced Computer System");
 
-            finalDamage += GetBonusSodaDamage();
+            if (playerInventory != null) finalDamage += playerInventory.TurretSodaDamage(carStats);
 
             if (ramRodStacks > 0)
                 finalDamage *= 1f + ramRodStacks;
@@ -1476,16 +1474,4 @@ public class TurretGun : MonoBehaviour
             criticalHits);
     }
 
-    private float GetBonusSodaDamage()
-    {
-        if (playerStats == null || playerInventory == null)
-            return 0f;
-
-        if (!playerInventory.HasItemByName("Bonus Soda"))
-            return 0f;
-
-        int stacks = playerInventory.GetStacksByName("Bonus Soda");
-
-        return playerStats.MaxHealth * 0.1f * stacks;
-    }
 }

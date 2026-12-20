@@ -796,7 +796,7 @@ public sealed partial class PlayerGun : MonoBehaviour
             foreach (ThunderImpact impact in thunderImpacts)
             {
                 ThunderRoundShockwave.Play(impact.point, impact.normal, thunderRoundRadius, particleMaterial);
-                ExplosionUtility.DamageEnemies(impact.point, thunderRoundRadius, impact.damage, 0f, impact.target);
+                ExplosionUtility.DamageEnemies(impact.point, thunderRoundRadius, impact.damage, 0f, impact.target, source: playerInventory);
             }
         }
 
@@ -976,27 +976,12 @@ public sealed partial class PlayerGun : MonoBehaviour
                     break;
             }
 
-            float finalDamage = CalculateCriticalDamage(
-                damagePerPellet,
-                criticalHits);
-
-            // Apply the remaining bonus from earlier weakpoint kills.
-            if (hasEvilEye)
-                finalDamage += evilEyeBonusDamage;
-
-            if (playerHealth != null &&
-                playerInventory != null &&
-                playerHealth.CurrentHealth <= playerHealth.MaxHealth / 2f)
-            {
-                int stackCount =
-                    playerInventory.GetStacksByName("Angerjuice Injection");
-
-                float damageMultiplier = 1f + (0.5f * stackCount);
-
-                finalDamage *= damageMultiplier;
-            }
-
-            finalDamage += GetBonusSodaDamage();
+            int angerStacks = playerHealth != null && playerInventory != null &&
+                playerHealth.CurrentHealth <= playerHealth.MaxHealth / 2f
+                ? playerInventory.GetStacksByName("Angerjuice Injection") : 0;
+            float finalDamage = StandardHitDamage(playerStats, criticalHits,
+                hasEvilEye ? evilEyeBonusDamage : 0, angerStacks,
+                playerInventory != null ? playerInventory.GunSodaDamage : 0f);
 
             if (ramRodStacks > 0)
                 finalDamage *= 1f + ramRodStacks;
@@ -1121,7 +1106,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
             var enemy = target as HordeEnemy;
             var structure = target as DestructibleEnemyStructure;
-            (target as ITurretDamageable).TakeDamage(damage, point, 0f, 0);
+            PlayerInventory.DealHit(playerInventory, (ITurretDamageable)target, damage, point);
             if ((enemy != null && enemy.IsDead) || (structure != null && structure.IsDead))
                 ApplyScrapHealing();
             confirmedHitThisShot = true;
@@ -1221,11 +1206,7 @@ public sealed partial class PlayerGun : MonoBehaviour
             DestructibleEnemyStructure structure = damageable as DestructibleEnemyStructure;
             bool wasAlive = (enemy != null && !enemy.IsDead) || (structure != null && !structure.IsDead);
 
-            damageable.TakeDamage(
-                finalDamage,
-                hit.point,
-                knockbackForce,
-                criticalHits);
+            PlayerInventory.DealHit(playerInventory, damageable, finalDamage, hit.point, knockbackForce, criticalHits);
 
             int windStacks = playerInventory != null ? playerInventory.GetStacksByName("Wind Bullets") : 0;
             if (enemy != null && !enemy.IsDead && windStacks > 0)
@@ -1235,7 +1216,7 @@ public sealed partial class PlayerGun : MonoBehaviour
                 Material material = metalImpactParticles != null
                     ? metalImpactParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
                     : null;
-                effect.Arm(windStacks, finalDamage, material);
+                effect.Arm(windStacks, finalDamage, material, playerInventory);
             }
 
             // Only reward a kill caused by this PlayerGun.
@@ -1475,29 +1456,14 @@ public sealed partial class PlayerGun : MonoBehaviour
         return criticalHits;
     }
 
-    private float CalculateCriticalDamage(
-    float baseDamage,
-    int criticalHits)
+    // Shared by hits and crate previews. Opening-shot and weakpoint bonuses apply later.
+    internal static float StandardHitDamage(PlayerStats stats, int criticalHits,
+        int evilEyeDamage, int angerStacks, float sodaDamage)
     {
-        if (criticalHits <= 0)
-            return baseDamage;
-
-        return baseDamage * Mathf.Pow(
-            Mathf.Max(1f, criticalDamageMultiplier),
-            criticalHits);
-    }
-
-    private float GetBonusSodaDamage()
-    {
-        if (playerStats == null || playerInventory == null)
-            return 0f;
-
-        if (!playerInventory.HasItemByName("Bonus Soda"))
-            return 0f;
-
-        int stacks = playerInventory.GetStacksByName("Bonus Soda");
-
-        return playerStats.MaxHealth * 0.1f * stacks;
+        float damage = stats.gunDamagePerPellet;
+        if (criticalHits > 0)
+            damage *= Mathf.Pow(Mathf.Max(1f, stats.gunCriticalDamageMultiplier), criticalHits);
+        return (damage + evilEyeDamage) * (1f + .5f * angerStacks) + sodaDamage;
     }
 
     private void ApplyScrapHealing()

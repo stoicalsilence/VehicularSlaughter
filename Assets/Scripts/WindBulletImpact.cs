@@ -13,6 +13,7 @@ public sealed class WindBulletImpact : MonoBehaviour
     private float burstDamage;
     private Vector3 armedPosition;
     private Material particleMaterial;
+    private PlayerInventory source;
     private bool armed;
 
     private void Awake()
@@ -21,10 +22,11 @@ public sealed class WindBulletImpact : MonoBehaviour
         body = GetComponent<Rigidbody>();
     }
 
-    internal void Arm(int stacks, float hitDamage, Material material)
+    internal void Arm(int stacks, float hitDamage, Material material, PlayerInventory attacker = null)
     {
         if (owner == null || owner.IsDead || stacks <= 0) return;
         generation = owner.SpawnGeneration;
+        source = attacker;
         armedPosition = body.position;
         expiresAt = Time.time + .7f;
         burstDamage = Mathf.Max(0f, hitDamage) * (.2f * Mathf.Min(5, stacks));
@@ -78,7 +80,7 @@ public sealed class WindBulletImpact : MonoBehaviour
     {
         armed = false;
         WindBulletBurst.Play(point, particleMaterial);
-        ExplosionUtility.DamageEnemies(point, 2.5f, burstDamage, 0f, owner);
+        ExplosionUtility.DamageEnemies(point, 2.5f, burstDamage, 0f, owner, source: source);
     }
 
     private void OnDisable() => armed = false;

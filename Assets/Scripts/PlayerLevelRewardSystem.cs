@@ -982,7 +982,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             if (reward.customIntegerRanges == null)
                 reward.customIntegerRanges = new IntegerRarityRanges();
 
-            reward.customPercentRanges.Normalize(true);
+            // Legendary turret damage can grant more than 100% of starting damage.
+            reward.customPercentRanges.Normalize(reward.carStat != CarStatToModify.TurretDamagePerShot);
             reward.customFlatRanges.Normalize();
             reward.customIntegerRanges.Normalize();
         }
@@ -1300,7 +1301,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             if (definition.useMinimumValue && currentValue <= definition.minimumValue + 0.0001f && definition.lowerIsBetter)
                 continue;
 
-            if (definition.useMaximumValue && currentValue >= definition.maximumValue - 0.0001f && !definition.lowerIsBetter)
+            if (!definition.lowerIsBetter && currentValue >= RewardMaximum(definition, target) - StatEpsilon)
                 continue;
 
             // Prevent accidentally offering the same enum stat twice in one level-up.
@@ -1389,6 +1390,14 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     // REWARD GENERATION
     // ==================================================
 
+    private float RewardMaximum(RewardDefinition definition, RewardTarget target)
+    {
+        if (target == RewardTarget.Player && definition.playerStat == PlayerStatToModify.GunFireRate &&
+            playerStats != null && playerStats.WeaponProfile != null && playerStats.WeaponProfile.fountainFireRateCap > 0f)
+            return playerStats.WeaponProfile.fountainFireRateCap;
+        return definition.useMaximumValue ? definition.maximumValue : float.PositiveInfinity;
+    }
+
     private RewardOption GenerateReward(RewardDefinition definition, RewardTarget target)
     {
         if (!TryGetStatValue(definition, target, out float currentValue) || !IsFinite(currentValue))
@@ -1403,7 +1412,11 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         var player = target == RewardTarget.Player ? definition.playerStat : PlayerStatToModify.None;
         var car = target == RewardTarget.Vehicle ? definition.carStat : CarStatToModify.None;
 
-        switch (definition.magnitudeMode)
+        float weaponBonus = target == RewardTarget.Player && playerStats != null && playerStats.WeaponProfile != null
+            ? playerStats.WeaponProfile.GetFountainBonus(player, rarity) : 0f;
+        if (weaponBonus > 0f)
+            magnitude = weaponBonus;
+        else switch (definition.magnitudeMode)
         {
             case MagnitudeMode.PercentOfBase:
                 {
@@ -1477,7 +1490,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         float resultingValue = currentValue + requestedDelta;
 
         float minimumAllowed = definition.useMinimumValue ? definition.minimumValue : 0f;
-        float maximumAllowed = definition.useMaximumValue ? definition.maximumValue : float.PositiveInfinity;
+        float maximumAllowed = RewardMaximum(definition, target);
         if (integerReward)
         {
             minimumAllowed = Mathf.Ceil(minimumAllowed);
@@ -1656,8 +1669,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             float scale = points ? option.definition.percentagePointsDisplayScale : 1f;
             string green = ColorUtility.ToHtmlStringRGB(improvementColor);
             string unit = points ? "%" : RewardNumbers.Unit(option.definition.playerStat, option.definition.carStat);
-            string comparison = RewardNumbers.Change(option.originalValue * scale,
-                option.resultingValue * scale, unit, green);
+            float soda = inventory.DisplayDamageBonus(option.definition.playerStat, option.definition.carStat);
+            string comparison = RewardNumbers.Change((option.originalValue + soda) * scale,
+                (option.resultingValue + soda) * scale, unit, green);
 
             HUDRewardCard tactical = At(tacticalCards, i);
             if (tactical != null)

@@ -169,7 +169,8 @@ public sealed class HordeProjectilePool : MonoBehaviour
                     if (playerHealth.TakeDamage(damage, attacker) && patrol != null)
                     {
                         patrol.ReceiveThornsDamage(occupiedCar != null
-                            ? occupiedCar.VehicleThornsDamage : playerHealth.thornsDamage);
+                            ? occupiedCar.VehicleThornsDamage : playerHealth.thornsDamage,
+                            occupiedCar != null ? null : playerHealth.Inventory);
                     }
                 }
                 else if (hit.collider is TerrainCollider)

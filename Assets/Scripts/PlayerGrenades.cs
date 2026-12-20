@@ -233,7 +233,7 @@ public sealed class PlayerGrenades : MonoBehaviour
             explosionVisualScale,
             explosionVisualLifetime,
             playerStats.grenadeFuseSeconds,
-            bounceSound, edgeDamageFraction);
+            bounceSound, edgeDamageFraction, playerStats.GetComponent<PlayerInventory>());
 
         body.isKinematic = false;
         body.useGravity = true;

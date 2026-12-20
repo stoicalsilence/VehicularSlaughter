@@ -36,6 +36,9 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     [Min(0)] public float hoverInterval = .075f;
     private float lastHover = -100f;
     private bool ready;
+    private bool waitForMoveRelease;
+    private int scrollDirection;
+    private float nextScrollTime;
     private HUDItemAction hovered, focused, highlighted;
     private readonly List<RaycastResult> pointerHits = new List<RaycastResult>(16);
     private PointerEventData pointerData;
@@ -64,7 +67,7 @@ public sealed class HUDItemDiscovery : MonoBehaviour
         if(previewImage!=null) previewImage.gameObject.SetActive(showPreview);
         if(previewImage!=null){previewImage.color=Color.white;var fitter=previewImage.GetComponent<AspectRatioFitter>();if(fitter!=null && previewImage.texture!=null && previewImage.texture.height>0) fitter.aspectRatio=(float)previewImage.texture.width/previewImage.texture.height;}
         if(descriptionScroll!=null){Canvas.ForceUpdateCanvases();descriptionScroll.StopMovement();descriptionScroll.verticalNormalizedPosition=1;
-            if(scrollHint!=null)scrollHint.gameObject.SetActive(descriptionScroll.content!=null && descriptionScroll.viewport!=null && descriptionScroll.content.rect.height>descriptionScroll.viewport.rect.height+2);
+            if(scrollHint!=null)scrollHint.gameObject.SetActive(false);
         }
         SetReady(false);
     }
@@ -80,6 +83,7 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     {
         if(previewMount!=null) previewMount.localScale=Vector3.one;
         Canvas.ForceUpdateCanvases();
+        RefreshScrollHint();
         if(tier==ItemRarity.Epic||tier==ItemRarity.Legendary)
         {
             bool top=tier==ItemRarity.Legendary;
@@ -93,6 +97,9 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     }
     public void SetReady(bool value)
     {
+        scrollDirection = 0;
+        // Don't scroll past the first line if the player drove into the crate holding the stick.
+        waitForMoveRelease = Mathf.Abs(GamepadInput.Move.y) > .25f;
         ready=value; hovered=focused=highlighted=null; Paint();
         if(!value) ClearMenuFocus();
     }
@@ -132,17 +139,72 @@ public sealed class HUDItemDiscovery : MonoBehaviour
         hovered=hit!=null&&hit.owner==this?hit:null;pointerHits.Clear();
         if(sound)RefreshHighlight();else{highlighted=hovered;Paint();}
     }
+    // The fitted content includes line spacing and font padding. Only prompt
+    // when the viewport actually cuts off readable text below the current view.
+    private void RefreshScrollHint()
+    {
+        if (scrollHint == null || descriptionScroll == null || description == null) return;
+        var viewport = descriptionScroll.viewport;
+        bool more = false;
+        if (viewport != null && descriptionScroll.verticalNormalizedPosition > .001f)
+        {
+            var info = description.textInfo;
+            for (int i = info.characterCount - 1; i >= 0; --i)
+            {
+                var c = info.characterInfo[i];
+                if (!c.isVisible || c.textElement == null) continue;
+                var glyph = c.textElement.glyph.metrics;
+                float bottom = c.baseLine + (glyph.horizontalBearingY - glyph.height) * c.scale;
+                var point = description.transform.TransformPoint(0f, bottom, 0f);
+                more = viewport.InverseTransformPoint(point).y < viewport.rect.yMin - 1f;
+                if (more || c.lineNumber < info.lineCount - 1) break;
+            }
+        }
+        if (scrollHint.gameObject.activeSelf != more) scrollHint.gameObject.SetActive(more);
+    }
+
+    private void ScrollDescription()
+    {
+        if (descriptionScroll == null || descriptionScroll.content == null || descriptionScroll.viewport == null) return;
+        float overflow = descriptionScroll.content.rect.height - descriptionScroll.viewport.rect.height;
+        if (overflow <= 1f) return;
+
+        Vector2 move = GamepadInput.Move;
+        if (Mathf.Abs(move.y) <= .25f) waitForMoveRelease = false;
+        int direction = Input.GetKey(KeyCode.UpArrow) ? 1 : Input.GetKey(KeyCode.DownArrow) ? -1 :
+            Mathf.RoundToInt(GamepadInput.DpadY);
+        float delta;
+        if (direction != 0)
+        {
+            bool repeat = direction == scrollDirection;
+            if (repeat && Time.unscaledTime < nextScrollTime) return;
+            nextScrollTime = Time.unscaledTime + (repeat ? .1f : .35f);
+            delta = direction * (description != null ? description.fontSize : 26f);
+        }
+        else
+        {
+            float axis = GamepadInput.Look.y;
+            if (axis == 0f && !waitForMoveRelease && Mathf.Abs(move.y) > Mathf.Abs(move.x))
+                axis = move.y;
+            delta = axis * Mathf.Max(overflow, descriptionScroll.viewport.rect.height) * Time.unscaledDeltaTime;
+        }
+        scrollDirection = direction;
+        if (delta == 0f) return;
+        descriptionScroll.StopMovement();
+        descriptionScroll.verticalNormalizedPosition = Mathf.Clamp01(
+            descriptionScroll.verticalNormalizedPosition + delta / overflow);
+    }
+
     private void LateUpdate()
     {
         if(!ready||EventSystem.current==null)return;
-        if (descriptionScroll != null && GamepadInput.Look.y != 0f)
-            descriptionScroll.verticalNormalizedPosition = Mathf.Clamp01(
-                descriptionScroll.verticalNormalizedPosition + GamepadInput.Look.y * Time.unscaledDeltaTime);
+        ScrollDescription();
+        RefreshScrollHint();
         Vector2 mouse=Input.mousePosition;
         if(mouse!=lastPointer){lastPointer=mouse;if(focused!=null){focused=null;ClearMenuFocus();RefreshPointer(true);}}
         if(EventSystem.current.currentSelectedGameObject!=null)return;
-        bool reverse=Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow);
-        if(!GamepadInput.Active&&!reverse&&!Input.GetKeyDown(KeyCode.RightArrow)&&!Input.GetKeyDown(KeyCode.DownArrow))return;
+        bool reverse=Input.GetKeyDown(KeyCode.LeftArrow);
+        if(!GamepadInput.Active&&!reverse&&!Input.GetKeyDown(KeyCode.RightArrow))return;
         if(actions==null)return;
         for(int i=0;i<actions.Length;i++)
         {var a=actions[reverse?actions.Length-1-i:i];if(a!=null&&a.Available){EventSystem.current.SetSelectedGameObject(a.gameObject);break;}}

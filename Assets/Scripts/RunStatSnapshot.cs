@@ -78,7 +78,8 @@ internal sealed class RunStatSnapshot
         core.Add("Thorns damage", stats.thornsDamage);
 
         var gun = AddGroup("WEAPON", PlayerGroups, starting);
-        gun.Add("Damage per pellet", stats.gunDamagePerPellet);
+        var inventory = stats.GetComponent<PlayerInventory>();
+        gun.Add("Damage per pellet", stats.gunDamagePerPellet + (inventory != null ? inventory.GunSodaDamage : 0f));
         gun.Add("Pellets per shot", stats.gunPelletsPerShot);
         gun.Add("Knockback", stats.gunKnockbackForce);
         gun.Add("Fire rate", stats.gunFireRate, " shots/s");
@@ -113,12 +114,14 @@ internal sealed class RunStatSnapshot
         var carController = stats.GetComponent<CarController>();
         var gun = carController != null ? carController.VehicleTurret : null;
         var turret = AddGroup("TURRET", CarGroups, starting);
+        var inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
+        float damage = stats.turretDamagePerShot + (inventory != null ? inventory.TurretSodaDamage(stats) : 0f);
         if (stats.turretPelletsPerShot > 1)
         {
-            turret.Add("Pellet damage", stats.turretDamagePerShot);
+            turret.Add("Pellet damage", damage);
             turret.Add("Pellets per shot", stats.turretPelletsPerShot);
         }
-        else turret.Add("Shot damage", stats.turretDamagePerShot);
+        else turret.Add("Shot damage", damage);
         turret.Add("Knockback", stats.turretKnockbackForce);
         turret.Add("Fire rate", gun != null && gun.carStats == stats ? gun.EffectiveFireRate : stats.turretFireRate, " shots/s");
         turret.Add("Critical chance", stats.turretCriticalChance, "%");

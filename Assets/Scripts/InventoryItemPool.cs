@@ -14,6 +14,9 @@ public sealed class InventoryItemPool : ScriptableObject
         foreach (var item in items)
         {
             if (item == null) continue;
+            // TextMeshPro draws over the current line on a standalone carriage return.
+            if (item.description != null && item.description.Contains("\r"))
+                item.description = item.description.Replace("\r\n", "\n").Replace('\r', '\n');
             if (string.IsNullOrEmpty(item.unlockId) || !ids.Add(item.unlockId))
             {
                 item.unlockId = System.Guid.NewGuid().ToString("N");

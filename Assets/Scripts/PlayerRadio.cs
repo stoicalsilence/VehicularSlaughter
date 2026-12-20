@@ -144,6 +144,9 @@ public sealed class PlayerRadio : MonoBehaviour
     private float nextRepositionTime;
     private float nextRespawnTime;
     private float nextAirstrikeTime;
+    private float nextBeaconTime;
+    internal float BeaconCooldownRemaining => Mathf.Max(0f, nextBeaconTime - Time.time);
+    internal bool HasBeacon => inventory != null && inventory.HasItemByName("Dead Man's Beacon");
 
     private bool playerGunWasEnabled;
     private bool hasValidPlacement;
@@ -725,9 +728,10 @@ public sealed class PlayerRadio : MonoBehaviour
     /// </summary>
     public void RequestBeaconAirstrike(Vector3 deathPosition)
     {
-        if (!isActiveAndEnabled || playerStats == null)
+        if (!isActiveAndEnabled || playerStats == null || BeaconCooldownRemaining > 0f)
             return;
 
+        nextBeaconTime = Time.time + .25f * playerStats.radioAirstrikeCooldown;
         Quaternion direction = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         if (airSupportInbound != null)
             AudioManager.Play2D(airSupportInbound, 0.3f);
@@ -809,7 +813,7 @@ public sealed class PlayerRadio : MonoBehaviour
         float damage = playerStats.radioAirstrikeDamage * playerStats.radioAirstrikeDamageMultiplier;
         ExplosionUtility.Explode(airstrikeExplosion, point, point + Vector3.up * 2f,
             radius, damage, airstrikeKnockbackForce, scale, airstrikeExplosionLifetime, airstrikeEdgeDamage,
-            airstrikeStructureDamageMultiplier);
+            airstrikeStructureDamageMultiplier, inventory);
 
         // Only enemies and structures take damage. Use the existing launch grace for overlapping blasts.
         if (radius <= 0f) return;

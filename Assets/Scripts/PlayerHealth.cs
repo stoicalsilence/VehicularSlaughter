@@ -87,6 +87,8 @@ public sealed class PlayerHealth : MonoBehaviour
     private float enemyContactGracePeriod = 0.2f;
 
     private CharacterController characterController;
+    internal PlayerInventory Inventory { get; private set; }
+    internal bool AliveOnFoot => currentHealth > 0f && (vehicleInteractor == null || !vehicleInteractor.IsInVehicle);
     private readonly Collider[] enemyOverlapBuffer = new Collider[64];
 
     public float CurrentHealth => currentHealth;
@@ -142,6 +144,8 @@ public sealed class PlayerHealth : MonoBehaviour
         currentHealth = maxHealth;
 
         characterController = GetComponent<CharacterController>();
+        chunkyMovement = GetComponent<Q3Movement.Q3PlayerController>();
+        Inventory = GetComponent<PlayerInventory>();
 
         if (vehicleInteractor == null)
             vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
@@ -150,6 +154,15 @@ public sealed class PlayerHealth : MonoBehaviour
     private void LateUpdate()
     {
         DetectEnemiesTouchingPlayer();
+        // Check after movement. Tent is independent of the normal post-damage regen delay.
+        if (Inventory != null && Inventory.TentHealing > 0f && AliveOnFoot && currentHealth < MaxHealth &&
+            Time.deltaTime > 0f && characterController != null && characterController.enabled &&
+            (chunkyMovement != null ? chunkyMovement.IsGrounded : characterController.isGrounded))
+        {
+            Vector3 velocity = characterController.velocity;
+            if (velocity.x * velocity.x + velocity.z * velocity.z < .0025f)
+                Heal(Inventory.TentHealing * Time.deltaTime, showFeedback: false);
+        }
     }
 
 
@@ -366,7 +379,7 @@ public sealed class PlayerHealth : MonoBehaviour
         // Thorns: damage the enemy that attacked the player.
         if (attacker != null && !attacker.IsDead && thornsDamage > 0f)
         {
-            attacker.ReceiveThornsDamage(thornsDamage);
+            PlayerInventory.DealHit(Inventory, attacker, thornsDamage);
         }
 
         return true;

@@ -25,6 +25,49 @@ public sealed class PlayerGunProfile : ScriptableObject
     public bool automaticFire = true;
     public bool reloadAutomaticallyWhenEmpty = true;
 
+    [System.Serializable]
+    public struct FountainBonus
+    {
+        [Min(0)] public float common, rare, epic, legendary;
+
+        public float Get(ItemRarity rarity)
+        {
+            switch (rarity)
+            {
+                case ItemRarity.Common: return common;
+                case ItemRarity.Rare: return rare;
+                case ItemRarity.Epic: return epic;
+                case ItemRarity.Legendary: return legendary;
+                default: return 0f;
+            }
+        }
+    }
+
+    [Header("XP Fountain overrides (0 uses shared reward)")]
+    [Tooltip("Flat damage gained per upgrade.")]
+    public FountainBonus damageBonus;
+    [Tooltip("Additional shots per second.")]
+    public FountainBonus fireRateBonus;
+    [Tooltip("Additional rounds, rounded to whole numbers.")]
+    public FountainBonus magazineBonus;
+    [Min(0), Tooltip("Maximum shots per second from fountain upgrades. Crates can exceed this.")]
+    public float fountainFireRateCap;
+
+    [Header("Crate modifiers")]
+    [Min(0), Tooltip("Multiplier for added spread in degrees from items such as Assorted Popsicles.")]
+    public float spreadPenaltyMultiplier = 1f;
+
+    public float GetFountainBonus(PlayerStatToModify stat, ItemRarity rarity)
+    {
+        switch (stat)
+        {
+            case PlayerStatToModify.GunDamagePerPellet: return damageBonus.Get(rarity);
+            case PlayerStatToModify.GunFireRate: return fireRateBonus.Get(rarity);
+            case PlayerStatToModify.GunMagazineSize: return magazineBonus.Get(rarity);
+            default: return 0f;
+        }
+    }
+
     [Header("Animation")]
     [Tooltip("Assigned to the scene's matching viewmodel Animator at run start.")]
     public RuntimeAnimatorController animatorController;
@@ -70,6 +113,7 @@ public sealed class PlayerGunProfile : ScriptableObject
 
     public void ApplyStartingStats(PlayerStats stats)
     {
+        stats.WeaponProfile = this;
         stats.gunDamagePerPellet = Mathf.Max(0f, damagePerPellet);
         stats.gunPelletsPerShot = Mathf.Max(1, pelletsPerShot);
         stats.gunKnockbackForce = Mathf.Max(0f, knockbackForce);

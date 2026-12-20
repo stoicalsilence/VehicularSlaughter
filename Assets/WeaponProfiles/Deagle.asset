@@ -25,6 +25,9 @@ MonoBehaviour:
   pierces: 0
   automaticFire: 1
   reloadAutomaticallyWhenEmpty: 1
+  damageBonus: {common: 3, rare: 6, epic: 10, legendary: 15}
+  fireRateBonus: {common: 0.3, rare: 0.6, epic: 1, legendary: 1.4}
+  magazineBonus: {common: 2, rare: 3, epic: 4, legendary: 6}
   animatorController: {fileID: 9100000, guid: 218f1d7280d19e84e8b30f3d8b1b510d, type: 2}
   idleAnim: {fileID: 7400000, guid: 1037d2336615ce841bc3698e22f60401, type: 2}
   shootAnim: {fileID: 7400000, guid: 95c2da80071c2bb47b1526950c2e9cfa, type: 2}

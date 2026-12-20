@@ -21,12 +21,30 @@ MonoBehaviour:
   criticalChance: 15
   criticalDamageMultiplier: 2
   magazineSize: 5
+  magazineRewardMultiplier: 1
   reloadDuration: 4.5
   maxShotDistance: 999
   pierces: 1
   movementSpeedOffset: -1
   automaticFire: 0
   reloadAutomaticallyWhenEmpty: 1
+  damageBonus:
+    common: 4
+    rare: 8
+    epic: 13
+    legendary: 20
+  fireRateBonus:
+    common: 0.1
+    rare: 0.2
+    epic: 0.3
+    legendary: 0.4
+  magazineBonus:
+    common: 2
+    rare: 3
+    epic: 4
+    legendary: 5
+  fountainFireRateCap: 0
+  spreadPenaltyMultiplier: 0.5
   animatorController: {fileID: 9100000, guid: a0e194e14fc5bef45a5518366cf3d603, type: 2}
   idleAnim: {fileID: 7400000, guid: e548bb7eef79c24439a34d27af9aa93b, type: 2}
   shootAnim: {fileID: 7400000, guid: 646865ba8d66f45448af44d2eaeaa783, type: 2}

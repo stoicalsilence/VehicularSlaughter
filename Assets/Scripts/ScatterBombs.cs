@@ -189,7 +189,7 @@ public sealed class ScatterBombs : MonoBehaviour
                     damage,
                     knockback,
                     explosionScale,
-                    explosionLifetime);
+                    explosionLifetime, source: playerInventory);
             }
             finally
             {

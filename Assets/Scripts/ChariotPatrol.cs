@@ -350,7 +350,7 @@ public sealed class ChariotPatrol : MonoBehaviour
             if (interactor.IsInVehicle || Time.time < nextPlayerImpact) return;
             nextPlayerImpact = Time.time + 1.1f;
             if (player.TakeDamage(Mathf.Clamp(impactSpeed * footRamDamagePerSpeed, footRamDamageMinimum, Mathf.Max(footRamDamageMinimum, footRamDamageMaximum))))
-                ReceiveThornsDamage(player.thornsDamage);
+                ReceiveThornsDamage(player.thornsDamage, player.Inventory);
             player.TryApplyChunkyLaunch(Vector3.ClampMagnitude(Vector3.ProjectOnPlane(body.velocity, Vector3.up) * .65f, 11f) + Vector3.up * 6f);
             return;
         }
@@ -364,9 +364,9 @@ public sealed class ChariotPatrol : MonoBehaviour
         ExplosionUtility.DamageEnemies(transform.position + Vector3.up, deathBlastRadius, deathBlastDamage, deathBlastKnockback, destroyed);
     }
 
-    public void ReceiveThornsDamage(float damage)
+    public void ReceiveThornsDamage(float damage, PlayerInventory source = null)
     {
-        if (IsAlive && damage > 0f) health.TakeDamage(damage, 0);
+        if (IsAlive && damage > 0f) PlayerInventory.DealHit(source, health, damage);
     }
 
     public void ReceiveKnockback(Vector3 source, float force)

@@ -16,6 +16,7 @@ MonoBehaviour:
   pelletsPerShot: 1
   knockbackForce: 2
   fireRate: 12
+  flatFireRateItemMultiplier: 1
   accuracySpreadDegrees: 1.25
   criticalChance: 0
   criticalDamageMultiplier: 2
@@ -27,6 +28,23 @@ MonoBehaviour:
   movementSpeedOffset: -1
   automaticFire: 1
   reloadAutomaticallyWhenEmpty: 1
+  damageBonus:
+    common: 2
+    rare: 3
+    epic: 5
+    legendary: 7
+  fireRateBonus:
+    common: 0
+    rare: 0
+    epic: 0
+    legendary: 0
+  magazineBonus:
+    common: 0
+    rare: 0
+    epic: 0
+    legendary: 0
+  fountainFireRateCap: 36
+  spreadPenaltyMultiplier: 1
   animatorController: {fileID: 9100000, guid: feb7760dc3794a84dab70d7bfe1b2fa3, type: 2}
   idleAnim: {fileID: 7400000, guid: 435b86659cc2f714cb504b0ea69260b0, type: 2}
   shootAnim: {fileID: 7400000, guid: eb4939f1ce6e88d49ba94a3d7078e07e, type: 2}
@@ -35,6 +53,23 @@ MonoBehaviour:
   animationBlendTime: 0.04
   reloadAnimationReferenceDuration: 3.5
   reloadSpeedParameter: ReloadSpeed
+  boltAction:
+    enabled: 0
+    cycle: {fileID: 0}
+    open: {fileID: 0}
+    insertClip: {fileID: 0}
+    insertRound: {fileID: 0}
+    close: {fileID: 0}
+    roundsPerClip: 5
+    referenceCapacity: 5
+    shotRecoveryDuration: 0.15
+    cycleDuration: 1
+    openDuration: 1
+    insertClipDuration: 1.5
+    insertRoundDuration: 0.6
+    closeDuration: 0.8
+    insertCommitFraction: 0.8
+    ejectFraction: 0.4
   fireSound: {fileID: 8300000, guid: cd6c0b1323c07ed43a11df5662ea38e4, type: 3}
   fireSoundVolume: 1
   reloadSound: {fileID: 0}

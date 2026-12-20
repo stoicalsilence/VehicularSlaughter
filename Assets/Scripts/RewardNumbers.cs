@@ -31,11 +31,22 @@ internal static class RewardNumbers
         if (IsMagazine(player, car)) return " rounds";
         if (player == PlayerStatToModify.GunFireRate || car == CarStatToModify.TurretFireRate) return " shots/s";
         if (player == PlayerStatToModify.GunReloadDuration || car == CarStatToModify.TurretReloadTime ||
-            player == PlayerStatToModify.RadioAirstrikeCooldown || player == PlayerStatToModify.GrenadeRechargeSeconds) return " s";
+            player == PlayerStatToModify.RadioAirstrikeCooldown || player == PlayerStatToModify.GrenadeRechargeSeconds ||
+            player == PlayerStatToModify.DamageCooldown || player == PlayerStatToModify.RadioRepositionCooldown ||
+            player == PlayerStatToModify.RadioRespawnCooldown || player == PlayerStatToModify.RadioAirstrikeDelay ||
+            player == PlayerStatToModify.GrenadeFuseSeconds || car == CarStatToModify.EnemyContactDamageCooldown) return " s";
         if (car == CarStatToModify.TurretDetectionRange || car == CarStatToModify.CarExplosionDamageRange ||
-            player == PlayerStatToModify.GrenadeExplosionRadius) return " m";
+            player == PlayerStatToModify.GrenadeExplosionRadius || player == PlayerStatToModify.GunMaxShotDistance ||
+            car == CarStatToModify.TurretMaxShotDistance) return " m";
+        if (player == PlayerStatToModify.GroundMoveSpeed || player == PlayerStatToModify.AirMoveSpeed ||
+            player == PlayerStatToModify.StrafeMaxSpeed || player == PlayerStatToModify.JumpForce ||
+            player == PlayerStatToModify.GrenadeThrowSpeed) return " m/s";
+        if (player == PlayerStatToModify.XPGain || player == PlayerStatToModify.GunCriticalDamageMultiplier ||
+            car == CarStatToModify.TurretCriticalDamageMultiplier || player == PlayerStatToModify.RadioAirstrikeDamageMultiplier)
+            return "x";
         if (player == PlayerStatToModify.GunCriticalChance || car == CarStatToModify.TurretCriticalChance) return "%";
-        if (player == PlayerStatToModify.GunAccuracySpreadDegrees || car == CarStatToModify.TurretAccuracySpreadDegrees) return "°";
+        if (player == PlayerStatToModify.GunAccuracySpreadDegrees || car == CarStatToModify.TurretAccuracySpreadDegrees ||
+            car == CarStatToModify.MaxSteeringAngle) return "°";
         if (player == PlayerStatToModify.MaxHealth || car == CarStatToModify.MaxVehicleHealth) return " HP";
         if (player == PlayerStatToModify.HPRegeneration) return " HP/s";
         if (car == CarStatToModify.MaxSpeed || car == CarStatToModify.MaxReverseSpeed) return " km/h";
@@ -43,12 +54,12 @@ internal static class RewardNumbers
         return "";
     }
 
-    public static string Change(float before, float after, string unit, string color)
+    public static string Change(float before, float after, string unit, string color, string numberFormat = "0.##")
     {
-        string format = Mathf.Abs(after - before) < .01f ? FormatFor(after - before) : "0.##";
+        string format = Mathf.Abs(after - before) < .01f ? FormatFor(after - before) : numberFormat;
         string from = before.ToString(format, CultureInfo.InvariantCulture);
         string to = after.ToString(format, CultureInfo.InvariantCulture);
-        return $"{from} -> <color=#{color}>{to}{unit}</color>";
+        return string.IsNullOrEmpty(color) ? $"{from} -> {to}{unit}" : $"{from} -> <color=#{color}>{to}{unit}</color>";
     }
 
     public static string Percent(float points) => Number(points) + "%";

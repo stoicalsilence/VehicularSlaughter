@@ -510,19 +510,26 @@ public sealed class StatTradeSystem : MonoBehaviour
 
     private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
-    private string Describe(Offer offer) => FormatChange(offer.bonus, bonusColor) + "\n\n" +
-        FormatChange(offer.penalty, penaltyColor);
-
-    private static string FormatChange(Change change, Color color)
+    private static (string name, string amount, string comparison) FormatChange(Change change, string tint)
     {
+        var player = change.definition is PlayerTradeStat p ? p.stat : PlayerStatToModify.None;
+        var car = change.definition is VehicleTradeStat v ? v.stat : CarStatToModify.None;
         string name = change.definition.displayName;
         if (string.IsNullOrWhiteSpace(name))
-            name = change.definition is PlayerTradeStat p ? p.stat.ToString() : ((VehicleTradeStat)change.definition).stat.ToString();
-        if (change.IsVehicle) name = "Vehicle: " + name;
+            name = change.IsVehicle ? car.ToString() : player.ToString();
         float percent = change.Delta / change.before * 100f;
-        string amount = percent.ToString("+0.#;-0.#;0") + "%";
-        return $"<color=#{ColorUtility.ToHtmlStringRGB(color)}><b>{amount} {name}</b></color>\n" +
-               $"{change.before:0.###} -> {change.after:0.###}";
+        string amount = percent.ToString("+0.#;-0.#;0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        // Keep the third decimal for trades like halving the Kar98k's 0.05 degree spread.
+        string comparison = RewardNumbers.Change(change.before, change.after, RewardNumbers.Unit(player, car), tint, "0.###");
+        return (name, amount, comparison);
+    }
+
+    private string DescribeChange(Change change, Color color)
+    {
+        string hex = ColorUtility.ToHtmlStringRGB(color);
+        var row = FormatChange(change, enhancedVisibility ? hex : null);
+        string name = change.IsVehicle ? "Vehicle: " + row.name : row.name;
+        return $"<color=#{hex}><b>{row.amount} {name}</b></color>\n{row.comparison}";
     }
 
     private void BindOffer(ChoiceUI ui, Offer offer)
@@ -533,21 +540,18 @@ public sealed class StatTradeSystem : MonoBehaviour
             BindChange(ui.card, offer.penalty, false);
         }
         else if (ui.description != null)
-        { ui.description.richText = true; ui.description.text = Describe(offer); }
+        {
+            ui.description.richText = true;
+            ui.description.text = DescribeChange(offer.bonus, bonusColor) + "\n\n" + DescribeChange(offer.penalty, penaltyColor);
+        }
     }
     private void BindChange(HUDStatTradeCard card, Change change, bool benefit)
     {
-        string name = change.definition.displayName;
-        if (string.IsNullOrWhiteSpace(name))
-            name = change.definition is PlayerTradeStat p ? p.stat.ToString() : ((VehicleTradeStat)change.definition).stat.ToString();
         string category = change.IsVehicle ? "VEHICLE" : "PLAYER";
-        string amount = (change.Delta / change.before * 100f).ToString("+0.#;-0.#;0") + "%";
         Color resultTint = benefit ? bonusColor : penaltyColor;
-        string comparison = enhancedVisibility
-            ? $"{change.before:0.###} -> <color=#{ColorUtility.ToHtmlStringRGB(resultTint)}>{change.after:0.###}</color>"
-            : $"{change.before:0.###} -> {change.after:0.###}";
-        if (benefit) card.SetBenefit(category, name, amount, comparison, bonusColor);
-        else card.SetCost(category, name, amount, comparison, penaltyColor);
+        var row = FormatChange(change, enhancedVisibility ? ColorUtility.ToHtmlStringRGB(resultTint) : null);
+        if (benefit) card.SetBenefit(category, row.name, row.amount, row.comparison, resultTint);
+        else card.SetCost(category, row.name, row.amount, row.comparison, resultTint);
     }
 
     private void SelectA() => Select(0);

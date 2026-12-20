@@ -15,6 +15,8 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
     [SerializeField] private AmmoCounterMeter vehicleMeter;
 
     private Object previousSource;
+    private PlayerRadio radio;
+    private BeaconAmmoBadge beaconBadge;
     private bool hasMode;
     private bool previousInVehicle;
 
@@ -24,6 +26,7 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
             playerGun = vehicleInteractor.GetComponentInChildren<PlayerGun>(true);
         if (vehicleInteractor == null && playerGun != null)
             vehicleInteractor = playerGun.GetComponentInParent<PlayerVehicleInteractor>();
+        if (vehicleInteractor != null) radio = vehicleInteractor.GetComponent<PlayerRadio>();
         if (playerMeter == null && playerAmmoRoot != null)
             playerMeter = playerAmmoRoot.GetComponentInChildren<AmmoCounterMeter>(true);
         if (vehicleMeter == null && vehicleAmmoRoot != null)
@@ -62,6 +65,17 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
         previousSource = source;
         previousInVehicle = inVehicle;
         hasMode = true;
+
+        if (radio != null && radio.HasBeacon)
+        {
+            if (beaconBadge == null)
+                beaconBadge = Instantiate(HudWidgets.Current.beacon, show.transform, false);
+            else if (beaconBadge.transform.parent != show.transform)
+                beaconBadge.transform.SetParent(show.transform, false);
+            beaconBadge.Present(radio.BeaconCooldownRemaining, !inVehicle && playerGun != null && playerGun.EvilEyeBonusDamage >= 0);
+        }
+        else if (beaconBadge != null && beaconBadge.gameObject.activeSelf)
+            beaconBadge.gameObject.SetActive(false);
 
         if (inVehicle)
         {

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   items:
   - displayName: Health Pack
-    description: Regenerate 0.5 HP per second
+    description: Slightly increase Health Regeneration
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -28,6 +28,7 @@ MonoBehaviour:
       flatPerStack: 0.5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Coin of Quaternius
     description: 
     rarity: 0
@@ -43,8 +44,9 @@ MonoBehaviour:
       flatPerStack: 3
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Bean
-    description: +15 Max Player HP
+    description: Increases Maximum Health.
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -58,6 +60,7 @@ MonoBehaviour:
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Radar Dish
     description: Increases turret detection range.
     rarity: 0
@@ -73,8 +76,9 @@ MonoBehaviour:
       flatPerStack: 0
       percentPerStack: 0.25
       stackingMode: 0
+      showOnCard: 1
   - displayName: Latest Model Walkie Talkie
-    description: Reduce Airstrike Cooldown by 5 seconds
+    description: Reduces airstrike cooldown.
     rarity: 0
     allowDuplicates: 1
     maxStacks: 8
@@ -88,8 +92,9 @@ MonoBehaviour:
       flatPerStack: -5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Pokey boi
-    description: +15 Player Thorns & Car Thorns
+    description: Increase Player Thorns & Car Thorns
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -103,12 +108,14 @@ MonoBehaviour:
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 19
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: A Single Sneaker
     description: Increases Player Movement Speed
     rarity: 0
@@ -124,14 +131,16 @@ MonoBehaviour:
       flatPerStack: 0.7
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 8
       carStat: 0
       flatPerStack: 0.7
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Putey (Happy)
-    description: +15 Max Car Durability
+    description: Increases your car's maximum durability
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -145,8 +154,9 @@ MonoBehaviour:
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Putey (Angry)
-    description: Increases bullet damage.
+    description: Increases bullet damage
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -160,14 +170,16 @@ MonoBehaviour:
       flatPerStack: 0
       percentPerStack: 0.5
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 22
       flatPerStack: 0
       percentPerStack: 0.5
       stackingMode: 0
+      showOnCard: 1
   - displayName: Spicy Slice
-    description: +10% Crit Chance for Player Gun and Car Turret
+    description: Increases Crit Chance for Player Gun and Car Turret
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -181,12 +193,14 @@ MonoBehaviour:
       flatPerStack: 10
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 26
       flatPerStack: 10
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Bunny Ears
     description: Improves Player Bunnyhopping
     rarity: 1
@@ -202,24 +216,28 @@ MonoBehaviour:
       flatPerStack: 0.5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 11
       carStat: 0
       flatPerStack: 0.5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 13
       carStat: 0
       flatPerStack: 0.5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 14
       carStat: 0
       flatPerStack: 0.5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Scrap
     description: Every Player Gun kill heals Car Durability by 1
     rarity: 1
@@ -235,6 +253,7 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Advanced Computer System
     description: Car Turret deals +12 damage if the car is unpiloted
     rarity: 1
@@ -250,8 +269,9 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Wind Bullets
-    description: Increases Bullet Knockback. A knocked enemy hitting a wall or another
+    description: Increases bullet knockback. A knocked enemy hitting a wall or another
       enemy bursts for 20% of the hit's damage per stack.
     rarity: 1
     allowDuplicates: 1
@@ -263,15 +283,17 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 23
-      flatPerStack: 0
-      percentPerStack: 0.5
+      flatPerStack: 5
+      percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 22
       carStat: 0
-      flatPerStack: 0
-      percentPerStack: 0.5
+      flatPerStack: 5
+      percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Lucky Bullet
     description: The first shot of each magazine has +25% Crit Chance per stack
     rarity: 1
@@ -292,7 +314,7 @@ MonoBehaviour:
     unlockId: 5c2b9a9a19be485dbbc3c3d567d39e09
     statModifiers: []
   - displayName: AP-46
-    description: Increases Gun and Turret's Fire Rate.
+    description: Increases Gun and Turret's Fire Rate
     rarity: 1
     allowDuplicates: 1
     maxStacks: 30
@@ -306,12 +328,14 @@ MonoBehaviour:
       flatPerStack: 0
       percentPerStack: 0.1
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 23
       carStat: 0
       flatPerStack: 0
       percentPerStack: 0.1
       stackingMode: 0
+      showOnCard: 1
   - displayName: Hot Wheel
     description: Increase Car Acceleration & Ram Damage
     rarity: 1
@@ -323,34 +347,25 @@ MonoBehaviour:
     statModifiers:
     - target: 1
       playerStat: 0
-      carStat: 1
-      flatPerStack: 20
-      percentPerStack: 0
-      stackingMode: 0
-    - target: 1
-      playerStat: 0
       carStat: 34
       flatPerStack: 3
       percentPerStack: 0
       stackingMode: 0
-    - target: 1
-      playerStat: 0
-      carStat: 2
-      flatPerStack: 10
-      percentPerStack: 0
-      stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 13
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 12
       flatPerStack: 15
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 0
   - displayName: Ammo Box
     description: Increases turret magazine capacity and reload speed.
     rarity: 1
@@ -366,14 +381,16 @@ MonoBehaviour:
       flatPerStack: 0
       percentPerStack: 0.3
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 29
       flatPerStack: 0
       percentPerStack: -0.08
       stackingMode: 1
+      showOnCard: 1
   - displayName: Gas Can
-    description: +25 Car Explosion Damage and increase Explosion Radius by 5 meters.
+    description: Increases your car's explosion damage and radius.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 30
@@ -387,14 +404,16 @@ MonoBehaviour:
       flatPerStack: 25
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 21
       flatPerStack: 5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Set of Armor
-    description: Reduce incoming damage by 10% and gain 5 Thorns Damage per stack
+    description: Reduces incoming damage and gain thorns damage.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 9
@@ -408,24 +427,78 @@ MonoBehaviour:
       flatPerStack: 5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 19
       flatPerStack: 5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 46
       carStat: 0
       flatPerStack: 0
       percentPerStack: -0.11111111
       stackingMode: 1
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 33
       flatPerStack: 0
       percentPerStack: -0.11111111
       stackingMode: 1
+      showOnCard: 1
+  - displayName: The Shankler
+    description: 'On foot: Deal 8 bonus damage to enemies to enemies <5 meters away
+      from you'
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 8
+    previewPrefab: {fileID: 637975211249386835, guid: 2e8a6717fa0043e4d8dc122b88aa845a, type: 3}
+    unlockedByDefault: 1
+    unlockId: cf555a0e1ef14fe1b2ef74906f6f46cd
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
+  - displayName: The Stabler
+    description: 'On foot: When killing an enemy <5 meters away from you, heal for
+      8% of your Max Health. 10 second cooldown'
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 8
+    previewPrefab: {fileID: 919132149155446097, guid: 05c43fc56ed15a749b8c06978c1c49da, type: 3}
+    unlockedByDefault: 0
+    unlockId: a78857c0914a45a2a4b016f3f2cfc75a
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
+  - displayName: Tent
+    description: On foot, standing still restores 1.5 HP/s per stack
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 5902039451741809482, guid: a14e410a2366f0041bf8b6a14dcf1856, type: 3}
+    unlockedByDefault: 1
+    unlockId: 7df25478d4b74301a854324967ba63ba
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
   - displayName: Overclocked GPU
     description: Killing a *marked* Elite / EMP enemy overclocks your turret, temporarily
       increasing fire rate and reload speed.
@@ -442,8 +515,9 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Ghoul Figurine
-    description: Increase Player Jump Height
+    description: Increases Player jump height
     rarity: 1
     allowDuplicates: 1
     maxStacks: 30
@@ -457,6 +531,7 @@ MonoBehaviour:
       flatPerStack: 2.5
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Bow
     description: Bullets pierce +1 Enemy
     rarity: 2
@@ -472,6 +547,7 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Support Beams
     description: While Parking Brake is active, each stack grants the Car Turret
       +20% Fire Rate, -20% Reload Duration, and +15% Detection Range.
@@ -488,6 +564,7 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Scatter Bombs
     description: Killing an enemy has a (5% * Stacks) chance to drop scatter bombs.
       Amount of bombs = Item Stacks
@@ -504,6 +581,7 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Arrow
     description: Every shot ricochets to 1 nearby enemy per stack with partial damage
       per jump.
@@ -514,8 +592,24 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: aea33141fec54ef9b0c452f0aedf04bd
     statModifiers: []
+  - displayName: Thievin' Glove
+    description: When opening an Item Crate, gain +1% Crit Chance for Gun & Turret
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 933240455953544052, guid: 224df013db9644646819c32ba5ae750a, type: 3}
+    unlockedByDefault: 1
+    unlockId: 31c681fb96144cf8be4fdd6db4778bb3
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
   - displayName: Ram Rod
-    description: First shot of every magazine deals +100% damage
+    description: First shot of every magazine deals double damage
     rarity: 2
     allowDuplicates: 0
     maxStacks: 1
@@ -529,8 +623,9 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Bonus Soda
-    description: Add 10% of Max HP to Bullet Damage per stack
+    description: Gain +25% base bullet damage for every 50 Max HP.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5
@@ -554,24 +649,28 @@ MonoBehaviour:
       flatPerStack: 0
       percentPerStack: 0.35
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 25
       flatPerStack: 2
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 23
       carStat: 0
       flatPerStack: 0
       percentPerStack: 0.35
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 24
       carStat: 0
       flatPerStack: 2
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: CEO Grindset Self-Help Book
     description: Gain extra XP Gain for each banked level up (5% more XP per level)
     rarity: 2
@@ -587,8 +686,10 @@ MonoBehaviour:
       flatPerStack: 3
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Angerjuice Injection
-    description: Player Gun deals +50% more Damage at below 50% HP
+    description: At 50% HP or less, amplify gun damage by 50% per stack, including
+      critical hits.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 10
@@ -611,6 +712,7 @@ MonoBehaviour:
       flatPerStack: 0
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: An Actual Rabbit
     description: Automatic Perfect Bunnyhop (Hold down Jump) & Better Bunnyhop
     rarity: 3
@@ -623,21 +725,24 @@ MonoBehaviour:
     - target: 0
       playerStat: 10
       carStat: 0
-      flatPerStack: 5
+      flatPerStack: 4
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 0
       carStat: 0
       flatPerStack: 0
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 0
       playerStat: 11
       carStat: 0
-      flatPerStack: 5
+      flatPerStack: 4
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Matchbox
     description: Adds additional Warheads to Radio Airstrike + Increase Airstrike
       Scale
@@ -654,8 +759,10 @@ MonoBehaviour:
       flatPerStack: 2
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: OP Turret
-    description: "Permanently applies a \xD72 multiplier to Car Turret's damage."
+    description: "Permanently applies a \xD72 multiplier to Car Turret damage (after
+      all other bonuses)"
     rarity: 3
     allowDuplicates: 0
     maxStacks: 1
@@ -669,9 +776,10 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Dead Man's Beacon
-    description: Killing a marked Elite or EMP enemy automatically calls an airstrike
-      at it's death location
+    description: Killing a marked Elite or EMP enemy automatically calls a free airstrike
+      at it's death location. Independant cooldown of 25% airstrike cooldown
     rarity: 3
     allowDuplicates: 0
     maxStacks: 1
@@ -685,9 +793,10 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Zoomy Boi
     description: Against marked targets, increase the Car Turret's Detection Range
-      Bonus from 2x to 4x.
+      Bonus from 2x to 4x
     rarity: 3
     allowDuplicates: 0
     maxStacks: 1
@@ -701,6 +810,7 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Bootleg Nitro
     description: The car leaves a trail of fire that burns enemies. Driving fast
       widens the spread. Stacks increase damage and size.
@@ -717,6 +827,7 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Decoy Car
     description: Reposition your car by radio to leave a decoy behind. It lures nearby
       enemies and explodes after 4 seconds using your car's explosion damage and
@@ -729,8 +840,8 @@ MonoBehaviour:
     unlockId: 7223215fe6cf4498bcc6d5d760e8f37c
     statModifiers: []
   - displayName: Evil Eye
-    description: Weakpoint kills add +1 gun damage per Evil Eye. Lose some bonus
-      when Player takes damage.
+    description: Each weakpoint kill grants +1 bonus gun damage per stack. Taking
+      damage removes some of the bonus.
     rarity: 3
     allowDuplicates: 1
     maxStacks: 3
@@ -744,8 +855,9 @@ MonoBehaviour:
       flatPerStack: 3
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Duplex Rounds
-    description: 'Player Gun & Car Turret: +1 Projectile per shot.'
+    description: 'Player Gun & Car Turret: +1 Projectile per shot'
     rarity: 3
     allowDuplicates: 1
     maxStacks: 15
@@ -759,12 +871,14 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 32
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1
   - displayName: Grenade Launcher
     description: Your car periodically lobs grenades at nearby enemies, dealing area
       damage.
@@ -791,3 +905,4 @@ MonoBehaviour:
       flatPerStack: 1
       percentPerStack: 0
       stackingMode: 0
+      showOnCard: 1

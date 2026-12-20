@@ -37,6 +37,7 @@ public sealed class PlayerStats : MonoBehaviour
     [SerializeField, Min(0f)] public float gunKnockbackForce = 5f;
     [SerializeField, Min(0f)] public float gunFireRate = 6f;
     public float FlatFireRateItemMultiplier { get; internal set; } = 1f;
+    public PlayerGunProfile WeaponProfile { get; internal set; }
     public float MagazineRewardMultiplier { get; internal set; } = 1f;
     [SerializeField, Range(0f, 30f)] public float gunAccuracySpreadDegrees = 1.25f;
     [SerializeField, Min(0f)] public float gunCriticalChance = 0f;
