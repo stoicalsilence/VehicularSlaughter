@@ -3,6 +3,30 @@ using UnityEngine;
 
 public sealed partial class PlayerInventory
 {
+    [Header("Ultraboots and Dove")]
+    [SerializeField, Min(.1f)] private float minimumStompHeight = 1f;
+    [SerializeField, Min(0)] private float stompDamagePerMetre = 10f;
+    [SerializeField, Min(1)] private float maxStompRadius = 12f;
+    [SerializeField, Min(0)] private float doveBonus = .5f;
+    private int boots, doves;
+    private Q3Movement.Q3PlayerController movement;
+
+    private float DoveMultiplier(int stacks) => 1f + doveBonus * stacks;
+    internal float ActiveGunMultiplier => movement != null && movement.IsAirborne
+        ? DoveMultiplier(doves) : ActiveChairMultiplier;
+
+    internal void OnBootLanding(Vector3 feet, float drop)
+    {
+        if (boots == 0 || drop < minimumStompHeight || itemHealth == null || !itemHealth.AliveOnFoot) return;
+        // Keep ordinary hops useful, but grow the area more slowly than the damage.
+        float radius = Mathf.Min(maxStompRadius, Mathf.Max(4f, 2.45f * Mathf.Sqrt(drop)));
+        float damage = stompDamagePerMetre * drop * boots;
+        var gun = GetComponent<PlayerGun>();
+        ThunderRoundShockwave.Play(feet + Vector3.up * .1f, Vector3.up, radius,
+            gun != null ? gun.ShockwaveMaterial : null);
+        ExplosionUtility.DamageEnemies(feet, radius, damage, playerStats.gunKnockbackForce, source: this);
+    }
+
     [Header("RC Helicopter")]
     [SerializeField, Min(1)] private int helicopterKillInterval = 150;
     [SerializeField, Min(1f)] private float helicopterDuration = 20f;
@@ -25,6 +49,9 @@ public sealed partial class PlayerInventory
 
     private void RefreshCombatItems()
     {
+        if (movement == null) movement = GetComponent<Q3Movement.Q3PlayerController>();
+        boots = GetStacksByName("Ultraboots");
+        doves = GetStacksByName("Dove");
         helicopterStacks = GetStacksByName("RC Helicopter");
         // The bat and mace can be renamed independently of their effects.
         bonklerStacks = ownedItems.Find(item => item.definition.unlockId == "34cabb6e52f94572901f747348665310")?.stackCount ?? 0;

@@ -1666,6 +1666,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
         var text = new System.Text.StringBuilder(description);
         // Preview the offered condition as active, keeping other bonuses in their current state.
         bool chairCard = item.displayName == "Chair of Power";
+        bool doveCard = item.displayName == "Dove";
         bool angerCard = item.displayName == "Angerjuice Injection";
         float PreviewHit(float damage, float soda, int crits = 0, int added = 0)
         {
@@ -1675,15 +1676,16 @@ public sealed partial class PlayerInventory : MonoBehaviour
             int anger = angerCard || lowHp ? GetStacksByName("Angerjuice Injection") : 0;
             return PlayerGun.StandardHitDamage(damage, playerStats.gunCriticalDamageMultiplier,
                 crits, eye, anger + (angerCard ? added : 0), soda,
-                chairCard ? ChairMultiplier(chairs + added) : ActiveChairMultiplier);
+                chairCard ? ChairMultiplier(chairs + added) :
+                doveCard ? DoveMultiplier(doves + added) : ActiveGunMultiplier);
         }
-        if ((angerCard || chairCard) && playerStats != null)
+        if ((angerCard || chairCard || doveCard) && playerStats != null)
         {
             float damage = playerStats.gunDamagePerPellet;
             float soda = GunSodaDamage;
             string Preview(int crits) => RewardNumbers.Change(
                 PreviewHit(damage, soda, crits), PreviewHit(damage, soda, crits, 1), "", "75EFBE");
-            string condition = chairCard ? "Stationary" : "Low HP";
+            string condition = chairCard ? "Stationary" : doveCard ? "Airborne" : "Low HP";
             text.Append("<line-height=140%>\n</line-height>").Append(condition).Append(" damage  ").Append(Preview(0));
             text.Append("\n").Append(condition).Append(" critical damage  ").Append(Preview(1));
         }

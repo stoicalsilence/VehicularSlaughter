@@ -106,6 +106,9 @@ namespace Q3Movement
         // Downward speed on the last airborne move, before floor contact clips it.
         public event System.Action<float> Landed;
         private float m_LastAirborneFallSpeed;
+        private float? m_AirbornePeak;
+        internal bool IsAirborne => isActiveAndEnabled && m_Character != null && m_Character.enabled &&
+            m_AirbornePeak.HasValue && !m_IsGrounded && !m_OnSteepSlope;
 
         private CharacterController m_Character;
         private readonly RaycastHit[] m_GroundHits = new RaycastHit[32];
@@ -199,7 +202,15 @@ namespace Q3Movement
                 return;
             UpdateGrounding(dt);
             if (!previouslyGrounded && m_IsGrounded && m_LastAirborneFallSpeed > 0f)
+            {
                 Landed?.Invoke(m_LastAirborneFallSpeed);
+                if (m_AirbornePeak.HasValue && playerInventory != null)
+                {
+                    Vector3 feet = m_Character.bounds.center - Vector3.up * m_Character.bounds.extents.y;
+                    playerInventory.OnBootLanding(feet, m_AirbornePeak.Value - feet.y);
+                }
+            }
+            if (m_IsGrounded || m_OnSteepSlope) m_AirbornePeak = null;
 
             bool jumpRequested = m_AutoBunnyHop
                 ? GameInput.Held(GameAction.Jump)
@@ -245,6 +256,11 @@ namespace Q3Movement
                 displacement += Vector3.down * Mathf.Max(0.015f, m_Character.skinWidth * 0.25f);
 
             bool wasAirborne = !m_IsGrounded && !m_OnSteepSlope;
+            if (wasAirborne)
+            {
+                float height = m_Character.bounds.min.y;
+                m_AirbornePeak = Mathf.Max(m_AirbornePeak ?? height, height);
+            }
             m_LastAirborneFallSpeed = wasAirborne ? Mathf.Max(0f, -m_PlayerVelocity.y) : 0f;
             CollisionFlags flags = m_Character.Move(displacement);
             if (!isActiveAndEnabled || !m_Character.enabled)
@@ -642,6 +658,7 @@ namespace Q3Movement
 
         private void OnDisable()
         {
+            m_AirbornePeak = null;
             ClearPlatformState();
             m_PlatformReattachTimer = 0f;
         }
@@ -874,6 +891,7 @@ namespace Q3Movement
 
         public void ResetMovementState()
         {
+            m_AirbornePeak = null;
             ClearPlatformState();
             m_PlatformReattachTimer = 0f;
             m_LastAirborneFallSpeed = 0f;

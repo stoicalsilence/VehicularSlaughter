@@ -161,6 +161,9 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     [Header("Impact Effects")]
     [SerializeField] private GameObject metalImpactParticles;
+    internal Material ShockwaveMaterial => metalImpactParticles != null
+        ? metalImpactParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
+        : null;
     [SerializeField] private GameObject dirtImpactParticles;
 
     [Min(0.1f)]
@@ -792,9 +795,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         if (thunderImpacts.Count > 0)
         {
-            Material particleMaterial = metalImpactParticles != null
-                ? metalImpactParticles.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial
-                : null;
+            Material particleMaterial = ShockwaveMaterial;
             foreach (ThunderImpact impact in thunderImpacts)
             {
                 ThunderRoundShockwave.Play(impact.point, impact.normal, thunderRoundRadius, particleMaterial);
@@ -988,7 +989,8 @@ public sealed partial class PlayerGun : MonoBehaviour
                 playerStats.gunCriticalDamageMultiplier, criticalHits,
                 hasEvilEye ? evilEyeBonusDamage : 0, angerStacks,
                 playerInventory != null ? playerInventory.GunSodaDamage : 0f,
-                playerInventory != null ? playerInventory.ActiveChairMultiplier : 1f);
+                playerInventory != null ? playerInventory.ActiveGunMultiplier : 1f,
+                playerInventory != null ? playerInventory.TapeDamage(hit.distance) : 0f);
 
             if (EmergencyShotsRemaining > 0)
                 finalDamage *= 2f;
@@ -1476,13 +1478,13 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     // Shared by hits and crate previews. Opening-shot and weakpoint bonuses apply later.
     internal static float StandardHitDamage(float gunDamage, float critMultiplier, int criticalHits,
-        int evilEyeDamage, int angerStacks, float sodaDamage, float chairMultiplier)
+        int evilEyeDamage, int angerStacks, float sodaDamage, float gunMultiplier, float distanceDamage = 0f)
     {
-        // Chair increases the gun stat. Only Angerjuice amplifies the flat bonuses.
-        float damage = gunDamage * chairMultiplier;
+        // Chair and Dove modify the gun stat before crits. Angerjuice also amplifies flat bonuses.
+        float damage = gunDamage * gunMultiplier;
         if (criticalHits > 0)
             damage *= Mathf.Pow(Mathf.Max(1f, critMultiplier), criticalHits);
-        return (damage + evilEyeDamage + sodaDamage) * (1f + .5f * angerStacks);
+        return (damage + evilEyeDamage + sodaDamage + distanceDamage) * (1f + .5f * angerStacks);
     }
 
     private void ApplyScrapHealing()

@@ -1120,7 +1120,7 @@ MonoBehaviour:
     rarity: 3
     allowDuplicates: 1
     maxStacks: 3
-    previewPrefab: {fileID: 6598435031082814764, guid: 3db85dc71ce18fd4f91d7769f829b81d, type: 3}
+    previewPrefab: {fileID: 5215610253981521928, guid: 523ab16d821dea643a5730bd3d18bd7d, type: 3}
     unlockedByDefault: 1
     unlockId: 72f9633d307f4efb914d4a2830e58200
     statModifiers: []
@@ -1135,11 +1135,38 @@ MonoBehaviour:
     unlockId: b450cdacd10e44319ca884444a9e1449
     statModifiers: []
   - displayName: Measuring Tape
-    description: Turret shots deal +2 bonus damage for every 5m they travel.
+    description: Gun and turret shots deal +2 bonus damage per stack for every 5m
+      they travel.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5
     previewPrefab: {fileID: 5237931153046091273, guid: 86b587996765f7f41a943070559eeb53, type: 3}
     unlockedByDefault: 1
     unlockId: bda957b3c1d14109984b224cb0784364
+    statModifiers: []
+  - displayName: Ultraboots
+    description: 'On foot: Landing on the ground sends out a shockwave. Increase
+      damage and knockback by distance fallen. Increases Jump Height.'
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 3681287823610359659, guid: bfcabdb43ea74524cb8ec313f444d147, type: 3}
+    unlockedByDefault: 1
+    unlockId: bc832c96f92944d8942afc862f83c475
+    statModifiers:
+    - target: 0
+      playerStat: 18
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 0
+  - displayName: Dove
+    description: While airborne, deal +50% Gun Damage per stack.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 2167066618470521619, guid: 735f1d69270ce7f4abeb0b89fd7a0654, type: 3}
+    unlockedByDefault: 1
+    unlockId: a2705e769ab442c3a9a8b33d7133e11d
     statModifiers: []
