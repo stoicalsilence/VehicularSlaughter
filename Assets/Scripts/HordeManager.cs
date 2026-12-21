@@ -508,6 +508,7 @@ public sealed partial class HordeManager : MonoBehaviour
     public HordeProjectilePool PatrolProjectiles => rangedProjectilePool;
     public XPBlobPool TarotXP => xpBlobPool;
 
+    internal IReadOnlyList<HordeEnemy> ActiveEnemies => activeEnemies;
     public int ActiveEnemyCount => activeEnemies.Count;
     public int PooledEnemyCount => inactiveEnemyCount;
 

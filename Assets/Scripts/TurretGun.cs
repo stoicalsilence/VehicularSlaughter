@@ -886,6 +886,8 @@ public class TurretGun : MonoBehaviour
     // --------------------------------------------------
 
 
+    internal float LastFiredAt { get; private set; } = float.NegativeInfinity;
+
     private void FireAtTarget(Vector3 aimPoint, float shotDistance)
     {
         Vector3 shotOrigin = ActiveMuzzle != null
@@ -900,6 +902,7 @@ public class TurretGun : MonoBehaviour
         baseDirection.Normalize();
 
         firedMuzzle = ActiveMuzzle;
+        LastFiredAt = Time.time;
         totalShotsFired++;
         HideTracers();
 

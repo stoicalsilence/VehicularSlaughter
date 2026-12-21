@@ -906,3 +906,36 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Fragile Ornament
+    description: When your car is wrecked, deploy 1 BuddyBot per stack for 15 seconds.
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 4236153710404524280, guid: b84a5a28b4736784681fd21ecb1ee14f, type: 3}
+    unlockedByDefault: 0
+    unlockId: e89b76804f374317b802983dad0026f1
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
+  - displayName: Solar Panel
+    description: After 3s without your car taking damage or firing it's turret, restore
+      5 Durability/s per stack
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 2831311545640559374, guid: 87b1203c5056a7f45a44573fd6ea367d, type: 3}
+    unlockedByDefault: 0
+    unlockId: 1b3c819ace4f4018ba1dc06382e2f112
+    statModifiers:
+    - target: 0
+      playerStat: 0
+      carStat: 0
+      flatPerStack: 1
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1

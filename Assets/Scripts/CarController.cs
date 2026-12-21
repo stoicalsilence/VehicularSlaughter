@@ -938,12 +938,15 @@ public class CarController : MonoBehaviour
     }
 
 
+    private float lastVehicleDamageAt = float.NegativeInfinity;
+
     private void ApplyVehicleDamage(float damage, Vector3? hitPoint = null, HordeEnemy attacker = null)
     {
         if (HasTarotProtection || !enableVehicleImpactSystem || vehicleWrecked || damage <= 0f)
             return;
 
         damage *= carStats.damageTakenMultiplier;
+        if (damage > 0f) lastVehicleDamageAt = Time.time;
         currentVehicleHealth = Mathf.Max(0f, currentVehicleHealth - damage);
 
         PlayDamageFeedback(damage, hitPoint, attacker);
@@ -957,7 +960,16 @@ public class CarController : MonoBehaviour
     /// <summary>Repairs an operational vehicle. Only RespawnVehicle revives a wreck.</summary>
     public void RepairVehicle(float amount) => RestoreVehicleHealth(amount);
 
-    private float RestoreVehicleHealth(float amount)
+    internal void TickSolarPanel(float delay, float durabilityPerSecond)
+    {
+        if (!CanRepairVehicle || currentVehicleHealth >= MaxVehicleHealth) return;
+        float lastCombat = lastVehicleDamageAt;
+        if (vehicleTurret != null) lastCombat = Mathf.Max(lastCombat, vehicleTurret.LastFiredAt);
+        float dt = Mathf.Min(Time.deltaTime, Time.time - lastCombat - delay);
+        if (dt > 0f) RestoreVehicleHealth(dt * durabilityPerSecond, showFeedback: false);
+    }
+
+    private float RestoreVehicleHealth(float amount, bool showFeedback = true)
     {
         if (!CanRepairVehicle || !(amount > 0f))
             return 0f;
@@ -971,7 +983,7 @@ public class CarController : MonoBehaviour
         currentVehicleHealth = next;
         if (next > maximum * 0.3f) ClearDamageSmoke();
         VehicleHealthChanged?.Invoke(currentVehicleHealth, maximum);
-        VehicleHealthRestored?.Invoke(restored);
+        if (showFeedback) VehicleHealthRestored?.Invoke(restored);
         return restored;
     }
 
@@ -1043,6 +1055,8 @@ public class CarController : MonoBehaviour
         }
 
         Vector3 blastCentre = GetExplosionCentre();
+        if (HordeManager.Instance != null)
+            HordeManager.Instance.DeployOrnamentBuddies(carStats, blastCentre);
 
         // The occupant is a child of the seat in the existing interactor.
         // Eject before dealing explosion damage so all player state is restored.

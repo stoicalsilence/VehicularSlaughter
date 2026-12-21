@@ -60,7 +60,9 @@ public sealed class BuddyBot : MonoBehaviour
     public float SecondsRemaining => Mathf.Max(0f, remaining);
     public Transform VisualRoot => visual;
 
-    public void Initialize(HordeManager owner, Terrain ground, int slot)
+    internal bool FromOrnament { get; private set; }
+
+    public void Initialize(HordeManager owner, Terrain ground, int slot, float ornamentDuration = 0f)
     {
         if (initialized) return;
         initialized = true; manager = owner; terrain = ground; player = owner.Player; FormationSlot = slot;
@@ -69,7 +71,10 @@ public sealed class BuddyBot : MonoBehaviour
         heading = Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
         if (heading.sqrMagnitude < .01f) heading = Vector3.forward;
         launchOrigin = transform.position; lastPlayerPosition = player.position;
-        remaining = Mathf.Max(1f,lifetime); block = new MaterialPropertyBlock();
+        FromOrnament = ornamentDuration > 0f;
+        remaining = FromOrnament ? ornamentDuration : Mathf.Max(1f, lifetime);
+        if (FromOrnament) warningSeconds = Mathf.Min(warningSeconds, ornamentDuration * .2f);
+        block = new MaterialPropertyBlock();
         if (barrelSlide != null) barrelRest = barrelSlide.localPosition;
         if (tracer != null) { tracer.useWorldSpace = true; tracer.positionCount = 2; tracer.enabled = false; }
         if (muzzleFlash != null) muzzleFlash.SetActive(false);
@@ -97,6 +102,11 @@ public sealed class BuddyBot : MonoBehaviour
             if (shutdownAge >= .32f) Retire();
             return;
         }
+        if (FromOrnament || age >= launchSeconds)
+        {
+            remaining -= dt;
+            if (remaining <= 0f) { BeginShutdown(); return; }
+        }
         if (age < launchSeconds)
         {
             float t = Mathf.Clamp01(age / Mathf.Max(.1f,launchSeconds));
@@ -106,8 +116,6 @@ public sealed class BuddyBot : MonoBehaviour
             lastPlayerPosition=player.position;
             return;
         }
-        remaining -= dt;
-        if (remaining <= 0f) { BeginShutdown(); return; }
         UpdateFollow(dt);
         if (tracer != null && tracer.enabled && Time.time >= tracerOff) tracer.enabled = false;
         if (muzzleFlash != null && muzzleFlash.activeSelf && Time.time >= tracerOff) muzzleFlash.SetActive(false);
@@ -245,7 +253,9 @@ public sealed class BuddyBot : MonoBehaviour
             visual.rotation=Quaternion.RotateTowards(visual.rotation,desired,dt*aimTurnSpeed);
         }
         if (!TargetValid(target) || Time.time<nextShot) return;
-        float rate=stats.turretFireRate*fireRateMultiplier, damage=stats.turretDamagePerShot*damageMultiplier;
+        float rate = stats.turretFireRate * fireRateMultiplier;
+        // A bot fires one round. Fold the stock volley into it without copying bonus pellets.
+        float damage = stats.turretDamagePerShot * stats.StartingTurretPellets * damageMultiplier;
         if (!(rate>0f) || !(damage>0f) || float.IsNaN(rate) || float.IsInfinity(rate) || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         Vector3 origin=muzzle.position, aim=AimPosition(target,targetCapsule,origin);
         Vector3 d=aim-origin;

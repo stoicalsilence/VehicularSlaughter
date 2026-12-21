@@ -13,6 +13,7 @@ public sealed class DroneStation : MonoBehaviour
     [SerializeField] private bool protectWhileCapturing = true;
     [Header("Prefab references")]
     [SerializeField] private BuddyBot buddyPrefab;
+    internal BuddyBot BuddyPrefab => buddyPrefab;
     [SerializeField] private Transform dockedDrone;
     [SerializeField] private Transform[] dockingArms;
     [SerializeField] private Renderer[] statusLights;

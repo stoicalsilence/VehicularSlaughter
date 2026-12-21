@@ -18,6 +18,11 @@ public sealed partial class HordeManager
     [Tooltip("Optional stats override. Otherwise uses the inventory's current car stats or the persistent car turret.")]
     [SerializeField] private CarStats buddyCarStatsOverride;
 
+    [Header("Fragile Ornament")]
+    [SerializeField, Min(1f)] private float ornamentDuration = 15f;
+    [Tooltip("Defaults to the BuddyBot assigned on the Drone Station prefab.")]
+    [SerializeField] private BuddyBot ornamentBuddyPrefab;
+
     private readonly List<DroneStation> droneStations = new List<DroneStation>(4);
     private readonly List<BuddyBot> buddyBots = new List<BuddyBot>(4);
     private float nextDroneStationSpawn;
@@ -28,7 +33,19 @@ public sealed partial class HordeManager
     internal CarStats BuddyStats => buddyCarStatsOverride != null ? buddyCarStatsOverride :
         playerInventory != null && playerInventory.CurrentCarStats != null ? playerInventory.CurrentCarStats :
         empTargetCar != null && empTargetCar.VehicleTurret != null ? empTargetCar.VehicleTurret.carStats : null;
-    internal bool CanDeployBuddy => IsRunning && maxFriendlyDrones > 0 && BuddyStats != null && buddyBots.Count < maxFriendlyDrones;
+    internal bool CanDeployBuddy => IsRunning && maxFriendlyDrones > 0 && BuddyStats != null &&
+        StationBuddyCount < maxFriendlyDrones;
+
+    private int StationBuddyCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (BuddyBot bot in buddyBots)
+                if (bot != null && bot.IsOperational && !bot.FromOrnament) count++;
+            return count;
+        }
+    }
 
     private void ResetDroneStationSchedule()
     {
@@ -77,6 +94,29 @@ public sealed partial class HordeManager
     internal bool TryDeployBuddy(BuddyBot prefab, Vector3 position, Quaternion rotation)
     {
         if (prefab == null || !prefab.IsConfigured || !CanDeployBuddy || player == null) return false;
+        DeployBuddy(prefab, position, rotation, 0f);
+        return true;
+    }
+
+    internal void DeployOrnamentBuddies(CarStats car, Vector3 centre)
+    {
+        if (!IsRunning || player == null || playerInventory == null || car == null ||
+            playerInventory.CurrentCarStats != car) return;
+        int stacks = playerInventory.GetStacksByName("Fragile Ornament");
+        if (stacks <= 0) return;
+        BuddyBot prefab = ornamentBuddyPrefab;
+        if (prefab == null && droneStationPrefab != null) prefab = droneStationPrefab.BuddyPrefab;
+        if (prefab == null || !prefab.IsConfigured) return;
+
+        for (int i = 0; i < stacks; i++)
+        {
+            Vector3 offset = Quaternion.Euler(0f, i * 360f / stacks, 0f) * Vector3.forward;
+            DeployBuddy(prefab, centre + Vector3.up * 1.5f + offset, Quaternion.identity, ornamentDuration);
+        }
+    }
+
+    private void DeployBuddy(BuddyBot prefab, Vector3 position, Quaternion rotation, float duration)
+    {
         int slot = 0;
         while (true)
         {
@@ -86,9 +126,8 @@ public sealed partial class HordeManager
             slot++;
         }
         BuddyBot buddy = Instantiate(prefab, position, rotation, transform);
-        buddy.Initialize(this, terrainGenerator != null ? terrainGenerator.terrain : null, slot);
+        buddy.Initialize(this, terrainGenerator != null ? terrainGenerator.terrain : null, slot, duration);
         buddyBots.Add(buddy);
-        return true;
     }
 
     private void ClearDroneStations()

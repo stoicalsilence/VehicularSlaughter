@@ -306,6 +306,7 @@ public sealed class PlayerInventory : MonoBehaviour
     public void SetCurrentCarStats(CarStats currentCar)
     {
         carStats = currentCar;
+        itemCar = carStats != null ? carStats.GetComponent<CarController>() : null;
         ApplyPendingCarStatModifiers();
         ApplyGloveToTurret();
     }
@@ -464,8 +465,21 @@ public sealed class PlayerInventory : MonoBehaviour
     private int shanklerStacks, stablerStacks;
     internal float TentHealing { get; private set; }
 
-    private void RefreshFootItems()
+    [Header("Solar Panel")]
+    [SerializeField, Min(0f)] private float solarPanelDelay = 3f;
+    [SerializeField, Min(0f)] private float solarPanelRepairPerSecond = 5f;
+    private CarController itemCar;
+    private int solarPanelStacks;
+
+    private void LateUpdate()
     {
+        if (solarPanelStacks > 0 && itemCar != null && itemCar.isActiveAndEnabled)
+            itemCar.TickSolarPanel(solarPanelDelay, solarPanelRepairPerSecond * solarPanelStacks);
+    }
+
+    private void RefreshItemStacks()
+    {
+        solarPanelStacks = GetStacksByName("Solar Panel");
         shanklerStacks = GetStacksByName("The Shankler");
         stablerStacks = GetStacksByName("The Stabler");
         TentHealing = tentHealingPerSecond * GetStacksByName("Tent");
@@ -509,7 +523,8 @@ public sealed class PlayerInventory : MonoBehaviour
     private void Awake()
     {
         itemHealth = GetComponent<PlayerHealth>();
-        RefreshFootItems();
+        itemCar = carStats != null ? carStats.GetComponent<CarController>() : null;
+        RefreshItemStacks();
         if (playerStats == null)
             playerStats = GetComponent<PlayerStats>();
 
@@ -864,7 +879,7 @@ public sealed class PlayerInventory : MonoBehaviour
         }
 
         stack.stackCount++;
-        RefreshFootItems();
+        RefreshItemStacks();
 
         // Player effects apply immediately. Car effects are applied to the current
         // vehicle if one is assigned, or deferred until SetCurrentCarStats assigns one.
