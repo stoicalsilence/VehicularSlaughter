@@ -817,6 +817,9 @@ public sealed class PlayerRadio : MonoBehaviour
 
         // Only enemies and structures take damage. Use the existing launch grace for overlapping blasts.
         if (radius <= 0f) return;
+        if (inventory != null && inventory.NapalmStacks > 0 && carController != null &&
+            carController.TryGetComponent(out CarFireTrail fire))
+            fire.IgniteNapalm(point, radius, inventory.NapalmStacks);
         if (!IsInVehicle && playerStats.TryGetComponent(out PlayerHealth health))
         {
             Vector3 impulse = BlastImpulse(health.transform.position, point, radius, airstrikePlayerLaunch, nextOffset);

@@ -202,7 +202,7 @@ public sealed class ItemDefinition
 // ======================================================
 
 [DisallowMultipleComponent]
-public sealed class PlayerInventory : MonoBehaviour
+public sealed partial class PlayerInventory : MonoBehaviour
 {
     [Serializable]
     public sealed class ItemStack
@@ -306,7 +306,7 @@ public sealed class PlayerInventory : MonoBehaviour
     public void SetCurrentCarStats(CarStats currentCar)
     {
         carStats = currentCar;
-        itemCar = carStats != null ? carStats.GetComponent<CarController>() : null;
+        BindItemCar();
         ApplyPendingCarStatModifiers();
         ApplyGloveToTurret();
     }
@@ -473,12 +473,16 @@ public sealed class PlayerInventory : MonoBehaviour
 
     private void LateUpdate()
     {
+        TickMace();
+        UpdateSlowZone();
         if (solarPanelStacks > 0 && itemCar != null && itemCar.isActiveAndEnabled)
             itemCar.TickSolarPanel(solarPanelDelay, solarPanelRepairPerSecond * solarPanelStacks);
     }
 
     private void RefreshItemStacks()
     {
+        RefreshCombatItems();
+        RefreshVehicleItems();
         solarPanelStacks = GetStacksByName("Solar Panel");
         shanklerStacks = GetStacksByName("The Shankler");
         stablerStacks = GetStacksByName("The Stabler");
@@ -501,9 +505,7 @@ public sealed class PlayerInventory : MonoBehaviour
         var enemy = target as HordeEnemy;
         var structure = target as DestructibleEnemyStructure;
         bool close = source != null && damage > 0f && (source.shanklerStacks > 0 || source.stablerStacks > 0)
-            && source.itemHealth != null && source.itemHealth.AliveOnFoot
-            && ((enemy != null && !enemy.IsDead) || (structure != null && structure.IsTargetable))
-            && (((Component)target).transform.position - source.transform.position).sqrMagnitude < source.knifeRange * source.knifeRange;
+            && source.InKnifeRange(target as Component);
         uint generation = close && enemy != null ? enemy.SpawnGeneration : 0;
         if (close) damage += source.shanklerDamage * source.shanklerStacks;
         if (point.HasValue) target.TakeDamage(damage, point.Value, knockback, crits);
@@ -523,7 +525,7 @@ public sealed class PlayerInventory : MonoBehaviour
     private void Awake()
     {
         itemHealth = GetComponent<PlayerHealth>();
-        itemCar = carStats != null ? carStats.GetComponent<CarController>() : null;
+        BindItemCar();
         RefreshItemStacks();
         if (playerStats == null)
             playerStats = GetComponent<PlayerStats>();
@@ -820,6 +822,8 @@ public sealed class PlayerInventory : MonoBehaviour
     {
         if (player == PlayerStatToModify.GunDamagePerPellet) return GunSodaDamage;
         if (car == CarStatToModify.TurretDamagePerShot) return TurretSodaDamage(carStats);
+        if (car == CarStatToModify.MinimumEnemyDamage || car == CarStatToModify.MaximumEnemyDamage)
+            return MetalsRamDamage(carStats);
         return 0f;
     }
 
@@ -1658,29 +1662,49 @@ public sealed class PlayerInventory : MonoBehaviour
     private string WithStatComparisons(ItemDefinition item, string description)
     {
         var text = new System.Text.StringBuilder(description);
-        if (item.displayName == "Angerjuice Injection" && playerStats != null)
+        // Preview the offered condition as active, keeping other bonuses in their current state.
+        bool chairCard = item.displayName == "Monobloc Chair";
+        bool angerCard = item.displayName == "Angerjuice Injection";
+        float PreviewHit(float damage, float soda, int crits = 0, int added = 0)
         {
             var gun = playerStats.GetComponentInChildren<PlayerGun>(true);
             int eye = gun != null ? Mathf.Max(0, gun.EvilEyeBonusDamage) : 0;
-            int stacks = GetStackCount(item);
+            bool lowHp = itemHealth != null && itemHealth.CurrentHealth <= itemHealth.MaxHealth * .5f;
+            int anger = angerCard || lowHp ? GetStacksByName("Angerjuice Injection") : 0;
+            return PlayerGun.StandardHitDamage(damage, playerStats.gunCriticalDamageMultiplier,
+                crits, eye, anger + (angerCard ? added : 0), soda,
+                chairCard ? ChairMultiplier(chairs + added) : ActiveChairMultiplier);
+        }
+        if ((angerCard || chairCard) && playerStats != null)
+        {
+            float damage = playerStats.gunDamagePerPellet;
             float soda = GunSodaDamage;
             string Preview(int crits) => RewardNumbers.Change(
-                PlayerGun.StandardHitDamage(playerStats, crits, eye, stacks, soda),
-                PlayerGun.StandardHitDamage(playerStats, crits, eye, stacks + 1, soda), "", "75EFBE");
-            text.Append("<line-height=140%>\n</line-height>Low HP damage  ").Append(Preview(0));
-            text.Append("\nLow HP critical damage  ").Append(Preview(1));
+                PreviewHit(damage, soda, crits), PreviewHit(damage, soda, crits, 1), "", "75EFBE");
+            string condition = chairCard ? "Stationary" : "Low HP";
+            text.Append("<line-height=140%>\n</line-height>").Append(condition).Append(" damage  ").Append(Preview(0));
+            text.Append("\n").Append(condition).Append(" critical damage  ").Append(Preview(1));
         }
         else if (item.displayName == SodaName && playerStats != null && playerStats.MaxHealth >= SodaHealthStep)
         {
-            float gun = playerStats.gunDamagePerPellet + GunSodaDamage;
-            text.Append("\n\nPlayer damage  ").Append(RewardNumbers.Change(gun,
-                gun + SodaPerStack(StartingGunDamage), "", "75EFBE"));
+            float gun = playerStats.gunDamagePerPellet;
+            float soda = GunSodaDamage;
+            text.Append("\n\nPlayer damage  ").Append(RewardNumbers.Change(PreviewHit(gun, soda),
+                PreviewHit(gun, soda + SodaPerStack(StartingGunDamage)), "", "75EFBE"));
             if (carStats != null)
             {
                 float turret = carStats.turretDamagePerShot + TurretSodaDamage(carStats);
                 text.Append("\nTurret damage  ").Append(RewardNumbers.Change(turret,
                     turret + SodaPerStack(StartingTurretDamage(carStats)), "", "75EFBE"));
             }
+        }
+        else if (item.unlockId == MetalsId && carStats != null)
+        {
+            float before = MetalsRamDamage(carStats);
+            float after = MetalsRamDamage(carStats, 1);
+            string RamChange(float damage) => RewardNumbers.Change(damage + before, damage + after, "", "75EFBE");
+            text.Append("\n\nMinimum ram damage  ").Append(RamChange(carStats.minimumEnemyDamage));
+            text.Append("\nPeak ram damage  ").Append(RamChange(carStats.maximumEnemyDamage));
         }
         bool first = true;
         foreach (var m in item.statModifiers)
@@ -1701,8 +1725,9 @@ public sealed class PlayerInventory : MonoBehaviour
             string unit = RewardNumbers.Unit(player, car);
             if (label == null) continue;
             float soda = DisplayDamageBonus(player, car);
-            before += soda;
-            after += soda;
+            bool gunDamage = !vehicle && player == PlayerStatToModify.GunDamagePerPellet;
+            before = gunDamage ? PreviewHit(before, soda) : before + soda;
+            after = gunDamage ? PreviewHit(after, soda) : after + soda;
             if (car == CarStatToModify.LaunchAcceleration)
             {
                 before = carStats.EffectiveLaunchAcceleration;
@@ -1724,6 +1749,13 @@ public sealed class PlayerInventory : MonoBehaviour
             text.Append(first ? "\n\n" : "\n").Append(label).Append("  ")
                 .Append(RewardNumbers.Change(before, after, unit, color));
             first = false;
+        }
+        if (item.unlockId == HotWheelId)
+        {
+            float capSpeed = hotWheelStepKmh * hotWheelMaxSteps;
+            text.Append(first ? "\n\n" : "\n").Append("Ram bonus at ").Append(RewardNumbers.Number(capSpeed))
+                .Append(" km/h  ").Append(RewardNumbers.Change(100f * HotWheelBonus(capSpeed, hotWheels),
+                    100f * HotWheelBonus(capSpeed, hotWheels + 1), "%", "75EFBE"));
         }
         return text.ToString();
     }
@@ -1779,6 +1811,7 @@ public sealed class PlayerInventory : MonoBehaviour
             case CarStatToModify.MaxSpeed: return "Top speed";
             case CarStatToModify.MaxReverseSpeed: return "Reverse speed";
             case CarStatToModify.LaunchAcceleration: return "Launch acceleration";
+            case CarStatToModify.MinimumEnemyDamage: return "Minimum ram damage";
             case CarStatToModify.MaximumEnemyDamage: return "Peak ram damage";
             default: return null;
         }
@@ -1788,10 +1821,9 @@ public sealed class PlayerInventory : MonoBehaviour
     {
         if (itemNameText != null)
         {
-            itemNameText.text =
-                string.IsNullOrWhiteSpace(offeredItem.displayName)
+            ItemTitle.Set(itemNameText, string.IsNullOrWhiteSpace(offeredItem.displayName)
                 ? "Unknown Item"
-                : offeredItem.displayName;
+                : offeredItem.displayName);
         }
 
         if (rarityText != null)
@@ -2072,6 +2104,7 @@ public sealed class PlayerInventory : MonoBehaviour
             return;
 
         totalEnemiesKilled++;
+        CountHelicopterKill();
 
         if (GetStacksByName("Cauldron") > 0)
         {
@@ -2177,6 +2210,8 @@ public sealed class PlayerInventory : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (zoneRing != null) Destroy(zoneRing);
+        if (ringMesh != null) Destroy(ringMesh);
         if (collectButton != null)
             collectButton.onClick.RemoveListener(CollectCurrentItem);
 

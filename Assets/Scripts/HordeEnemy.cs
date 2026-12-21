@@ -223,7 +223,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private float supportSpeedMultiplier = 1f;
     private float supportDamageMultiplier = 1f;
     private float supportDamageTakenMultiplier = 1f;
-    public float SpeedMultiplier => spawnSpeedMultiplier * supportSpeedMultiplier;
+    public float SpeedMultiplier => spawnSpeedMultiplier * supportSpeedMultiplier *
+        (playerInventory != null && playerInventory.InSlowZone(transform.position) ? .5f : 1f);
     public float DamageMultiplier => IsSupportBanner ? 0f : spawnDamageMultiplier * supportDamageMultiplier;
     public bool IsSupportBuffed => supportSpeedMultiplier > 1f ||
         supportDamageMultiplier > 1f || supportDamageTakenMultiplier < 1f;
@@ -972,7 +973,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         ApplyKnockback(position, speed);
     }
 
-    private void ApplyKnockback(Vector3 impactPosition, float force)
+    private void ApplyKnockback(Vector3 impactPosition, float force, int transfersLeft = -1)
     {
         if (rb == null || force <= 0f)
             return;
@@ -982,6 +983,14 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         if (finalForce <= 0f)
             return;
+
+        // Keep the stat uncapped. Above 30, taper each impulse toward 90 m/s
+        // to limit tunnelling. Bowling Ball passes on an already tapered impulse.
+        if (transfersLeft < 0 && finalForce > 30f)
+        {
+            float excess = finalForce - 30f;
+            finalForce = 30f + 60f * (excess / (60f + excess));
+        }
 
         Vector3 knockbackDirection = rb.position - impactPosition;
 
@@ -999,11 +1008,32 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         );
 
         knockbackTimer = knockbackDuration;
+        if (transfersLeft < 0)
+            transfersLeft = playerInventory != null ? playerInventory.BowlingTransfers : 0;
+        bowlingTransfersLeft = transfersLeft;
+        if (transfersLeft > 0) bowlingImpulse = knockbackDirection * finalForce;
         ClearTreeAvoidance();
         if (rangedAttack != null)
             rangedAttack.CancelForKnockback();
         if (flyingAttack != null)
             flyingAttack.CancelForKnockback();
+    }
+
+    private int bowlingTransfersLeft;
+    private Vector3 bowlingImpulse;
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (bowlingTransfersLeft <= 0 || knockbackTimer <= 0f || isDead || !isActiveAndEnabled) return;
+        var target = collision.collider.GetComponentInParent<HordeEnemy>();
+        if (target == null || target == this || target.IsDead || !target.isActiveAndEnabled ||
+            target.rb == null || target.rb.isKinematic || target.knockbackTimer > 0f) return;
+
+        // Only pass the impulse forward, once per launch. The next enemy applies its own resistance.
+        if (Vector3.Dot(target.rb.position - rb.position, bowlingImpulse) <= 0f) return;
+        int remaining = bowlingTransfersLeft - 1;
+        bowlingTransfersLeft = 0;
+        target.ApplyKnockback(target.rb.position - bowlingImpulse.normalized, bowlingImpulse.magnitude, remaining);
     }
 
     private void PlayHitSound()

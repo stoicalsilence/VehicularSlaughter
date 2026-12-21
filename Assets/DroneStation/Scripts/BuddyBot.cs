@@ -60,9 +60,9 @@ public sealed class BuddyBot : MonoBehaviour
     public float SecondsRemaining => Mathf.Max(0f, remaining);
     public Transform VisualRoot => visual;
 
-    internal bool FromOrnament { get; private set; }
+    internal bool IsTemporary { get; private set; }
 
-    public void Initialize(HordeManager owner, Terrain ground, int slot, float ornamentDuration = 0f)
+    public void Initialize(HordeManager owner, Terrain ground, int slot, float temporaryDuration = 0f)
     {
         if (initialized) return;
         initialized = true; manager = owner; terrain = ground; player = owner.Player; FormationSlot = slot;
@@ -71,9 +71,9 @@ public sealed class BuddyBot : MonoBehaviour
         heading = Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
         if (heading.sqrMagnitude < .01f) heading = Vector3.forward;
         launchOrigin = transform.position; lastPlayerPosition = player.position;
-        FromOrnament = ornamentDuration > 0f;
-        remaining = FromOrnament ? ornamentDuration : Mathf.Max(1f, lifetime);
-        if (FromOrnament) warningSeconds = Mathf.Min(warningSeconds, ornamentDuration * .2f);
+        IsTemporary = temporaryDuration > 0f;
+        remaining = IsTemporary ? temporaryDuration : Mathf.Max(1f, lifetime);
+        if (IsTemporary) warningSeconds = Mathf.Min(warningSeconds, temporaryDuration * .2f);
         block = new MaterialPropertyBlock();
         if (barrelSlide != null) barrelRest = barrelSlide.localPosition;
         if (tracer != null) { tracer.useWorldSpace = true; tracer.positionCount = 2; tracer.enabled = false; }
@@ -102,7 +102,7 @@ public sealed class BuddyBot : MonoBehaviour
             if (shutdownAge >= .32f) Retire();
             return;
         }
-        if (FromOrnament || age >= launchSeconds)
+        if (IsTemporary || age >= launchSeconds)
         {
             remaining -= dt;
             if (remaining <= 0f) { BeginShutdown(); return; }

@@ -42,7 +42,7 @@ public sealed partial class HordeManager
         {
             int count = 0;
             foreach (BuddyBot bot in buddyBots)
-                if (bot != null && bot.IsOperational && !bot.FromOrnament) count++;
+                if (bot != null && bot.IsOperational && !bot.IsTemporary) count++;
             return count;
         }
     }
@@ -103,15 +103,19 @@ public sealed partial class HordeManager
         if (!IsRunning || player == null || playerInventory == null || car == null ||
             playerInventory.CurrentCarStats != car) return;
         int stacks = playerInventory.GetStacksByName("Fragile Ornament");
-        if (stacks <= 0) return;
-        BuddyBot prefab = ornamentBuddyPrefab;
+        DeployTemporaryBuddies(centre, stacks, ornamentDuration, ornamentBuddyPrefab);
+    }
+
+    internal void DeployTemporaryBuddies(Vector3 centre, int stacks, float duration, BuddyBot prefab = null)
+    {
+        if (stacks <= 0 || !IsRunning || player == null || duration <= 0f) return;
         if (prefab == null && droneStationPrefab != null) prefab = droneStationPrefab.BuddyPrefab;
         if (prefab == null || !prefab.IsConfigured) return;
 
         for (int i = 0; i < stacks; i++)
         {
             Vector3 offset = Quaternion.Euler(0f, i * 360f / stacks, 0f) * Vector3.forward;
-            DeployBuddy(prefab, centre + Vector3.up * 1.5f + offset, Quaternion.identity, ornamentDuration);
+            DeployBuddy(prefab, centre + Vector3.up * 1.5f + offset, Quaternion.identity, duration);
         }
     }
 

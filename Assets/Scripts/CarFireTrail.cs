@@ -53,6 +53,11 @@ public sealed class CarFireTrail : MonoBehaviour
     [Header("Performance")]
     [SerializeField, Range(8, 160)] private int maximumPatches = 96;
 
+    [Header("Napalm")]
+    [SerializeField, Min(.1f)] private float napalmDuration = 8f;
+    [SerializeField, Min(0f)] private float napalmDamagePerSecond = 10f;
+    [SerializeField, Range(.1f, 1f)] private float napalmRadiusFraction = .5f;
+
     private sealed class Patch
     {
         public ParticleSystem particles;
@@ -63,9 +68,10 @@ public sealed class CarFireTrail : MonoBehaviour
     private struct Burn
     {
         public uint generation;
-        public float dps;
+        public float trailDps, napalmDps;
     }
     private readonly List<Patch> active = new List<Patch>(96);
+    private readonly List<Patch> napalm = new List<Patch>(35);
     private readonly Stack<Patch> free = new Stack<Patch>(96);
     private readonly Dictionary<HordeEnemy, Burn> burns = new Dictionary<HordeEnemy, Burn>(256);
     private readonly Collider[] overlap = new Collider[64];
@@ -92,8 +98,9 @@ public sealed class CarFireTrail : MonoBehaviour
                 ? Mathf.Max(0, inventory.GetStacksByName(itemName)) : 0;
         }
         if (debugAlwaysEnabled) stacks = Mathf.Max(Mathf.Max(1, debugMinimumStacks), stacks);
-        Expire(now);
-        if (active.Count > 0 && now >= nextDamage)
+        Expire(active, now);
+        Expire(napalm, now);
+        if ((active.Count > 0 || napalm.Count > 0) && now >= nextDamage)
         {
             float step = Mathf.Max(.1f, damageInterval);
             nextDamage = now + step;
@@ -173,11 +180,31 @@ public sealed class CarFireTrail : MonoBehaviour
         if (!Physics.Raycast(origin + Vector3.up * above, Vector3.down, out RaycastHit hit,
             above + Mathf.Max(.1f, maximumGroundDrop), groundLayers, QueryTriggerInteraction.Ignore)) return;
         if (hit.normal.y < .45f) return;
+        PlacePatch(active, hit.point, now, dps, sizeMultiplier, patchLifetime);
+    }
+
+    internal void IgniteNapalm(Vector3 impact, float blastRadius, int stacks)
+    {
+        if (stacks <= 0 || blastRadius <= 0f || !isActiveAndEnabled || firePatchPrefab == null) return;
+        var terrain = Terrain.activeTerrain;
+        float radius = Mathf.Min(9f, blastRadius * napalmRadiusFraction);
+        float size = radius * .44f / Mathf.Max(.1f, fireRadius);
+        for (int i = 0; i < 7; i++)
+        {
+            Vector3 point = impact;
+            if (i > 0) point += Quaternion.Euler(0f, 60f * i, 0f) * Vector3.forward * (radius * .65f);
+            if (terrain != null) point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            PlacePatch(napalm, point, Time.time, stacks * napalmDamagePerSecond, size, napalmDuration);
+        }
+    }
+
+    private void PlacePatch(List<Patch> patches, Vector3 point, float now, float dps, float sizeMultiplier, float lifetime)
+    {
         int limit = Mathf.Clamp(maximumPatches, 8, 160);
         Patch p;
-        if (active.Count >= limit)
+        if (patches == active && patches.Count >= limit)
         {
-            p = active[0]; active.RemoveAt(0);
+            p = patches[0]; patches.RemoveAt(0);
         }
         else if (free.Count > 0) p = free.Pop();
         else
@@ -201,8 +228,8 @@ public sealed class CarFireTrail : MonoBehaviour
             }
             p = new Patch { particles = instance, baseScale = instance.transform.localScale };
         }
-        p.point = hit.point;
-        p.expires = now + Mathf.Max(.1f, patchLifetime);
+        p.point = point;
+        p.expires = now + Mathf.Max(.1f, lifetime);
         p.releaseAt = p.expires + Mathf.Max(0f, particleFadeSeconds);
         p.dps = dps; p.fading = false;
         p.radius = Mathf.Max(.1f, fireRadius) * sizeMultiplier;
@@ -210,24 +237,24 @@ public sealed class CarFireTrail : MonoBehaviour
         // Always scale from the original prefab scale, not the previous life
         // of this pooled patch. Existing patches retain their spawn-time size.
         p.particles.transform.localScale = p.baseScale * sizeMultiplier;
-        p.particles.transform.SetPositionAndRotation(hit.point + Vector3.up * .06f, Quaternion.identity);
+        p.particles.transform.SetPositionAndRotation(point + Vector3.up * .06f, Quaternion.identity);
         p.particles.gameObject.SetActive(true);
         p.particles.Play(true);
-        active.Add(p);
+        patches.Add(p);
     }
 
-    private void Expire(float now)
+    private void Expire(List<Patch> patches, float now)
     {
-        for (int i = active.Count - 1; i >= 0; i--)
+        for (int i = patches.Count - 1; i >= 0; i--)
         {
-            Patch p = active[i];
+            Patch p = patches[i];
             if (!p.fading && now >= p.expires)
             {
                 p.fading = true;
                 p.particles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
             if (now < p.releaseAt) continue;
-            Release(p); active.RemoveAt(i);
+            Release(p); patches.RemoveAt(i);
         }
     }
 
@@ -239,12 +266,11 @@ public sealed class CarFireTrail : MonoBehaviour
         free.Push(p);
     }
 
-    private void DamagePatches(float step)
+    private void GatherBurns(List<Patch> patches)
     {
-        burns.Clear();
-        for (int i = 0; i < active.Count; i++)
+        for (int i = 0; i < patches.Count; i++)
         {
-            Patch p = active[i];
+            Patch p = patches[i];
             if (p.fading || p.dps <= 0f) continue;
             Vector3 center = p.point + Vector3.up * .35f;
             int count = Physics.OverlapSphereNonAlloc(center, p.radius, overlap, enemyLayers, QueryTriggerInteraction.Ignore);
@@ -259,16 +285,26 @@ public sealed class CarFireTrail : MonoBehaviour
             {
                 HordeEnemy enemy = hits[j] != null ? hits[j].GetComponentInParent<HordeEnemy>() : null;
                 if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
-                if (!burns.TryGetValue(enemy, out Burn burn) || burn.dps < p.dps)
-                    burns[enemy] = new Burn { generation = enemy.SpawnGeneration, dps = p.dps };
+                burns.TryGetValue(enemy, out Burn burn);
+                burn.generation = enemy.SpawnGeneration;
+                if (patches == napalm) burn.napalmDps = Mathf.Max(burn.napalmDps, p.dps);
+                else burn.trailDps = Mathf.Max(burn.trailDps, p.dps);
+                burns[enemy] = burn;
             }
         }
+    }
+
+    private void DamagePatches(float step)
+    {
+        burns.Clear();
+        GatherBurns(active);
+        GatherBurns(napalm);
         foreach (var pair in burns)
         {
             if (!isActiveAndEnabled) break;
             HordeEnemy enemy = pair.Key;
             if (enemy != null && enemy.isActiveAndEnabled && !enemy.IsDead && enemy.SpawnGeneration == pair.Value.generation)
-                enemy.TakeDamage(pair.Value.dps * step, 0);
+                enemy.TakeDamage((pair.Value.trailDps + pair.Value.napalmDps) * step, 0);
         }
     }
 
@@ -276,6 +312,8 @@ public sealed class CarFireTrail : MonoBehaviour
     {
         BreakPath(); speedQualified = false;
         for (int i = 0; i < active.Count; i++) Release(active[i]);
+        for (int i = 0; i < napalm.Count; i++) Release(napalm[i]);
+        napalm.Clear();
         active.Clear(); nextDamage = 0f; nextInventoryCheck = 0f;
     }
     private void OnDisable() => ClearTrail();

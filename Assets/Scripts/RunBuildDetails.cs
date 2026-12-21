@@ -160,7 +160,7 @@ internal sealed class RunBuildDetails
         {
             var view = UnityEngine.Object.Instantiate(ui.Screens.itemRow, parent, false);
             row = (RectTransform)view.transform;
-            view.title.text = entry.Name;
+            ItemTitle.Set(view.title, entry.Name);
             view.detail.text = entry.Detail;
             view.detail.color = RarityColor(entry.Rarity);
             view.stacks.text = "×" + entry.Stacks;

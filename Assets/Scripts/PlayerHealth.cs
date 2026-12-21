@@ -96,7 +96,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
     public float Heal(float amount) => Heal(amount, true);
 
-    private float Heal(float amount, bool showFeedback)
+    internal float Heal(float amount, bool showFeedback, bool share = true)
     {
         if (playerStats == null || currentHealth <= 0f || !(amount > 0f))
             return 0f;
@@ -108,6 +108,7 @@ public sealed class PlayerHealth : MonoBehaviour
             return 0f;
 
         currentHealth = next;
+        if (share && Inventory != null) Inventory.ShareHealing(restored, showFeedback);
         HealthChanged?.Invoke(currentHealth, maximum);
         if (showFeedback)
             HealthRestored?.Invoke(restored);
@@ -155,12 +156,17 @@ public sealed class PlayerHealth : MonoBehaviour
     {
         DetectEnemiesTouchingPlayer();
         // Check after movement. Tent is independent of the normal post-damage regen delay.
-        if (Inventory != null && Inventory.TentHealing > 0f && AliveOnFoot && currentHealth < MaxHealth &&
-            Time.deltaTime > 0f && characterController != null && characterController.enabled &&
-            (chunkyMovement != null ? chunkyMovement.IsGrounded : characterController.isGrounded))
+        if (Inventory != null && Time.deltaTime > 0f)
         {
-            Vector3 velocity = characterController.velocity;
-            if (velocity.x * velocity.x + velocity.z * velocity.z < .0025f)
+            bool still = AliveOnFoot && characterController != null && characterController.enabled &&
+                (chunkyMovement != null ? chunkyMovement.IsGrounded : characterController.isGrounded);
+            if (still)
+            {
+                Vector3 velocity = characterController.velocity;
+                still = velocity.x * velocity.x + velocity.z * velocity.z < .0025f;
+            }
+            Inventory.TrackChair(still);
+            if (still && Inventory.TentHealing > 0f && currentHealth < MaxHealth)
                 Heal(Inventory.TentHealing * Time.deltaTime, showFeedback: false);
         }
     }
@@ -534,7 +540,7 @@ public sealed class PlayerHealth : MonoBehaviour
     {
         if (applyingDeathTarot) return;
         float increase = newMax - oldMax;
-        if (increase > 0f && Heal(increase) > 0f)
+        if (increase > 0f && Heal(increase, true, share: false) > 0f)
             return;
 
         if (currentHealth > 0f)

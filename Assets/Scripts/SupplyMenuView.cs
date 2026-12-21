@@ -197,7 +197,7 @@ internal sealed class SupplyMenuView
                 button.sizeDelta = view.continueButton.sizeDelta;
             }
             else display.Show(reward.artwork);
-            title.text = reward.name;
+            ItemTitle.Set(title, reward.name);
             title.color = accent;
             stock.text = reward.detail;
             var cue = reward.rarity.HasValue ? catalog.ItemCue(reward.rarity.Value) : null;

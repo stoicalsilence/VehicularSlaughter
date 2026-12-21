@@ -106,15 +106,15 @@ internal sealed class RunStatSnapshot
         car.Add("Ground grip", stats.groundGrip * 100f, "%");
         car.Add("Stability assist", stats.stabilityAssist * 100f, "%");
         car.Add("High-speed steering", stats.highSpeedSteering * 100f, "%");
-        car.Add("Peak ram damage", stats.maximumEnemyDamage);
-        car.Add("Peak ram knockback", stats.maximumEnemyKnockback);
+        var inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
+        car.Add("Peak ram damage", stats.maximumEnemyDamage + (inventory != null ? inventory.MetalsRamDamage(stats) : 0f));
+        car.Add("Ram knockback", stats.turretKnockbackForce);
         car.Add("Thorns damage", stats.vehicleThornsDamage);
         car.Add("Wreck explosion damage", stats.carExplosionDamage);
 
         var carController = stats.GetComponent<CarController>();
         var gun = carController != null ? carController.VehicleTurret : null;
         var turret = AddGroup("TURRET", CarGroups, starting);
-        var inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
         float damage = stats.turretDamagePerShot + (inventory != null ? inventory.TurretSodaDamage(stats) : 0f);
         if (stats.turretPelletsPerShot > 1)
         {

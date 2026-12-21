@@ -513,9 +513,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         return new List<RewardDefinition>
         {
             // Survivability
-            FlatPoints(PlayerReward(PlayerStatToModify.MaxHealth, "Maximum Health", maximumValue: 500f)),
+            FlatPoints(PlayerReward(PlayerStatToModify.MaxHealth, "Maximum Health")),
             PlayerReward(PlayerStatToModify.DamageCooldown, "Damage Invulnerability Time", maximumValue: 3f),
-            PlayerReward(PlayerStatToModify.ThornsDamage, "Thorns Damage", zeroFallback: 1f, maximumValue: 100f),
+            PlayerReward(PlayerStatToModify.ThornsDamage, "Thorns Damage", zeroFallback: 1f),
             PlayerReward(PlayerStatToModify.HPRegeneration, "Health Regeneration", MagnitudeMode.FlatAmount,
                 flatScale: .5f, maximumValue: 10f),
 
@@ -525,24 +525,24 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 displayMode: DisplayMode.PercentagePoints, maximumValue: 5f),
 
             // Ground and air movement
-            PlayerReward(PlayerStatToModify.GroundMoveSpeed, "Ground Movement Speed", maximumValue: 12f),
+            PlayerReward(PlayerStatToModify.GroundMoveSpeed, "Ground Movement Speed", maximumValue: 20f),
             PlayerReward(PlayerStatToModify.GroundAcceleration, "Ground Acceleration", maximumValue: 30f),
             PlayerReward(PlayerStatToModify.Friction, "Ground Friction", lowerIsBetter: true, minimumValue: 1.5f),
             PlayerReward(PlayerStatToModify.AirMoveSpeed, "Air Movement Speed", maximumValue: 12f),
             PlayerReward(PlayerStatToModify.AirAcceleration, "Air Acceleration", maximumValue: 8f),
             PlayerReward(PlayerStatToModify.AirControl, "Air Control", maximumValue: 1f),
-            PlayerReward(PlayerStatToModify.JumpForce, "Jump Force", maximumValue: 12f),
+            PlayerReward(PlayerStatToModify.JumpForce, "Jump Force", maximumValue: 20f),
             PlayerReward(PlayerStatToModify.StrafeMaxSpeed, "Air Strafe Speed", maximumValue: 5f),
 
             // Player weapon
-            PlayerReward(PlayerStatToModify.GunDamagePerPellet, "Gun Damage", maximumValue: 100f),
-            PlayerReward(PlayerStatToModify.GunKnockbackForce, "Gun Knockback", maximumValue: 30f),
+            PlayerReward(PlayerStatToModify.GunDamagePerPellet, "Gun Damage"),
+            PlayerReward(PlayerStatToModify.GunKnockbackForce, "Gun Knockback"),
             PlayerReward(PlayerStatToModify.GunFireRate, "Gun Fire Rate", maximumValue: 20f),
             PlayerReward(PlayerStatToModify.GunAccuracySpreadDegrees, "Gun Spread", lowerIsBetter: true, minimumValue: 0.15f),
             PlayerReward(PlayerStatToModify.GunCriticalChance, "Gun Critical Chance", MagnitudeMode.FlatAmount,
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
-            FlatPoints(PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
-            PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, maximumValue: 120f),
+            FlatPoints(PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier"), percentagePoints: true),
+            PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true),
             PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Time", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
             PlayerReward(PlayerStatToModify.GunMaxShotDistance, "Gun Range", maximumValue: 150f),
 
@@ -552,9 +552,9 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             PlayerReward(PlayerStatToModify.RadioRespawnCooldown, "Radio Respawn Cooldown", lowerIsBetter: true, minimumValue: 1f),
             AirstrikeCooldownReward(),
             PlayerReward(PlayerStatToModify.RadioAirstrikeDelay, "Airstrike Activation Delay", lowerIsBetter: true, minimumValue: 0.25f),
-            PlayerReward(PlayerStatToModify.RadioAirstrikeScale, "Airstrike Size", maximumValue: 8f),
-            PlayerReward(PlayerStatToModify.RadioAirstrikeDamage, "Airstrike Damage", maximumValue: 500f),
-            PlayerReward(PlayerStatToModify.RadioAirstrikeDamageMultiplier, "Airstrike Damage Multiplier", maximumValue: 5f),
+            PlayerReward(PlayerStatToModify.RadioAirstrikeScale, "Airstrike Size", maximumValue: 12f),
+            PlayerReward(PlayerStatToModify.RadioAirstrikeDamage, "Airstrike Damage"),
+            PlayerReward(PlayerStatToModify.RadioAirstrikeDamageMultiplier, "Airstrike Damage Multiplier"),
 
             
  // Grenades
@@ -562,7 +562,6 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
      PlayerStatToModify.GrenadeCapacity,
      "Grenade Capacity",
      MagnitudeMode.IntegerStep,
-     maximumValue: 8f,
      weight: 0.45f),
 
  PlayerReward(
@@ -615,25 +614,24 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             VehicleReward(CarStatToModify.BrakeForce, "Brake Force", roundToInteger: true, maximumValue: 1000f),
 
             // Durability and offensive vehicle effects
-            FlatPoints(VehicleReward(CarStatToModify.MaxVehicleHealth, "Vehicle Maximum Health", maximumValue: 500f)),
-            VehicleReward(CarStatToModify.VehicleThornsDamage, "Vehicle Thorns Damage", zeroFallback: 1f, maximumValue: 100f),
-            VehicleReward(CarStatToModify.CarExplosionDamage, "Vehicle Explosion Damage", maximumValue: 500f),
+            FlatPoints(VehicleReward(CarStatToModify.MaxVehicleHealth, "Vehicle Maximum Health")),
+            VehicleReward(CarStatToModify.VehicleThornsDamage, "Vehicle Thorns Damage", zeroFallback: 1f),
+            VehicleReward(CarStatToModify.CarExplosionDamage, "Vehicle Explosion Damage"),
             VehicleReward(CarStatToModify.CarExplosionDamageRange, "Vehicle Explosion Range", maximumValue: 30f),
-            VehicleReward(CarStatToModify.MaximumEnemyDamage, "Maximum Run-Over Damage", maximumValue: 250f),
-            VehicleReward(CarStatToModify.MaximumEnemyKnockback, "Run-Over Knockback", maximumValue: 50f),
+            VehicleReward(CarStatToModify.MaximumEnemyDamage, "Maximum Run-Over Damage"),
             VehicleReward(CarStatToModify.EnemyContactDamageCooldown, "Contact Protection Interval", maximumValue: 3f),
 
             // Mounted turret
-            VehicleReward(CarStatToModify.TurretDamagePerShot, "Turret Damage", maximumValue: 100f),
-            VehicleReward(CarStatToModify.TurretKnockbackForce, "Turret Knockback", maximumValue: 30f),
+            VehicleReward(CarStatToModify.TurretDamagePerShot, "Turret Damage"),
+            VehicleReward(CarStatToModify.TurretKnockbackForce, "Knockback"),
             VehicleReward(CarStatToModify.TurretFireRate, "Turret Fire Rate", maximumValue: 20f),
             VehicleReward(CarStatToModify.TurretAccuracySpreadDegrees, "Turret Spread", lowerIsBetter: true, minimumValue: 0.1f),
             VehicleReward(CarStatToModify.TurretCriticalChance, "Turret Critical Chance", MagnitudeMode.FlatAmount,
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
-            FlatPoints(VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier", maximumValue: 5f), percentagePoints: true),
-            VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, flatScale: 2.5f, maximumValue: 120f),
+            FlatPoints(VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier"), percentagePoints: true),
+            VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, flatScale: 2.5f),
             VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Time", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
-            VehicleReward(CarStatToModify.TurretDetectionRange, "Turret Detection Range", maximumValue: 100f),
+            VehicleReward(CarStatToModify.TurretDetectionRange, "Turret Detection Range", maximumValue: 150f),
             VehicleReward(CarStatToModify.TurretMaxShotDistance, "Turret Shooting Range", maximumValue: 150f)
         };
     }

@@ -202,10 +202,6 @@ public class CarController : MonoBehaviour
 
     private float maximumEnemyDamage => carStats.maximumEnemyDamage;
 
-    private float minimumEnemyKnockback => carStats.minimumEnemyKnockback;
-
-    private float maximumEnemyKnockback => carStats.maximumEnemyKnockback;
-
     private float minimumVehicleDamagePerHit => carStats.minimumVehicleDamagePerHit;
 
     private float maximumVehicleDamagePerHit => carStats.maximumVehicleDamagePerHit;
@@ -798,6 +794,8 @@ public class CarController : MonoBehaviour
             $"{seconds}s" : $"{batteryHP}/{MaxBatteryHP}";
     }
 
+    internal PlayerInventory VehicleItems { get; set; }
+
     private void HandleEnemyImpact(Collision collision, HordeEnemy enemy)
     {
         if (!enableVehicleImpactSystem || vehicleWrecked || carRigidbody == null)
@@ -823,9 +821,14 @@ public class CarController : MonoBehaviour
             impact01
         );
 
+        float speedKmh = Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up).magnitude * 3.6f;
+        if (VehicleItems != null)
+            ramDamage = VehicleItems.BoostRam(ramDamage, speedKmh);
+
         // Add the car's thorns damage to every successful ram.
         float enemyDamage = ramDamage + Mathf.Max(0f, vehicleThornsDamage);
 
+        // Vehicle knockback upgrades power both the turret and ramming.
         float enemyKnockback = Mathf.Max(0f, carStats.turretKnockbackForce);
 
         Vector3 impactPoint = transform.position;
@@ -846,7 +849,8 @@ public class CarController : MonoBehaviour
 
         if (runOverFeedback == null)
             runOverFeedback = gameObject.AddComponent<VehicleRunOverFeedback>();
-        runOverFeedback.Play(impactPoint, velocityBeforePhysicsStep, impact01, enemy.IsDead);
+        bool ramKill = enemy.IsDead;
+        runOverFeedback.Play(impactPoint, velocityBeforePhysicsStep, impact01, ramKill);
 
         float vehicleDamage = Mathf.Lerp(
             Mathf.Max(0f, maximumVehicleDamagePerHit - 10),
@@ -855,10 +859,13 @@ public class CarController : MonoBehaviour
         );
 
         vehicleDamage *= Mathf.Max(0f, enemy.VehicleImpactCarDamageMultiplier);
+        if (VehicleItems != null)
+            vehicleDamage *= VehicleItems.RamDamageTaken(speedKmh);
 
         // Run-over damage has its own per-enemy cooldown in HordeEnemy.
         // Do not modify contact-damage timers here.
         TakeVehicleDamage(vehicleDamage, null, impactPoint);
+        if (ramKill && VehicleItems != null) VehicleItems.OnRamKill();
     }
 
 
@@ -969,7 +976,7 @@ public class CarController : MonoBehaviour
         if (dt > 0f) RestoreVehicleHealth(dt * durabilityPerSecond, showFeedback: false);
     }
 
-    private float RestoreVehicleHealth(float amount, bool showFeedback = true)
+    internal float RestoreVehicleHealth(float amount, bool showFeedback = true, bool share = true)
     {
         if (!CanRepairVehicle || !(amount > 0f))
             return 0f;
@@ -981,6 +988,7 @@ public class CarController : MonoBehaviour
             return 0f;
 
         currentVehicleHealth = next;
+        if (share && VehicleItems != null) VehicleItems.ShareRepair(restored, showFeedback);
         if (next > maximum * 0.3f) ClearDamageSmoke();
         VehicleHealthChanged?.Invoke(currentVehicleHealth, maximum);
         if (showFeedback) VehicleHealthRestored?.Invoke(restored);
@@ -1067,6 +1075,7 @@ public class CarController : MonoBehaviour
         }
         StopWreckDriving();
 
+        if (VehicleItems != null) VehicleItems.OnCarWrecked();
         if (wreckFire != null)
             wreckFire.Play(true);
 
@@ -2176,7 +2185,7 @@ public class CarController : MonoBehaviour
         if (!vehicleHealthInitialized)
             return;
 
-        if (newMax > oldMax && RestoreVehicleHealth(newMax - oldMax) > 0f)
+        if (newMax > oldMax && RestoreVehicleHealth(newMax - oldMax, share: false) > 0f)
             return;
 
         currentVehicleHealth = Mathf.Min(currentVehicleHealth, newMax);

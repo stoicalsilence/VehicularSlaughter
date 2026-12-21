@@ -87,7 +87,8 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     public float knockbackForce => playerStats.gunKnockbackForce;
 
-    public float fireRate => playerStats.gunFireRate;
+    public float fireRate => playerStats.gunFireRate *
+        (playerInventory != null ? playerInventory.ExtensionCordMultiplier : 1f);
 
     public float accuracySpreadDegrees => playerStats.gunAccuracySpreadDegrees;
 
@@ -259,6 +260,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     // Read-only HUD access. The weapon remains the authority for ammo and reloads.
     public int CurrentAmmo => currentAmmo;
+    public int EmergencyShotsRemaining { get; private set; }
     public int MagazineSize => playerStats != null ? Mathf.Max(1, magazineSize) : 0;
     public bool IsReloading => isReloading;
 
@@ -809,6 +811,8 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (evilEyeWeakpointKillsThisShot > 0 && playerInventory != null)
             evilEyeBonusDamage += evilEyeWeakpointKillsThisShot * playerInventory.GetStacksByName("Evil Eye");
 
+        // All pellets and pierced targets share the same round, even when the shot misses.
+        if (EmergencyShotsRemaining > 0) EmergencyShotsRemaining--;
         currentAmmo = Mathf.Max(0, currentAmmo - 1);
         nextShotTime = Time.time + 1f / Mathf.Max(0.01f, fireRate);
 
@@ -946,7 +950,8 @@ public sealed partial class PlayerGun : MonoBehaviour
             if (!hitTargets.Add(target))
                 continue;
 
-            int criticalHits = RollCriticalHits(25f * luckyBulletStacks);
+            float closeCrit = playerInventory != null ? playerInventory.BonklerCrit(targetComponent) : 0f;
+            int criticalHits = RollCriticalHits(25f * luckyBulletStacks + closeCrit);
 
             switch (criticalHits)
             {
@@ -979,9 +984,14 @@ public sealed partial class PlayerGun : MonoBehaviour
             int angerStacks = playerHealth != null && playerInventory != null &&
                 playerHealth.CurrentHealth <= playerHealth.MaxHealth / 2f
                 ? playerInventory.GetStacksByName("Angerjuice Injection") : 0;
-            float finalDamage = StandardHitDamage(playerStats, criticalHits,
+            float finalDamage = StandardHitDamage(playerStats.gunDamagePerPellet,
+                playerStats.gunCriticalDamageMultiplier, criticalHits,
                 hasEvilEye ? evilEyeBonusDamage : 0, angerStacks,
-                playerInventory != null ? playerInventory.GunSodaDamage : 0f);
+                playerInventory != null ? playerInventory.GunSodaDamage : 0f,
+                playerInventory != null ? playerInventory.ActiveChairMultiplier : 1f);
+
+            if (EmergencyShotsRemaining > 0)
+                finalDamage *= 2f;
 
             if (ramRodStacks > 0)
                 finalDamage *= 1f + ramRodStacks;
@@ -1345,6 +1355,14 @@ public sealed partial class PlayerGun : MonoBehaviour
     // RELOADING
     // --------------------------------------------------
 
+    internal void LoadEmergencyAmmo()
+    {
+        CancelReload();
+        boltNeedsCycle = boltSpentCasing = false;
+        currentAmmo = MagazineSize;
+        EmergencyShotsRemaining = currentAmmo;
+    }
+
     public void Reload()
     {
         BeginReload();
@@ -1457,13 +1475,14 @@ public sealed partial class PlayerGun : MonoBehaviour
     }
 
     // Shared by hits and crate previews. Opening-shot and weakpoint bonuses apply later.
-    internal static float StandardHitDamage(PlayerStats stats, int criticalHits,
-        int evilEyeDamage, int angerStacks, float sodaDamage)
+    internal static float StandardHitDamage(float gunDamage, float critMultiplier, int criticalHits,
+        int evilEyeDamage, int angerStacks, float sodaDamage, float chairMultiplier)
     {
-        float damage = stats.gunDamagePerPellet;
+        // Chair increases the gun stat. Only Angerjuice amplifies the flat bonuses.
+        float damage = gunDamage * chairMultiplier;
         if (criticalHits > 0)
-            damage *= Mathf.Pow(Mathf.Max(1f, stats.gunCriticalDamageMultiplier), criticalHits);
-        return (damage + evilEyeDamage) * (1f + .5f * angerStacks) + sodaDamage;
+            damage *= Mathf.Pow(Mathf.Max(1f, critMultiplier), criticalHits);
+        return (damage + evilEyeDamage + sodaDamage) * (1f + .5f * angerStacks);
     }
 
     private void ApplyScrapHealing()
