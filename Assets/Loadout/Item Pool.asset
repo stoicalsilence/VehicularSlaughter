@@ -988,7 +988,7 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: 446c2c246e8845f881e7564810a6467b
     statModifiers: []
-  - displayName: Monobloc Chair
+  - displayName: Chair of Power
     description: On foot, stand still for 2s to gain +30% gun damage per stack until
       you move.
     rarity: 1
@@ -1093,4 +1093,53 @@ MonoBehaviour:
     previewPrefab: {fileID: 5225491883015819157, guid: 8494a5e648c73bb4a9562e69739800d6, type: 3}
     unlockedByDefault: 1
     unlockId: 9172ccb18f034d8a8e7c7b9d23bb8a4c
+    statModifiers: []
+  - displayName: Kitchen Timer
+    description: Time to cook. For every 25 kills, skip 3 seconds of Grenade recharge
+      time per stack
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 8895684520987651285, guid: 5f8d399cf7d97c741a05ffc9d015be1d, type: 3}
+    unlockedByDefault: 1
+    unlockId: 8f1feb5ddbeb4ec7ac98414832629b90
+    statModifiers: []
+  - displayName: Shrapnel Grenades
+    description: Grenades fire 8 shards, each dealing 8 damage plus 25% of your Thorns
+      Damage. Each extra stack adds 4 shards.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 4
+    previewPrefab: {fileID: 4006293952032710125, guid: 8d0122fd361c77f4fbcca89e49852cba, type: 3}
+    unlockedByDefault: 1
+    unlockId: c9481a2e267e43b6a397c6cb63b611fc
+    statModifiers: []
+  - displayName: Nesting Puteys
+    description: Grenades split into 2 smaller grenades that deal 40% damage each.
+      Each extra stack adds 1 more.
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 6598435031082814764, guid: 3db85dc71ce18fd4f91d7769f829b81d, type: 3}
+    unlockedByDefault: 1
+    unlockId: 72f9633d307f4efb914d4a2830e58200
+    statModifiers: []
+  - displayName: Weather Balloon
+    description: Every 10 seconds, lightning strikes the farthest enemy in Turret
+      Detection Range for 200 damage. One strike per stack
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 7369332286892515804, guid: 979a964f858782b428b5fda575af1a26, type: 3}
+    unlockedByDefault: 1
+    unlockId: b450cdacd10e44319ca884444a9e1449
+    statModifiers: []
+  - displayName: Measuring Tape
+    description: Turret shots deal +2 bonus damage for every 5m they travel.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 5237931153046091273, guid: 86b587996765f7f41a943070559eeb53, type: 3}
+    unlockedByDefault: 1
+    unlockId: bda957b3c1d14109984b224cb0784364
     statModifiers: []

@@ -474,6 +474,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     private void LateUpdate()
     {
         TickMace();
+        TickWeatherBalloon();
         UpdateSlowZone();
         if (solarPanelStacks > 0 && itemCar != null && itemCar.isActiveAndEnabled)
             itemCar.TickSolarPanel(solarPanelDelay, solarPanelRepairPerSecond * solarPanelStacks);
@@ -482,6 +483,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     private void RefreshItemStacks()
     {
         RefreshCombatItems();
+        RefreshOrdnanceItems();
         RefreshVehicleItems();
         solarPanelStacks = GetStacksByName("Solar Panel");
         shanklerStacks = GetStacksByName("The Shankler");
@@ -1663,7 +1665,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     {
         var text = new System.Text.StringBuilder(description);
         // Preview the offered condition as active, keeping other bonuses in their current state.
-        bool chairCard = item.displayName == "Monobloc Chair";
+        bool chairCard = item.displayName == "Chair of Power";
         bool angerCard = item.displayName == "Angerjuice Injection";
         float PreviewHit(float damage, float soda, int crits = 0, int added = 0)
         {
@@ -2105,6 +2107,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
         totalEnemiesKilled++;
         CountHelicopterKill();
+        CountKitchenKill();
 
         if (GetStacksByName("Cauldron") > 0)
         {

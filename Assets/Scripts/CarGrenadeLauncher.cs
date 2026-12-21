@@ -297,7 +297,8 @@ public sealed class CarGrenadeLauncher : MonoBehaviour
         }
         projectile.Arm(blast, GrenadeDamage, Mathf.Max(0.1f, explosionRadius * size),
             Mathf.Max(0f, explosionKnockback), Mathf.Max(0.01f, explosionVisualScale * size),
-            Mathf.Max(0.1f, explosionVisualLifetime), Mathf.Max(0.1f, safetyFuseSeconds), bounceSound);
+            Mathf.Max(0.1f, explosionVisualLifetime), Mathf.Max(0.1f, safetyFuseSeconds), bounceSound,
+            attacker: inventory, grenadePrefab: grenadePrefab, fromCar: true);
         // Added to this instance only: the shared player grenade prefab is unchanged.
         CarGrenadeImpact impact = grenade.GetComponent<CarGrenadeImpact>();
         if (impact == null) impact = grenade.AddComponent<CarGrenadeImpact>();

@@ -54,7 +54,7 @@ public sealed partial class PlayerInventory
         train = HasItemByName("Model Train");
         pins = GetStacksByName("Bowling Pins");
         cords = GetStacksByName("Extension Cord");
-        chairs = GetStacksByName("Monobloc Chair");
+        chairs = GetStacksByName("Chair of Power");
         cables = GetStacksByName("Jumper Cables");
         slowZone = ownedItems.Exists(item => item.definition.unlockId == ZoneId);
         rations = GetStacksByName("Emergency Rations");

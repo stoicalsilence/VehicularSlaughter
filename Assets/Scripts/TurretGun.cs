@@ -87,7 +87,7 @@ public class TurretGun : MonoBehaviour
         (MarkedMomentumActive ? 1f - specialOverclockReloadReduction : 1f);
 
     [SerializeField] private float detectionRange => carStats.turretDetectionRange;
-    private float EffectiveDetectionRange => detectionRange * (1f + .15f * SupportBeamsStacks);
+    internal float EffectiveDetectionRange => detectionRange * (1f + .15f * SupportBeamsStacks);
 
     [SerializeField] private float maxShotDistance => carStats.turretMaxShotDistance;
 
@@ -990,7 +990,8 @@ public class TurretGun : MonoBehaviour
             if (driverSeat != null && !driverSeat.IsOccupied && playerInventory != null)
                 finalDamage += 12f * playerInventory.GetStacksByName("Advanced Computer System");
 
-            if (playerInventory != null) finalDamage += playerInventory.TurretSodaDamage(carStats);
+            if (playerInventory != null)
+                finalDamage += playerInventory.TurretSodaDamage(carStats) + playerInventory.TapeDamage(hit.distance);
 
             if (ramRodStacks > 0)
                 finalDamage *= 1f + ramRodStacks;

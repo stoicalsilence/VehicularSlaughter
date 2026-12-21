@@ -118,6 +118,13 @@ public sealed class PlayerGrenades : MonoBehaviour
         RefreshHud();
     }
 
+    internal void SkipRecharge(float seconds)
+    {
+        if (seconds <= 0f || CurrentGrenades >= MaxGrenades) return;
+        UpdateRecharge(seconds);
+        RefreshHud();
+    }
+
     private void UpdateRecharge(float deltaTime)
     {
         int capacity = MaxGrenades;
@@ -233,7 +240,7 @@ public sealed class PlayerGrenades : MonoBehaviour
             explosionVisualScale,
             explosionVisualLifetime,
             playerStats.grenadeFuseSeconds,
-            bounceSound, edgeDamageFraction, playerStats.GetComponent<PlayerInventory>());
+            bounceSound, edgeDamageFraction, playerStats.GetComponent<PlayerInventory>(), grenadePrefab);
 
         body.isKinematic = false;
         body.useGravity = true;
