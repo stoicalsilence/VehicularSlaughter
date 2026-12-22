@@ -19,8 +19,9 @@ public sealed partial class PlayerInventory
     [Header("Mechanic and wreck items")]
     [SerializeField, Min(0f)] private float cordRadius = 8f;
     [SerializeField, Min(0f)] private float cordFireRateBonus = .15f;
-    [SerializeField, Min(0f)] private float chairDelay = 2f;
-    [SerializeField, Min(0f)] private float chairDamageBonus = .3f;
+    [SerializeField, Min(0f)] private float chairGainPerSecond = .1f;
+    [SerializeField, Min(0f)] private float chairCapPerStack = .5f;
+    [SerializeField, Min(0f)] private float chairDrainPerSecond = .5f;
     [SerializeField, Range(0, 1)] private float cableTransfer = .2f;
     [SerializeField, Min(1f)] private float slowZoneRadius = 10f;
     [SerializeField, Range(0, 1)] private float rationFraction = .25f;
@@ -33,7 +34,7 @@ public sealed partial class PlayerInventory
     private int hotWheels, metals, drums, pins, cords, chairs, cables, rations;
     private bool train, slowZone, ammoKit;
     private int oilKills, combo;
-    private float comboUntil, standingSeconds;
+    private float comboUntil, chairBonus;
     private GameObject zoneRing;
     private Mesh ringMesh;
     private Vector3[] ringShape, ringVertices;
@@ -55,6 +56,7 @@ public sealed partial class PlayerInventory
         pins = GetStacksByName("Bowling Pins");
         cords = GetStacksByName("Extension Cord");
         chairs = GetStacksByName("Chair of Power");
+        chairBonus = Mathf.Min(chairBonus, chairs * chairCapPerStack);
         cables = GetStacksByName("Jumper Cables");
         slowZone = ownedItems.Exists(item => item.definition.unlockId == ZoneId);
         rations = GetStacksByName("Emergency Rations");
@@ -103,11 +105,22 @@ public sealed partial class PlayerInventory
         itemHealth.AliveOnFoot && (transform.position - itemCar.transform.position).sqrMagnitude <= cordRadius * cordRadius
             ? 1f + cordFireRateBonus * cords : 1f;
 
-    internal void TrackChair(bool still) =>
-        standingSeconds = still && chairs > 0 ? standingSeconds + Time.deltaTime : 0f;
+    internal void TrackChair(bool onFoot, bool still, float seconds)
+    {
+        if (!onFoot || chairs == 0)
+        {
+            chairBonus = 0f;
+            return;
+        }
+        float target = still ? chairs * chairCapPerStack : 0f;
+        chairBonus = Mathf.MoveTowards(chairBonus, target,
+            seconds * (still ? chairGainPerSecond : chairDrainPerSecond));
+        if (Mathf.Abs(chairBonus - target) < .0001f) chairBonus = target;
+    }
 
-    private float ChairMultiplier(int stacks) => 1f + stacks * chairDamageBonus;
-    internal float ActiveChairMultiplier => standingSeconds >= chairDelay ? ChairMultiplier(chairs) : 1f;
+    private float ChairMultiplier(int stacks) => 1f + stacks * chairCapPerStack;
+    internal int ChairPercent => chairs > 0 ? Mathf.FloorToInt(chairBonus * 100f + .001f) : -1;
+    internal bool ChairFull => chairs > 0 && chairBonus >= chairs * chairCapPerStack;
 
     // Share only the amount actually recovered. A transfer cannot trigger a return transfer.
     internal void ShareHealing(float amount, bool feedback)

@@ -247,14 +247,7 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     {
         RestorePreview();
         if(!automaticFraming || model==null || camera==null || model.transform.IsChildOf(camera.transform) || camera.transform.IsChildOf(model.transform))return;
-        var renderers=model.GetComponentsInChildren<Renderer>(false); Bounds bounds=default;bool found=false;
-        foreach(var r in renderers)
-        {
-            if(!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer)continue;
-            Bounds b=r.bounds;if(!Finite(b.center)||!Finite(b.extents))continue;
-            if(!found){bounds=b;found=true;}else bounds.Encapsulate(b);
-        }
-        if(!found)return;
+        if(!ItemPreviewModel.BoundsOf(model,out Bounds bounds))return;
         float radius=bounds.extents.magnitude;float aspect=camera.aspect;
         if(!Finite(radius)||radius<.00001f||!Finite(aspect)||aspect<=0)return;
         float fill=Mathf.Clamp(previewFill,.5f,.95f);
@@ -278,5 +271,4 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     public void RestorePreview()
     {if(fittedCamera!=null){fittedCamera.transform.position=originalPosition;fittedCamera.orthographicSize=originalSize;fittedCamera.nearClipPlane=originalNear;fittedCamera.farClipPlane=originalFar;}fittedCamera=null;}
     private static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);
-    private static bool Finite(Vector3 v)=>Finite(v.x)&&Finite(v.y)&&Finite(v.z);
 }

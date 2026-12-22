@@ -983,23 +983,10 @@ public class TurretGun : MonoBehaviour
 
             int criticalHits = RollCriticalHits(25f * luckyStacks);
 
-            float finalDamage = CalculateCriticalDamage(
-                damagePerShot,
-                criticalHits);
-
-            if (driverSeat != null && !driverSeat.IsOccupied && playerInventory != null)
-                finalDamage += 12f * playerInventory.GetStacksByName("Advanced Computer System");
-
-            if (playerInventory != null)
-                finalDamage += playerInventory.TurretSodaDamage(carStats) + playerInventory.TapeDamage(hit.distance);
+            float finalDamage = StandardHitDamage(hit.distance, criticalHits);
 
             if (ramRodStacks > 0)
                 finalDamage *= 1f + ramRodStacks;
-
-            if (playerInventory != null && playerInventory.HasItemByName("OP Turret"))
-            {
-                finalDamage *= 2;
-            }
 
             ApplyDamage(hit, finalDamage, criticalHits);
             if (!isActiveAndEnabled || empDisabled)
@@ -1464,6 +1451,19 @@ public class TurretGun : MonoBehaviour
             criticalHits++;
 
         return criticalHits;
+    }
+
+    // Card previews assume the car is airborne and show an ordinary shot at close range.
+    internal float StandardHitDamage(float distance, int criticalHits, int previewDoveStacks = -1)
+    {
+        if (playerInventory == null) return CalculateCriticalDamage(damagePerShot, criticalHits);
+        float bullet = damagePerShot * playerInventory.TapeMultiplier(distance) *
+            playerInventory.DoveTurretMultiplier(owningCar, previewDoveStacks);
+        float damage = CalculateCriticalDamage(bullet, criticalHits);
+        if (driverSeat != null && !driverSeat.IsOccupied)
+            damage += 12f * playerInventory.GetStacksByName("Advanced Computer System");
+        damage += playerInventory.TurretSodaDamage(carStats);
+        return playerInventory.HasItemByName("OP Turret") ? 2f * damage : damage;
     }
 
     private float CalculateCriticalDamage(

@@ -25,9 +25,10 @@ public sealed partial class PlayerInventory
 
     [Header("Measuring Tape")]
     [SerializeField, Min(.1f)] private float tapeStep = 5f;
-    [SerializeField, Min(0)] private float tapeBonus = 2f;
+    [SerializeField, Min(0)] private float tapeBonusPerStep = .10f;
     private int tapes;
-    internal float TapeDamage(float metres) => tapes * tapeBonus * Mathf.FloorToInt(metres / tapeStep);
+    internal float TapeMultiplier(float metres) =>
+        1f + tapes * tapeBonusPerStep * Mathf.FloorToInt(metres / tapeStep);
 
     [Header("Weather Balloon")]
     [SerializeField, Min(1)] private float stormInterval = 10f;

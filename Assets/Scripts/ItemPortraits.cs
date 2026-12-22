@@ -14,6 +14,7 @@ internal sealed class ItemPortraits : MonoBehaviour
     }
 
     private static ItemPortraits instance;
+    private static readonly Quaternion RevealView = Quaternion.Euler(-20.397f, 0, 0);
     private static readonly Quaternion View = Quaternion.Inverse(Quaternion.LookRotation(new Vector3(1f, -.65f, 1.7f)));
     private readonly List<Row> rows = new List<Row>();
     private const int Layer = 29;
@@ -72,7 +73,7 @@ internal sealed class ItemPortraits : MonoBehaviour
         if (turntable != null)
         {
             if (rotationSpeed == 0f) return;
-            turntable.localRotation = rotation;
+            turntable.localRotation = RevealView * Quaternion.AngleAxis(angle, Vector3.up);
             studio.Render();
             return;
         }
@@ -135,15 +136,11 @@ internal sealed class ItemPortraits : MonoBehaviour
         studio.nearClipPlane = .01f;
         studio.farClipPlane = 6f;
         studio.aspect = 1f;
-        var light = gameObject.AddComponent<Light>();
-        light.type = LightType.Point;
-        light.cullingMask = studio.cullingMask;
-        light.range = 6;
-        light.intensity = 4f;
-        if (columns > 1)
+        if (columns == 1)
         {
-            light.type = LightType.Directional;
-            light.intensity = 1.1f;
+            studio.orthographic = false;
+            studio.fieldOfView = 60f;
+            studio.allowHDR = true;
         }
         studio.orthographicSize = Cell * columns * .5f;
         texture = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32) { name = gameObject.name };
@@ -152,71 +149,28 @@ internal sealed class ItemPortraits : MonoBehaviour
 
     private Transform CreateModel(GameObject prefab)
     {
+        if (prefab == null) return null;
         var pivot = new GameObject("Item turntable").transform;
         pivot.SetParent(transform, false);
-        pivot.localPosition = Vector3.forward * 2;
-        var model = new GameObject("Preview meshes").transform;
-        GameObject staging = null;
-        try
+        var model = ItemPreviewModel.Create(prefab, pivot, Layer);
+        if (!ItemPreviewModel.BoundsOf(model, out Bounds bounds))
         {
-            // ProBuilder prefabs can store geometry without a serialized MeshFilter mesh.
-            if (prefab.GetComponentInChildren<UnityEngine.ProBuilder.ProBuilderMesh>(true) != null)
-            {
-                staging = new GameObject("ProBuilder source");
-                staging.SetActive(false);
-                prefab = Instantiate(prefab, staging.transform, false);
-                foreach (var mesh in prefab.GetComponentsInChildren<UnityEngine.ProBuilder.ProBuilderMesh>(true))
-                {
-                    mesh.ToMesh();
-                    mesh.Refresh();
-                }
-            }
-            bool found = false;
-            Bounds bounds = default;
-            foreach (var source in prefab.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                var filter = source.GetComponent<MeshFilter>();
-                if (!source.enabled || filter == null || filter.sharedMesh == null) continue;
-                var part = new GameObject(source.name) { layer = Layer };
-                part.transform.SetParent(model, false);
-                part.transform.localPosition = source.transform.position - prefab.transform.position;
-                part.transform.localRotation = source.transform.rotation;
-                part.transform.localScale = source.transform.lossyScale;
-                part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                var renderer = part.AddComponent<MeshRenderer>();
-                renderer.sharedMaterials = source.sharedMaterials;
-                // Mesh bounds are available even before Unity updates inactive prefab renderers.
-                var local = filter.sharedMesh.bounds;
-                for (int corner = 0; corner < 8; corner++)
-                {
-                    var point = new Vector3((corner & 1) == 0 ? local.min.x : local.max.x,
-                        (corner & 2) == 0 ? local.min.y : local.max.y,
-                        (corner & 4) == 0 ? local.min.z : local.max.z);
-                    var world = part.transform.TransformPoint(point);
-                    if (found) bounds.Encapsulate(world);
-                    else bounds = new Bounds(world, Vector3.zero);
-                    found = true;
-                }
-            }
-            if (!found || bounds.size.sqrMagnitude < 1e-12f) return null;
-            float scale = 1f / bounds.size.magnitude;
-            model.SetParent(pivot, false);
-            model.localScale = Vector3.one * scale;
-            model.localPosition = -bounds.center * scale;
-            pivot.localRotation = View;
-            if (staging != null) staging.transform.SetParent(pivot, false);
-            return pivot;
+            Destroy(pivot.gameObject);
+            return null;
         }
-        finally
+        float scale = 1f / bounds.size.magnitude;
+        model.transform.localPosition = (pivot.position - bounds.center) * scale;
+        model.transform.localScale *= scale;
+        float distance = 2f;
+        if (viewport == null)
         {
-            if (model.parent == null)
-            {
-                if (staging != null) Destroy(staging);
-                model.gameObject.SetActive(false);
-                Destroy(model.gameObject);
-                Destroy(pivot.gameObject);
-            }
+            // Same sphere fit as the discovery camera, with a normalized radius of .5.
+            float halfAngle = studio.fieldOfView * Mathf.Deg2Rad * .5f;
+            distance = .5f / Mathf.Sin(Mathf.Atan(Mathf.Tan(halfAngle) * .82f));
         }
+        pivot.localPosition = Vector3.forward * distance;
+        pivot.localRotation = viewport == null ? RevealView : View;
+        return pivot;
     }
 
     private void OnDestroy()

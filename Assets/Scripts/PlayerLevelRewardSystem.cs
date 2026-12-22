@@ -20,7 +20,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     {
         PercentOfBase,
         FlatAmount,
-        IntegerStep
+        IntegerStep,
+        PercentOfCurrent
     }
 
     private enum DisplayMode
@@ -121,7 +122,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         public float selectionWeight = 1f;
 
         [Header("Reward Behaviour")]
-        [Tooltip("Percent of Base adds a share of the starting stat. With Lower Is Better it adds speed instead, dividing the stat by 1 + total bonuses.")]
+        [Tooltip("Percent of Current applies to the current stat. Percent of Base uses the starting stat, or adds speed for Lower Is Better.")]
         public MagnitudeMode magnitudeMode = MagnitudeMode.PercentOfBase;
         [Tooltip("Enable when a negative change to this stat is beneficial (for example, weapon spread or reload duration).")]
         public bool lowerIsBetter;
@@ -473,6 +474,24 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         return reward;
     }
 
+    private static RewardDefinition ReloadReward(RewardDefinition reward)
+    {
+        reward.magnitudeMode = MagnitudeMode.PercentOfCurrent;
+        reward.lowerIsBetter = true;
+        reward.displayMode = DisplayMode.SpeedBonus;
+        reward.useMinimumValue = true;
+        reward.minimumValue = PlayerInventory.StatModifierTotals.DefaultReloadFloor;
+        reward.overrideRarityRanges = true;
+        reward.customPercentRanges = new FloatRarityRanges
+        {
+            common = new Vector2(.10f, .10f),
+            rare = new Vector2(.18f, .18f),
+            epic = new Vector2(.26f, .26f),
+            legendary = new Vector2(.35f, .35f)
+        };
+        return reward;
+    }
+
     private static RewardDefinition FlatPoints(RewardDefinition reward, bool percentagePoints = false)
     {
         reward.magnitudeMode = MagnitudeMode.FlatAmount;
@@ -543,7 +562,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
             FlatPoints(PlayerReward(PlayerStatToModify.GunCriticalDamageMultiplier, "Critical Damage Multiplier"), percentagePoints: true),
             PlayerReward(PlayerStatToModify.GunMagazineSize, "Gun Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true),
-            PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Time", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
+            ReloadReward(PlayerReward(PlayerStatToModify.GunReloadDuration, "Gun Reload Time")),
             PlayerReward(PlayerStatToModify.GunMaxShotDistance, "Gun Range", maximumValue: 150f),
 
             // Radio
@@ -630,7 +649,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 flatScale: 1f, displayMode: DisplayMode.PercentagePoints),
             FlatPoints(VehicleReward(CarStatToModify.TurretCriticalDamageMultiplier, "Turret Critical Damage Multiplier"), percentagePoints: true),
             VehicleReward(CarStatToModify.TurretMagazineSize, "Turret Magazine Size", MagnitudeMode.FlatAmount, roundToInteger: true, flatScale: 2.5f),
-            VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Time", lowerIsBetter: true, displayMode: DisplayMode.SpeedBonus, minimumValue: 0.35f),
+            ReloadReward(VehicleReward(CarStatToModify.TurretReloadTime, "Turret Reload Time")),
             VehicleReward(CarStatToModify.TurretDetectionRange, "Turret Detection Range", maximumValue: 150f),
             VehicleReward(CarStatToModify.TurretMaxShotDistance, "Turret Shooting Range", maximumValue: 150f)
         };
@@ -752,7 +771,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private void CaptureBases(List<RewardDefinition> rewards, RewardTarget target)
     {
         foreach (var reward in rewards)
-            if (reward != null && reward.magnitudeMode == MagnitudeMode.PercentOfBase &&
+            if (reward != null && (reward.magnitudeMode == MagnitudeMode.PercentOfBase ||
+                reward.magnitudeMode == MagnitudeMode.PercentOfCurrent) &&
                 TryGetStatValue(reward, target, out float value))
                 Modifiers(reward, target, value);
     }
@@ -1416,6 +1436,13 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             magnitude = weaponBonus;
         else switch (definition.magnitudeMode)
         {
+            case MagnitudeMode.PercentOfCurrent:
+                {
+                    Vector2 range = GetPercentRange(definition, rarity);
+                    magnitude = Mathf.Abs(currentValue) * UnityEngine.Random.Range(range.x, range.y);
+                    break;
+                }
+
             case MagnitudeMode.PercentOfBase:
                 {
                     Vector2 range = GetPercentRange(definition, rarity);
@@ -1499,6 +1526,10 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             return null;
         resultingValue = Mathf.Clamp(resultingValue, minimumAllowed, maximumAllowed);
         float actualDelta = resultingValue - currentValue;
+        // Check the actual saving after the reload floor has been applied.
+        if ((player == PlayerStatToModify.GunReloadDuration || car == CarStatToModify.TurretReloadTime) &&
+            -actualDelta < .05f - StatEpsilon)
+            return null;
         // A cap or unusual input value must never turn an upgrade into a downgrade.
         if (!IsFinite(actualDelta) || (definition.lowerIsBetter ? actualDelta >= -StatEpsilon : actualDelta <= StatEpsilon))
             return null;

@@ -17,6 +17,8 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
     private Object previousSource;
     private PlayerRadio radio;
     private BeaconAmmoBadge beaconBadge;
+    private PlayerInventory inventory;
+    private ChairAmmoBadge chairBadge;
     private bool hasMode;
     private bool previousInVehicle;
 
@@ -27,6 +29,7 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
         if (vehicleInteractor == null && playerGun != null)
             vehicleInteractor = playerGun.GetComponentInParent<PlayerVehicleInteractor>();
         if (vehicleInteractor != null) radio = vehicleInteractor.GetComponent<PlayerRadio>();
+        if (vehicleInteractor != null) inventory = vehicleInteractor.GetComponent<PlayerInventory>();
         if (playerMeter == null && playerAmmoRoot != null)
             playerMeter = playerAmmoRoot.GetComponentInChildren<AmmoCounterMeter>(true);
         if (vehicleMeter == null && vehicleAmmoRoot != null)
@@ -66,16 +69,27 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
         previousInVehicle = inVehicle;
         hasMode = true;
 
-        if (radio != null && radio.HasBeacon)
+        bool hasEye = !inVehicle && playerGun != null && playerGun.EvilEyeBonusDamage >= 0;
+        bool hasBeacon = radio != null && radio.HasBeacon;
+        if (hasBeacon)
         {
             if (beaconBadge == null)
                 beaconBadge = Instantiate(HudWidgets.Current.beacon, show.transform, false);
             else if (beaconBadge.transform.parent != show.transform)
                 beaconBadge.transform.SetParent(show.transform, false);
-            beaconBadge.Present(radio.BeaconCooldownRemaining, !inVehicle && playerGun != null && playerGun.EvilEyeBonusDamage >= 0);
+            beaconBadge.Present(radio.BeaconCooldownRemaining, hasEye);
         }
         else if (beaconBadge != null && beaconBadge.gameObject.activeSelf)
             beaconBadge.gameObject.SetActive(false);
+
+        if (!inVehicle && inventory != null && inventory.ChairPercent >= 0)
+        {
+            if (chairBadge == null)
+                chairBadge = Instantiate(HudWidgets.Current.chair, playerAmmoRoot.transform, false);
+            chairBadge.Present(inventory.ChairPercent, inventory.ChairFull, hasEye, hasBeacon);
+        }
+        else if (chairBadge != null && chairBadge.gameObject.activeSelf)
+            chairBadge.gameObject.SetActive(false);
 
         if (inVehicle)
         {

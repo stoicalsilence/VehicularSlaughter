@@ -5,25 +5,37 @@ public sealed partial class PlayerInventory
 {
     [Header("Ultraboots and Dove")]
     [SerializeField, Min(.1f)] private float minimumStompHeight = 1f;
-    [SerializeField, Min(0)] private float stompDamagePerMetre = 10f;
+    [SerializeField, Min(0)] private float stompDamagePerMetre = 9f;
+    [SerializeField] private AudioClip stompImpact, stompRush;
+    [SerializeField, Range(0, 1)] private float stompVolume = .34f;
     [SerializeField, Min(1)] private float maxStompRadius = 12f;
     [SerializeField, Min(0)] private float doveBonus = .5f;
+    [SerializeField, Min(0)] private float doveCarAirtime = .15f;
     private int boots, doves;
     private Q3Movement.Q3PlayerController movement;
 
     private float DoveMultiplier(int stacks) => 1f + doveBonus * stacks;
-    internal float ActiveGunMultiplier => movement != null && movement.IsAirborne
-        ? DoveMultiplier(doves) : ActiveChairMultiplier;
+    internal float DoveTurretMultiplier(CarController car, int previewStacks = -1)
+    {
+        if (previewStacks >= 0) return DoveMultiplier(doves + previewStacks);
+        return doves > 0 && car != null && car.IsAirborneFor(doveCarAirtime) ? DoveMultiplier(doves) : 1f;
+    }
+    internal float ActiveGunMultiplier => chairBonus +
+        (movement != null && movement.IsAirborne ? DoveMultiplier(doves) : 1f);
 
-    internal void OnBootLanding(Vector3 feet, float drop)
+    internal void OnBootLanding(Vector3 feet, float drop, Vector3 velocity)
     {
         if (boots == 0 || drop < minimumStompHeight || itemHealth == null || !itemHealth.AliveOnFoot) return;
         // Keep ordinary hops useful, but grow the area more slowly than the damage.
         float radius = Mathf.Min(maxStompRadius, Mathf.Max(4f, 2.45f * Mathf.Sqrt(drop)));
         float damage = stompDamagePerMetre * drop * boots;
-        var gun = GetComponent<PlayerGun>();
-        ThunderRoundShockwave.Play(feet + Vector3.up * .1f, Vector3.up, radius,
-            gun != null ? gun.ShockwaveMaterial : null);
+        ItemImpactFX.Stomp(feet, radius, velocity);
+        float weight = Mathf.InverseLerp(minimumStompHeight, 8f, drop);
+        float volume = stompVolume * Mathf.Lerp(.55f, 1f, weight);
+        if (stompImpact != null)
+            AudioManager.Play3D(stompImpact, feet, volume, Mathf.Lerp(1.2f, .94f, weight), 3f, 18f);
+        if (stompRush != null)
+            AudioManager.Play3D(stompRush, feet, volume * .72f, Mathf.Lerp(1.08f, .85f, weight), 3f, 18f);
         ExplosionUtility.DamageEnemies(feet, radius, damage, playerStats.gunKnockbackForce, source: this);
     }
 
@@ -36,6 +48,9 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(0f)] private float bonklerCritPoints = 25f;
     [SerializeField, Min(.1f)] private float maceInterval = 2f;
     [SerializeField, Min(0f)] private float maceRadius = 5f;
+    [SerializeField] private AudioClip maceImpact;
+    [SerializeField, Range(0, 1)] private float maceVolume = .11f;
+    private readonly List<Vector3> maceHits = new List<Vector3>();
     private int bonklerStacks;
     private bool hasMace;
     private float maceElapsed;
@@ -105,9 +120,21 @@ public sealed partial class PlayerInventory
                 (enemy.transform.position - centre).sqrMagnitude <= maceRadius * maceRadius)
                 maceTargets.Add((enemy, enemy.SpawnGeneration));
         }
+        var controller = GetComponent<CharacterController>();
+        Vector3 feet = controller != null && controller.enabled
+            ? controller.bounds.center - Vector3.up * controller.bounds.extents.y : centre;
         foreach (var hit in maceTargets)
-            if (hit.enemy != null && hit.enemy.isActiveAndEnabled && hit.enemy.SpawnGeneration == hit.generation)
-                hit.enemy.ReceiveThornsDamage(damage);
+        {
+            if (hit.enemy == null || !hit.enemy.isActiveAndEnabled || hit.enemy.IsDead ||
+                hit.enemy.SpawnGeneration != hit.generation) continue;
+            // Record the floor before a lethal hit returns this enemy to its pool.
+            maceHits.Add(ItemImpactFX.SpikeBase(hit.enemy) - feet);
+            hit.enemy.ReceiveThornsDamage(damage);
+        }
+        ItemImpactFX.Bonk(feet, maceRadius, maceHits);
+        if (maceHits.Count > 0 && maceImpact != null)
+            AudioManager.Play3D(maceImpact, feet, maceVolume, 1.12f, 3f, 14f);
+        maceHits.Clear();
         maceTargets.Clear();
     }
 }

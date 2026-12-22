@@ -19,40 +19,8 @@ internal static class OrdnanceFX
         Object.Destroy(line.gameObject, seconds);
     }
 
-    // One mesh per burst, even when a launcher volley produces dozens of mini grenades.
-    internal static void Fragments(Vector3 centre, Vector3[] rays, Material mat)
-    {
-        if (mat == null) return;
-        var vertices = new Vector3[rays.Length * 6];
-        var indices = new int[rays.Length * 12];
-        for (int i = 0; i < rays.Length; i++)
-        {
-            Vector3 side = Vector3.Cross(rays[i], Vector3.up).normalized;
-            // Cross two double-sided triangles so the fan reads from above and beside it.
-            for (int j = 0; j < 2; j++)
-            {
-                int v = 6 * i + j * 3;
-                vertices[v] = (j == 0 ? side : Vector3.up) * .026f;
-                vertices[v + 1] = -vertices[v];
-                vertices[v + 2] = rays[i];
-                int t = v * 2;
-                indices[t] = indices[t + 5] = v;
-                indices[t + 1] = indices[t + 4] = v + 1;
-                indices[t + 2] = indices[t + 3] = v + 2;
-            }
-        }
-        var burst = new GameObject("Shrapnel burst");
-        burst.transform.position = centre;
-        var mesh = new Mesh { name = "Fragment rays", vertices = vertices, triangles = indices };
-        mesh.RecalculateNormals();
-        burst.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var renderer = burst.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = mat;
-        renderer.shadowCastingMode = ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        Object.Destroy(burst, .085f);
-        Object.Destroy(mesh, .085f);
-    }
+    internal static void Fragments(Vector3 centre, Vector3[] rays, Material mat) =>
+        ItemImpactFX.Shrapnel(centre, rays, mat != null ? mat.color : Color.yellow);
 
     internal static void Lightning(Vector3 point, Material core, Material arc)
     {

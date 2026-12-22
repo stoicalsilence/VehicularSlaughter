@@ -230800,6 +230800,10 @@ MonoBehaviour:
   lightningCore: {fileID: 2100000, guid: 2708cda588d96464ab2cd9919d292372, type: 2}
   lightningArc: {fileID: 2100000, guid: 0c334cd9d1da100488e7733eb65e2723, type: 2}
   shrapnelTracer: {fileID: 2100000, guid: a342e5187ce30984c90dcc50969bd632, type: 2}
+  stompImpact: {fileID: 8300000, guid: 36d828e1b95df0049b0a6d388bb2f092, type: 3}
+  stompDamagePerMetre: 9
+  stompRush: {fileID: 8300000, guid: b4003d661edefb2419ba0608579b2098, type: 3}
+  maceImpact: {fileID: 8300000, guid: 9afd059d3bcc25944ba437daedc4d701, type: 3}
   chairDamageBonus: 0.3
   cableTransfer: 0.2
   slowZoneRadius: 10
@@ -231439,7 +231443,7 @@ MonoBehaviour:
     displayName: Reload Time
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 3
     lowerIsBetter: 1
     roundToInteger: 0
     displayMode: 5
@@ -231452,9 +231456,9 @@ MonoBehaviour:
     overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.1, y: 0.1}
-      rare: {x: 0.2, y: 0.2}
-      epic: {x: 0.3, y: 0.3}
-      legendary: {x: 0.4, y: 0.4}
+      rare: {x: 0.18, y: 0.18}
+      epic: {x: 0.26, y: 0.26}
+      legendary: {x: 0.35, y: 0.35}
     customFlatRanges:
       common: {x: 1, y: 2}
       rare: {x: 2, y: 3}
@@ -232304,7 +232308,7 @@ MonoBehaviour:
     displayName: Reload Time
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 3
     lowerIsBetter: 1
     roundToInteger: 0
     displayMode: 5
@@ -232317,9 +232321,9 @@ MonoBehaviour:
     overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.1, y: 0.1}
-      rare: {x: 0.2, y: 0.2}
-      epic: {x: 0.3, y: 0.3}
-      legendary: {x: 0.4, y: 0.4}
+      rare: {x: 0.18, y: 0.18}
+      epic: {x: 0.26, y: 0.26}
+      legendary: {x: 0.35, y: 0.35}
     customFlatRanges:
       common: {x: 1, y: 2}
       rare: {x: 2, y: 3}

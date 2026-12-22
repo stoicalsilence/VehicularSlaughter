@@ -985,12 +985,12 @@ public sealed partial class PlayerGun : MonoBehaviour
             int angerStacks = playerHealth != null && playerInventory != null &&
                 playerHealth.CurrentHealth <= playerHealth.MaxHealth / 2f
                 ? playerInventory.GetStacksByName("Angerjuice Injection") : 0;
-            float finalDamage = StandardHitDamage(playerStats.gunDamagePerPellet,
+            float rangeMultiplier = playerInventory != null ? playerInventory.TapeMultiplier(hit.distance) : 1f;
+            float finalDamage = StandardHitDamage(playerStats.gunDamagePerPellet * rangeMultiplier,
                 playerStats.gunCriticalDamageMultiplier, criticalHits,
                 hasEvilEye ? evilEyeBonusDamage : 0, angerStacks,
                 playerInventory != null ? playerInventory.GunSodaDamage : 0f,
-                playerInventory != null ? playerInventory.ActiveGunMultiplier : 1f,
-                playerInventory != null ? playerInventory.TapeDamage(hit.distance) : 0f);
+                playerInventory != null ? playerInventory.ActiveGunMultiplier : 1f);
 
             if (EmergencyShotsRemaining > 0)
                 finalDamage *= 2f;
@@ -1478,13 +1478,13 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     // Shared by hits and crate previews. Opening-shot and weakpoint bonuses apply later.
     internal static float StandardHitDamage(float gunDamage, float critMultiplier, int criticalHits,
-        int evilEyeDamage, int angerStacks, float sodaDamage, float gunMultiplier, float distanceDamage = 0f)
+        int evilEyeDamage, int angerStacks, float sodaDamage, float gunMultiplier)
     {
         // Chair and Dove modify the gun stat before crits. Angerjuice also amplifies flat bonuses.
         float damage = gunDamage * gunMultiplier;
         if (criticalHits > 0)
             damage *= Mathf.Pow(Mathf.Max(1f, critMultiplier), criticalHits);
-        return (damage + evilEyeDamage + sodaDamage + distanceDamage) * (1f + .5f * angerStacks);
+        return (damage + evilEyeDamage + sodaDamage) * (1f + .5f * angerStacks);
     }
 
     private void ApplyScrapHealing()

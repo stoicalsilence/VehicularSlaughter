@@ -56,7 +56,7 @@ public sealed class LoadoutCatalog : ScriptableObject
         }
     }
 
-    [Range(.25f, 1f)] public float itemBrightness = .85f;
+    [Range(.25f, 1f)] public float itemBrightness = 1f;
 
     internal List<LoadoutItem> Choices(LoadoutSlot slot)
     {

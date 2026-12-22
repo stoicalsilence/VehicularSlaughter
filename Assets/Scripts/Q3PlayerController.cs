@@ -207,7 +207,7 @@ namespace Q3Movement
                 if (m_AirbornePeak.HasValue && playerInventory != null)
                 {
                     Vector3 feet = m_Character.bounds.center - Vector3.up * m_Character.bounds.extents.y;
-                    playerInventory.OnBootLanding(feet, m_AirbornePeak.Value - feet.y);
+                    playerInventory.OnBootLanding(feet, m_AirbornePeak.Value - feet.y, m_PlayerVelocity);
                 }
             }
             if (m_IsGrounded || m_OnSteepSlope) m_AirbornePeak = null;

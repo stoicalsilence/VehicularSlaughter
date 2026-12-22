@@ -1228,8 +1228,18 @@ public class CarController : MonoBehaviour
         carRigidbody.AddForceAtPosition(right * acceleration, axle, ForceMode.Acceleration);
     }
 
+    // Measure wheel contact independently of the driver, including unpiloted jumps.
+    private float airborneSeconds;
+    private bool WheelsOffGround => !vehicleWrecked && carRigidbody != null && !carRigidbody.isKinematic &&
+        frontLeftCollider != null && frontRightCollider != null && rearLeftCollider != null && rearRightCollider != null &&
+        !frontLeftCollider.isGrounded && !frontRightCollider.isGrounded && !HasRearWheelContact();
+
+    internal bool IsAirborneFor(float seconds) =>
+        isActiveAndEnabled && airborneSeconds >= seconds && WheelsOffGround;
+
     void FixedUpdate()
     {
+        airborneSeconds = WheelsOffGround ? airborneSeconds + Time.fixedDeltaTime : 0f;
         // Cache the pre-solver velocity for collision damage.
         if (carRigidbody != null)
             velocityBeforePhysicsStep = carRigidbody.velocity;
@@ -2168,6 +2178,7 @@ public class CarController : MonoBehaviour
 
     private void OnDisable()
     {
+        airborneSeconds = 0f;
         EndSkidSegment(ref rearLeftSkidSegment);
         EndSkidSegment(ref rearRightSkidSegment);
 

@@ -89,7 +89,8 @@ public enum ItemStatTarget
 public enum ItemStatStackingMode
 {
     Linear,
-    Hyperbolic
+    Hyperbolic,
+    Multiplicative
 }
 
 public enum CarStatToModify
@@ -157,7 +158,7 @@ public sealed class ItemStatModifier
     [Range(-0.99f, 3f)]
     public float percentPerStack;
 
-    [Tooltip("Linear gives the same percentage bonus per stack. Hyperbolic applies diminishing returns to the accumulated percentage.")]
+    [Tooltip("Linear uses the starting value. Hyperbolic applies diminishing returns. Multiplicative applies each stack to the current value.")]
     public ItemStatStackingMode stackingMode = ItemStatStackingMode.Linear;
 
     [Tooltip("Show this stat's before and after values on the item discovery card. The modifier still applies when hidden.")]
@@ -231,10 +232,11 @@ public sealed partial class PlayerInventory : MonoBehaviour
         private float linearPercentTotal;
         private float hyperbolicRawPercentTotal;
 
-        // Durations and spread divide by the sum of speed/accuracy bonuses.
+        // Hyperbolic cooldowns and spread divide by the sum of speed/accuracy bonuses.
         // Applying the ratio preserves independent multipliers from stat trades.
         public float SpeedFactor { get; private set; } = 1f;
-        public float SpeedFloor { get; set; }
+        public const float DefaultReloadFloor = .35f;
+        public float SpeedFloor { get; set; } = DefaultReloadFloor;
         public float PreviewSpeed(float current, float bonus) =>
             current * SpeedFactor / (SpeedFactor + bonus);
 
@@ -263,7 +265,12 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
             float percent = modifier.percentPerStack * addedStacks;
 
-            if (speed && modifier.stackingMode == ItemStatStackingMode.Hyperbolic && percent < 0f)
+            if (modifier.stackingMode == ItemStatStackingMode.Multiplicative)
+            {
+                float next = current * Mathf.Pow(1f + modifier.percentPerStack, addedStacks);
+                current = speed ? Mathf.Max(next, Mathf.Min(current, SpeedFloor)) : next;
+            }
+            else if (speed && modifier.stackingMode == ItemStatStackingMode.Hyperbolic && percent < 0f)
             {
                 float next = Mathf.Clamp(PreviewSpeed(current, -percent), Mathf.Min(current, SpeedFloor), current);
                 if (next > 0f) AddSpeed(SpeedFactor * (current / next - 1f));
@@ -1685,9 +1692,17 @@ public sealed partial class PlayerInventory : MonoBehaviour
             float soda = GunSodaDamage;
             string Preview(int crits) => RewardNumbers.Change(
                 PreviewHit(damage, soda, crits), PreviewHit(damage, soda, crits, 1), "", "75EFBE");
-            string condition = chairCard ? "Stationary" : doveCard ? "Airborne" : "Low HP";
+            string condition = chairCard ? "Fully charged" : doveCard ? "Gun" : "Low HP";
             text.Append("<line-height=140%>\n</line-height>").Append(condition).Append(" damage  ").Append(Preview(0));
             text.Append("\n").Append(condition).Append(" critical damage  ").Append(Preview(1));
+            if (doveCard && itemCar != null && itemCar.VehicleTurret != null)
+            {
+                var turret = itemCar.VehicleTurret;
+                string TurretPreview(int crits) => RewardNumbers.Change(turret.StandardHitDamage(0f, crits, 0),
+                    turret.StandardHitDamage(0f, crits, 1), "", "75EFBE");
+                text.Append("\nTurret damage  ").Append(TurretPreview(0));
+                text.Append("\nTurret critical damage  ").Append(TurretPreview(1));
+            }
         }
         else if (item.displayName == SodaName && playerStats != null && playerStats.MaxHealth >= SodaHealthStep)
         {
@@ -1816,7 +1831,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
             case CarStatToModify.MaxReverseSpeed: return "Reverse speed";
             case CarStatToModify.LaunchAcceleration: return "Launch acceleration";
             case CarStatToModify.MinimumEnemyDamage: return "Minimum ram damage";
-            case CarStatToModify.MaximumEnemyDamage: return "Peak ram damage";
+            case CarStatToModify.MaximumEnemyDamage: return "Maximum ram damage";
             default: return null;
         }
     }
@@ -1912,29 +1927,13 @@ public sealed partial class PlayerInventory : MonoBehaviour
             (discoveryHUD != null && previewCamera.targetTexture == null))
             return;
 
-        previewInstance = Instantiate(
-            offeredItem.previewPrefab,
-            previewRoot,
-            false);
-
-        previewInstance.transform.localPosition = Vector3.zero;
-        previewInstance.transform.localRotation = Quaternion.identity;
-
-        SetLayerRecursively(previewInstance.transform, previewLayer);
+        previewInstance = ItemPreviewModel.Create(offeredItem.previewPrefab, previewRoot, previewLayer);
 
         if (discoveryHUD != null) discoveryHUD.FitPreview(previewInstance, previewCamera);
         previewCamera.cullingMask = 1 << previewLayer;
         previewCamera.enabled = true;
         previewImage.texture = previewCamera.targetTexture;
         previewImage.gameObject.SetActive(true);
-    }
-
-    private void SetLayerRecursively(Transform root, int layer)
-    {
-        root.gameObject.layer = layer;
-
-        foreach (Transform child in root)
-            SetLayerRecursively(child, layer);
     }
 
     private void DestroyPreview()

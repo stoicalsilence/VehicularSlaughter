@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   items:
   - displayName: Health Pack
-    description: Slightly increase Health Regeneration
+    description: Increases Health Regeneration
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
@@ -374,7 +374,7 @@ MonoBehaviour:
       carStat: 29
       flatPerStack: 0
       percentPerStack: -0.08
-      stackingMode: 1
+      stackingMode: 2
       showOnCard: 1
   - displayName: Gas Can
     description: Increases your car's explosion damage and radius.
@@ -941,7 +941,7 @@ MonoBehaviour:
       flatPerStack: 5
       percentPerStack: 0
       stackingMode: 0
-      showOnCard: 1
+      showOnCard: 0
     - target: 1
       playerStat: 0
       carStat: 13
@@ -950,7 +950,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Oil Drum
-    description: Every 10 ram kills, restore 5 Durability per stack.
+    description: For every 10 ram kills, restore 5 Durability per stack.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 3
@@ -969,8 +969,7 @@ MonoBehaviour:
     unlockId: 3a808aaa6be6431a8e12e485ec1abde1
     statModifiers: []
   - displayName: Bowling Pins
-    description: Each ram kill adds +15% ram damage per stack, up to 5 kills. Lose
-      the bonus after 3s without a ram kill.
+    description: Ram kills grant a chainable 15% ramming damage bonus for 3s
     rarity: 1
     allowDuplicates: 1
     maxStacks: 3
@@ -989,11 +988,11 @@ MonoBehaviour:
     unlockId: 446c2c246e8845f881e7564810a6467b
     statModifiers: []
   - displayName: Chair of Power
-    description: On foot, stand still for 2s to gain +30% gun damage per stack until
-      you move.
+    description: While standing still, gain +10% Gun Damage every second, up to +50%
+      per stack.
     rarity: 1
     allowDuplicates: 1
-    maxStacks: 3
+    maxStacks: 10
     previewPrefab: {fileID: 2268526826011895251, guid: 42636f0f84e17a44f9a3087490ae89fd, type: 3}
     unlockedByDefault: 0
     unlockId: 3b23f3a7973544e99eacc929988ecb1e
@@ -1056,8 +1055,7 @@ MonoBehaviour:
     unlockId: 3d99610df7e54cf0af35749da15e7341
     statModifiers: []
   - displayName: Bowling Ball
-    description: Knockbacked enemies transfer their knockback to enemies they collide
-      with
+    description: Knockbacked enemies knockback other enemies they collide with
     rarity: 2
     allowDuplicates: 0
     maxStacks: 1
@@ -1076,7 +1074,8 @@ MonoBehaviour:
     unlockId: 34cabb6e52f94572901f747348665310
     statModifiers: []
   - displayName: Napalm
-    description: Airstrikes leave burning ground for 8 seconds that burns enemies
+    description: Airstrikes leave burning ground for 8 seconds that burns enemies.
+      Stacks increase burn damage.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 3
@@ -1135,8 +1134,7 @@ MonoBehaviour:
     unlockId: b450cdacd10e44319ca884444a9e1449
     statModifiers: []
   - displayName: Measuring Tape
-    description: Gun and turret shots deal +2 bonus damage per stack for every 5m
-      they travel.
+    description: Bullets deal +10% damage per stack for every 5m they travel.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5
@@ -1145,24 +1143,17 @@ MonoBehaviour:
     unlockId: bda957b3c1d14109984b224cb0784364
     statModifiers: []
   - displayName: Ultraboots
-    description: 'On foot: Landing on the ground sends out a shockwave. Increase
-      damage and knockback by distance fallen. Increases Jump Height.'
+    description: 'On foot: Landing on the ground sends out a shockwave which deals
+      damage and knockback. Scales by distance fallen.'
     rarity: 2
     allowDuplicates: 1
     maxStacks: 3
     previewPrefab: {fileID: 3681287823610359659, guid: bfcabdb43ea74524cb8ec313f444d147, type: 3}
     unlockedByDefault: 1
     unlockId: bc832c96f92944d8942afc862f83c475
-    statModifiers:
-    - target: 0
-      playerStat: 18
-      carStat: 0
-      flatPerStack: 1
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 0
+    statModifiers: []
   - displayName: Dove
-    description: While airborne, deal +50% Gun Damage per stack.
+    description: While airborne, deal +50% Bullet Damage per stack.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 3

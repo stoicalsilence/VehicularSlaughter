@@ -165,7 +165,7 @@ public sealed class PlayerHealth : MonoBehaviour
                 Vector3 velocity = characterController.velocity;
                 still = velocity.x * velocity.x + velocity.z * velocity.z < .0025f;
             }
-            Inventory.TrackChair(still);
+            Inventory.TrackChair(AliveOnFoot, still, Time.deltaTime);
             if (still && Inventory.TentHealing > 0f && currentHealth < MaxHealth)
                 Heal(Inventory.TentHealing * Time.deltaTime, showFeedback: false);
         }
