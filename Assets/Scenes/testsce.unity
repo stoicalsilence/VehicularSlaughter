@@ -24743,6 +24743,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   maximumPatches: 96
+  napalmDuration: 8
+  napalmDamagePerSecond: 10
+  napalmRadiusFraction: 0.5
 --- !u!114 &192616452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111018,7 +111021,10 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   lastStandDoublingSeconds: 25
+  lastStandSpeedPerDoubling: 0.0875
   lastStandSpawnGrowth: 0.09090909
+  lastStandSpawnBonus: 0.4
+  lastStandSpawnRampSeconds: 50
   spawnMode: 1
   spawnProfile: {fileID: 0}
   directorSettings:
@@ -145820,6 +145826,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   maximumPatches: 96
+  napalmDuration: 8
+  napalmDamagePerSecond: 10
+  napalmRadiusFraction: 0.5
 --- !u!114 &1085912327
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -230725,7 +230734,7 @@ MonoBehaviour:
   maxHealth: 100
   damageCooldown: 0.75
   thornsDamage: 5
-  hpRegeneration: 0
+  hpRegeneration: 0.1
   damageTakenMultiplier: 1
   groundMoveSpeed: 7
   groundAcceleration: 14
@@ -230781,6 +230790,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80696ade893974348b02f7fa5c1338ed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  minimumStompHeight: 1
+  stompDamagePerMetre: 9
+  stompImpact: {fileID: 8300000, guid: 36d828e1b95df0049b0a6d388bb2f092, type: 3}
+  stompRush: {fileID: 8300000, guid: b4003d661edefb2419ba0608579b2098, type: 3}
+  stompVolume: 0.34
+  maxStompRadius: 12
+  doveBonus: 0.5
+  doveCarAirtime: 0.15
+  helicopterKillInterval: 150
+  helicopterDuration: 20
+  bonklerCritPoints: 25
+  maceInterval: 2
+  maceRadius: 5
+  maceImpact: {fileID: 8300000, guid: 9afd059d3bcc25944ba437daedc4d701, type: 3}
+  maceVolume: 0.11
+  bowlingTransfers: 3
+  kitchenInterval: 25
+  kitchenSeconds: 3
+  firstFragments: 8
+  extraFragments: 4
+  fragmentDamage: 8
+  fragmentThorns: 0.25
+  shrapnelTracer: {fileID: 2100000, guid: a342e5187ce30984c90dcc50969bd632, type: 2}
+  childDamage: 0.4
+  tapeStep: 5
+  tapeBonusPerStep: 0.1
+  stormInterval: 10
+  strikeGap: 0.75
+  lightningDamage: 200
+  lightningSound: {fileID: 8300000, guid: 823f3cc70685ccb44b9d314b304ef11f, type: 3}
+  lightningCore: {fileID: 2100000, guid: 2708cda588d96464ab2cd9919d292372, type: 2}
+  lightningArc: {fileID: 2100000, guid: 0c334cd9d1da100488e7733eb65e2723, type: 2}
   hotWheelStepKmh: 10
   hotWheelBonusPerStep: 0.05
   hotWheelMaxSteps: 12
@@ -230795,16 +230836,9 @@ MonoBehaviour:
   pinComboSeconds: 3
   cordRadius: 8
   cordFireRateBonus: 0.15
-  chairDelay: 2
-  lightningSound: {fileID: 8300000, guid: 823f3cc70685ccb44b9d314b304ef11f, type: 3}
-  lightningCore: {fileID: 2100000, guid: 2708cda588d96464ab2cd9919d292372, type: 2}
-  lightningArc: {fileID: 2100000, guid: 0c334cd9d1da100488e7733eb65e2723, type: 2}
-  shrapnelTracer: {fileID: 2100000, guid: a342e5187ce30984c90dcc50969bd632, type: 2}
-  stompImpact: {fileID: 8300000, guid: 36d828e1b95df0049b0a6d388bb2f092, type: 3}
-  stompDamagePerMetre: 9
-  stompRush: {fileID: 8300000, guid: b4003d661edefb2419ba0608579b2098, type: 3}
-  maceImpact: {fileID: 8300000, guid: 9afd059d3bcc25944ba437daedc4d701, type: 3}
-  chairDamageBonus: 0.3
+  chairGainPerSecond: 0.1
+  chairCapPerStack: 0.5
+  chairDrainPerSecond: 0.5
   cableTransfer: 0.2
   slowZoneRadius: 10
   rationFraction: 0.25
@@ -230839,6 +230873,7 @@ MonoBehaviour:
   discardButton: {fileID: 0}
   banishButton: {fileID: 2063397031}
   discoveryHUD: {fileID: 1884849920}
+  postRevealInputDelay: 0.15
   menuOpenDuration: 0.3
   menuCloseDuration: 0.2
   menuStartScale: 0.8
@@ -232900,6 +232935,7 @@ MonoBehaviour:
     card: {fileID: 1455083462}
   bonusColor: {r: 0.45, g: 1, b: 0.5, a: 1}
   penaltyColor: {r: 1, g: 0.4, b: 0.4, a: 1}
+  postRevealInputDelay: 0.15
   menuOpenDuration: 0.3
   menuStartScale: 0.8
   menuOpenEase: 27

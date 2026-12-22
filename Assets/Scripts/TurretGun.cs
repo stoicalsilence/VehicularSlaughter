@@ -645,6 +645,14 @@ public class TurretGun : MonoBehaviour
     }
 
 
+    internal void RefillMagazine()
+    {
+        reloadSequence?.Kill();
+        reloadSequence = null;
+        isReloading = false;
+        currentAmmo = MagazineSize;
+    }
+
     public void Reload()
     {
         BeginReload();

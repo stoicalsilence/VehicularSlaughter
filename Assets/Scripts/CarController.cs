@@ -1009,6 +1009,9 @@ public class CarController : MonoBehaviour
         if (fireTrail != null)
             fireTrail.BreakPath();
 
+        if (vehicleTurret != null)
+            vehicleTurret.RefillMagazine();
+
         bool wasWrecked = vehicleWrecked;
         UnlockParkingPosition();
         parkingBrakeEngaged = false;
@@ -1167,18 +1170,21 @@ public class CarController : MonoBehaviour
     {
         if (!PlayerDrivingEnabled || parkingBrakeEngaged || carRigidbody == null || carStats == null ||
             carStats.launchAcceleration <= 0f || !HasRearWheelContact() ||
-            !GameInput.Held(GameAction.Accelerate) || GameInput.Held(GameAction.Reverse) ||
             GameInput.Held(GameAction.Handbrake)) return;
 
+        bool reverse = GameInput.Held(GameAction.Reverse);
+        if (GameInput.Held(GameAction.Accelerate) == reverse) return;
+        Vector3 direction = reverse ? -transform.forward : transform.forward;
+
         // Wheel RPM can spike under torque. Use road speed so wheelspin cannot cancel the bonus.
-        float speed = Vector3.Dot(carRigidbody.velocity, transform.forward);
-        float cutoff = Mathf.Min(maxSpeed, carStats.launchFadeSpeedKph) / 3.6f;
+        float speed = Vector3.Dot(carRigidbody.velocity, direction);
+        float cutoff = Mathf.Min(reverse ? maxReverseSpeed : maxSpeed, carStats.launchFadeSpeedKph) / 3.6f;
         if (speed < -1f || speed >= cutoff || cutoff <= 0f) return;
         float fade = 1f - Mathf.SmoothStep(0f, 1f, speed / cutoff);
-        float pressure = GameInput.Strength(GameAction.Accelerate);
+        float pressure = GameInput.Strength(reverse ? GameAction.Reverse : GameAction.Accelerate);
         float acceleration = carStats.EffectiveLaunchAcceleration;
         float boost = Mathf.Min(acceleration * fade * pressure, (cutoff - speed) / Time.fixedDeltaTime);
-        carRigidbody.AddForce(transform.forward * boost, ForceMode.Acceleration);
+        carRigidbody.AddForce(direction * boost, ForceMode.Acceleration);
     }
 
     private void ApplyStabilityAssist()

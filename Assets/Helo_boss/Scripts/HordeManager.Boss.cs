@@ -31,8 +31,13 @@ public sealed partial class HordeManager
     [Header("Last Stand")]
     [Tooltip("Seconds for enemy health and damage to double. Movement speed grows more slowly on the same curve.")]
     [SerializeField, Min(1f)] private float lastStandDoublingSeconds = 25f;
+    [Tooltip("Movement speed gained per health and damage doubling, as a fraction of pre-Last Stand speed.")]
+    [SerializeField, Min(0f)] private float lastStandSpeedPerDoubling = 0.0875f;
     [Tooltip("Extra spawn rate multiplier gained each second, starting at 2x and capped at 14x.")]
     [SerializeField, Min(0f)] private float lastStandSpawnGrowth = 2f / 22f;
+    [Tooltip("Additional spawn rate at the end of the ramp, before the existing 14x and director limits.")]
+    [SerializeField, Min(0f)] private float lastStandSpawnBonus = 0.4f;
+    [SerializeField, Min(1f)] private float lastStandSpawnRampSeconds = 50f;
     internal float LastStandSeconds => Mathf.Max(0f, ElapsedSeconds - lastStandStarted);
     private float lastStandPower = 1f, lastStandSpeed = 1f;
     private int lastStandSecond;
@@ -46,7 +51,7 @@ public sealed partial class HordeManager
             lastStandSecond = second;
             float doublings = second / Mathf.Max(1f, lastStandDoublingSeconds);
             float power = Mathf.Pow(2f, Mathf.Min(doublings, 24f));
-            float speed = 1f + Mathf.Min(1.5f, doublings * .22f);
+            float speed = 1f + doublings * lastStandSpeedPerDoubling;
             // Existing enemies need only the increase since their last update.
             foreach (var enemy in activeEnemies)
                 if (enemy != null && !enemy.IsDead)
@@ -57,7 +62,9 @@ public sealed partial class HordeManager
         EnemyHealthMultiplier *= lastStandPower;
         EnemyDamageMultiplier *= lastStandPower;
         EnemySpeedMultiplier *= lastStandSpeed;
-        SpawnRateMultiplier *= 2f + Mathf.Min(12f, elapsed * lastStandSpawnGrowth);
+        float ramp = Mathf.Clamp01(elapsed / Mathf.Max(1f, lastStandSpawnRampSeconds));
+        float spawnRate = (2f + elapsed * lastStandSpawnGrowth) * (1f + ramp * lastStandSpawnBonus);
+        SpawnRateMultiplier *= Mathf.Min(14f, spawnRate);
     }
 
     private RunBoss activeBoss;

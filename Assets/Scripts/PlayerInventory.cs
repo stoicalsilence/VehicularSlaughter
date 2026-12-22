@@ -414,6 +414,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     private bool resolvingChoice;
 
     [Header("Choice Menu Animation")]
+    [SerializeField, Min(0f)] private float postRevealInputDelay = 0.15f;
     [SerializeField, Min(0f)] private float menuOpenDuration = 0.3f;
     [SerializeField, Min(0f)] private float menuCloseDuration = 0.2f;
     [SerializeField, Min(0.01f), Range(0.01f, 1f)] private float menuStartScale = 0.8f;
@@ -436,6 +437,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     private ItemDefinition offeredItem;
     private ItemCrate sourceCrate;
 
+    private float choiceReadyAt;
     private bool isOpen;
     private bool isClosing;
 
@@ -1597,6 +1599,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
         previousCursorVisibility = Cursor.visible;
         hasSavedGameState = true;
 
+        choiceReadyAt = float.PositiveInfinity;
         isOpen = true;
         isClosing = false;
 
@@ -1649,6 +1652,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
             motion.DOScale(fullScale, Mathf.Max(.001f, menuOpenDuration))
                 .SetEase(menuOpenEase)).OnComplete(() =>
                 {
+                    choiceReadyAt = Time.unscaledTime + postRevealInputDelay;
                     if (choirSound != null) AudioManager.Play2D(choirSound);
                     if (discoveryHUD != null && isOpen && !isClosing)
                     {
@@ -1723,7 +1727,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
             float after = MetalsRamDamage(carStats, 1);
             string RamChange(float damage) => RewardNumbers.Change(damage + before, damage + after, "", "75EFBE");
             text.Append("\n\nMinimum ram damage  ").Append(RamChange(carStats.minimumEnemyDamage));
-            text.Append("\nPeak ram damage  ").Append(RamChange(carStats.maximumEnemyDamage));
+            text.Append("\nMaximum ram damage  ").Append(RamChange(carStats.maximumEnemyDamage));
         }
         bool first = true;
         foreach (var m in item.statModifiers)
@@ -1954,7 +1958,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     // ==================================================
 
     private bool CanResolveChoice => isOpen && !isClosing && !resolvingChoice &&
-        (discoveryHUD == null || discoveryHUD.Ready);
+        Time.unscaledTime >= choiceReadyAt && (discoveryHUD == null || discoveryHUD.Ready);
 
     private void CollectCurrentItem()
     {

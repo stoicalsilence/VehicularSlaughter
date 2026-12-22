@@ -125,11 +125,23 @@ public sealed class PlayerGrenades : MonoBehaviour
         RefreshHud();
     }
 
+    internal void FillNewSlots(int previousCapacity)
+    {
+        int capacity = MaxGrenades;
+        if (capacity <= previousCapacity) return;
+
+        // Keep any missing grenades and partial recharge from before the fountain.
+        knownCapacity = capacity;
+        CurrentGrenades = Mathf.Min(CurrentGrenades, previousCapacity) + (capacity - previousCapacity);
+        GrenadesChanged?.Invoke(CurrentGrenades, capacity);
+        RefreshHud();
+    }
+
     private void UpdateRecharge(float deltaTime)
     {
         int capacity = MaxGrenades;
 
-        // Upgrades can alter capacity during the run, without creating free ammo.
+        // Other capacity changes only clamp the existing stock.
         if (capacity != knownCapacity)
         {
             knownCapacity = capacity;

@@ -1306,6 +1306,19 @@ public sealed partial class HordeManager : MonoBehaviour
         return Mathf.Lerp(1f, Mathf.Max(1f, end), ramp) * (1f + extra * Mathf.Max(0f, influence));
     }
 
+    // Extend the last scheduled interval on the run clock, including after a long boss fight.
+    private float NextFountainTime()
+    {
+        int count = sortedFountainTimes.Length;
+        if (nextFountainIndex < count) return sortedFountainTimes[nextFountainIndex];
+        if (!LastStandActive || count < 2) return float.PositiveInfinity;
+
+        float last = sortedFountainTimes[count - 1];
+        float interval = last - sortedFountainTimes[count - 2];
+        if (interval <= 0f) return float.PositiveInfinity;
+        return last + (nextFountainIndex - count + 1) * interval;
+    }
+
     private void UpdateFountains()
     {
         if (terrainGenerator == null || xpFountainPrefab == null) return;
@@ -1319,17 +1332,18 @@ public sealed partial class HordeManager : MonoBehaviour
             if (!IsRunning) return;
         }
 
-        // An existing fountain retains its ordinary lifetime; no new fountains during the finale.
-        if (BossEncounterStarted)
+        // Keep existing fountains alive during the boss fight and resume spawning in Last Stand.
+        if (BossEncounterStarted && !LastStandActive)
         {
             fountainPending = false;
             if (ActiveFountain != null) UpdateFountainDisplay();
             return;
         }
 
-        while (nextFountainIndex < sortedFountainTimes.Length && ElapsedSeconds >= sortedFountainTimes[nextFountainIndex])
+        float start;
+        while (ElapsedSeconds >= (start = NextFountainTime()))
         {
-            float start = sortedFountainTimes[nextFountainIndex++];
+            nextFountainIndex++;
             if (start < 0f) continue;
             float expiry = start + Mathf.Max(1f, fountainLifetime);
             if (ElapsedSeconds >= expiry) continue; // never replay expired events on a hitch

@@ -103,11 +103,8 @@ internal sealed class RunStatSnapshot
         car.Add("Maximum durability", stats.MaxVehicleHealth, " HP");
         car.Add("Top speed", stats.maxSpeed, " km/h");
         car.Add("Launch acceleration", stats.EffectiveLaunchAcceleration, " m/s²");
-        car.Add("Ground grip", stats.groundGrip * 100f, "%");
-        car.Add("Stability assist", stats.stabilityAssist * 100f, "%");
-        car.Add("High-speed steering", stats.highSpeedSteering * 100f, "%");
         var inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
-        car.Add("Peak ram damage", stats.maximumEnemyDamage + (inventory != null ? inventory.MetalsRamDamage(stats) : 0f));
+        car.Add("Maximum Ram Damage", stats.maximumEnemyDamage + (inventory != null ? inventory.MetalsRamDamage(stats) : 0f));
         car.Add("Ram knockback", stats.turretKnockbackForce);
         car.Add("Thorns damage", stats.vehicleThornsDamage);
         car.Add("Wreck explosion damage", stats.carExplosionDamage);

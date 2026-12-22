@@ -98,6 +98,7 @@ public sealed class StatTradeSystem : MonoBehaviour
     [SerializeField] private Color penaltyColor = new Color(1f, 0.4f, 0.4f);
 
     [Header("Choice Menu Animation")]
+    [SerializeField, Min(0f)] private float postRevealInputDelay = 0.15f;
     [SerializeField, Min(0f)] private float menuOpenDuration = 0.3f;
     [SerializeField, Range(0.01f, 1f)] private float menuStartScale = 0.8f;
     [SerializeField] private Ease menuOpenEase = Ease.OutBack;
@@ -131,6 +132,7 @@ public sealed class StatTradeSystem : MonoBehaviour
     [SerializeField, Range(0f, .15f)] private float numberPunch = .065f;
     private HUDCorruptionAtmosphere atmosphere;
     private Color BrightCurse => enhancedVisibility ? Color.Lerp(curseColor, Color.white, .32f) : curseColor;
+    private float choiceReadyAt;
     private bool inputReady;
     private HUDStatTradeCard highlightedCard;
     private float lastHoverSound = -100f;
@@ -250,6 +252,7 @@ public sealed class StatTradeSystem : MonoBehaviour
             revealParticles.color = curseColor;
             revealParticles.Emit(revealOrigin, true);
         }
+        choiceReadyAt = Time.unscaledTime + postRevealInputDelay;
         inputReady = true;
         choiceCanvasGroup.interactable = true;
         if (GamepadInput.Active)
@@ -559,7 +562,7 @@ public sealed class StatTradeSystem : MonoBehaviour
 
     private void Select(int index)
     {
-        if (!IsOpen || resolving || !inputReady) return;
+        if (!IsOpen || resolving || !inputReady || Time.unscaledTime < choiceReadyAt) return;
         if (source == null) { Close(true); return; }
         Offer offer = offers[index];
         if (offer == null || !IsCurrent(offer.bonus) || !IsCurrent(offer.penalty))
@@ -598,7 +601,7 @@ public sealed class StatTradeSystem : MonoBehaviour
     // Declining spends no stat, XP, item, or banish charge. Consume the pickup to prevent rerolls.
     public void Decline()
     {
-        if (!IsOpen || resolving || !inputReady) return;
+        if (!IsOpen || resolving || !inputReady || Time.unscaledTime < choiceReadyAt) return;
         resolving = true; inputReady = false; choiceCanvasGroup.interactable = false;
         try
         {

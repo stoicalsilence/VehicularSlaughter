@@ -1394,9 +1394,14 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         if (option == null || option.definition == null || inventory == null)
             return false;
 
+        bool grantsGrenades = option.target == RewardTarget.Player &&
+            option.definition.playerStat == PlayerStatToModify.GrenadeCapacity;
+        int previousCapacity = grantsGrenades ? playerStats.grenadeCapacity : 0;
         bool applied = option.target == RewardTarget.Player
             ? inventory.TryAddPlayerStat(option.definition.playerStat, option.delta)
             : inventory.TryAddCarStat(option.definition.carStat, option.delta);
+        if (applied && grantsGrenades && playerStats.grenadeCapacity > previousCapacity)
+            playerStats.GetComponentInChildren<PlayerGrenades>(true)?.FillNewSlots(previousCapacity);
         if (applied && option.speedBonus > 0f)
             Modifiers(option.definition, option.target, option.originalValue).AddSpeed(option.speedBonus);
         if (applied && option.magazineRemainder.HasValue)
