@@ -68,12 +68,12 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         currentHealth = effectiveHealth;
     }
     // Called immediately after runtime terrain placement, before the next Update.
-    public void Initialize(HordeManager manager, float healthMultiplier = 1f)
+    public void Initialize(HordeManager manager, float healthMultiplier = 1f, bool applyThreat = true)
     {
         if (initialized) return;
         horde = manager;
         damageNumberView = FindObjectOfType<PlayerVehicleInteractor>();
-        float threat = scaleHealthWithThreat && horde != null ? Mathf.Max(1f, horde.EnemyHealthMultiplier) : 1f;
+        float threat = applyThreat && scaleHealthWithThreat && horde != null ? Mathf.Max(1f, horde.EnemyHealthMultiplier) : 1f;
         effectiveHealth = Mathf.Max(1f, maxHealth * healthMultiplier * threat);
         currentHealth = effectiveHealth;
         initialized = true;
@@ -188,7 +188,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
             DestroyedByDamage?.Invoke(this);
             if (horde != null && horde.TarotXP != null && xpReward > 0f)
                 horde.TarotXP.Spawn(position + Vector3.up * .5f, xpReward);
-            if (rewardCratePrefab != null && UnityEngine.Random.value < crateChance)
+            if (rewardCratePrefab != null && UnityEngine.Random.value < crateChance * RunChallenge.CrateDropRate)
                 Instantiate(rewardCratePrefab, position + Vector3.up * .25f, Quaternion.identity);
             if (destructionSound != null) AudioManager.Play3D(destructionSound, position, 1f, 1, 1, 150);
             if (destructionEffect != null)

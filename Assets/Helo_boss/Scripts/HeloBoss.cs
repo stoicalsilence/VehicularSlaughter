@@ -127,7 +127,8 @@ public sealed class HeloBoss : RunBoss
     public override bool IsFinished => finished;
     public override Transform AutomaticTarget => !defeated && health!=null && health.IsTargetable ? health.transform : null;
 
-    public override bool TryInitialize(HordeManager manager,PlayerHealth target,float healthMultiplier = 1f)
+    private float attackMultiplier;
+    public override bool TryInitialize(HordeManager manager, PlayerHealth target, float healthMultiplier, float damageMultiplier)
     {
         if(initialized || manager==null || target==null || manager.TarotTerrain==null || manager.TarotTerrain.terrain==null ||
             health==null || health.transform==transform || !health.transform.IsChildOf(transform) || !health.enabled || !health.HasSolidCollider ||
@@ -151,7 +152,8 @@ public sealed class HeloBoss : RunBoss
         }
         orbitAngle=Mathf.Atan2(p.x-live.x,p.z-live.z)*Mathf.Rad2Deg;
         p=AtAltitude(p,highAltitude+7f);transform.SetPositionAndRotation(p,LookHorizontal(live-p));
-        health.Initialize(horde, healthMultiplier);
+        attackMultiplier = damageMultiplier;
+        health.Initialize(horde, healthMultiplier, applyThreat: false);
         health.DestroyedByDamage+=OnDestroyedByDamage;
         health.KnockbackReceived += OnKnockback;
         rockets=new MoonMortarField(horde,player,maximumAirborneRockets,24);
@@ -177,7 +179,7 @@ public sealed class HeloBoss : RunBoss
     {
         var car = OccupiedCar;
         float thorns = car != null ? car.VehicleThornsDamage : player.thornsDamage;
-        if (player.TakeDamage(amount) && thorns > 0f && health != null && health.IsTargetable)
+        if (player.TakeDamage(amount * attackMultiplier) && thorns > 0f && health != null && health.IsTargetable)
             health.TakeDamage(thorns, 0);
     }
 

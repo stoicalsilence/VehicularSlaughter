@@ -122,7 +122,7 @@ public sealed class ForbiddenTome : MonoBehaviour
         // by HordeManager.
         // 1.0 -> 1.25 -> 1.5 -> 1.75
         playerStats.difficulty = Mathf.Max(
-            1f,
+            RunLoadout.MinDifficulty,
             playerStats.difficulty + difficultyIncrease
         );
 

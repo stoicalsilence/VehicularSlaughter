@@ -140,7 +140,7 @@ public sealed partial class HordeManager : MonoBehaviour
     [SerializeField, Min(1f)] private float endDamageMultiplier = 2f;
     [SerializeField, Min(0.01f)] private float timeScalingExponent = 1.35f;
 
-    [Header("Extra effect of the player's difficulty above 100%")]
+    [Header("Effect of player difficulty relative to 100%")]
     [SerializeField, Min(0f)] private float difficultySpawnInfluence = 1f;
     [SerializeField, Min(0f)] private float difficultyHealthInfluence = 1f;
     [SerializeField, Min(0f)] private float difficultySpeedInfluence = 0.2f;
@@ -172,7 +172,7 @@ public sealed partial class HordeManager : MonoBehaviour
     public HordeEnemy TarotDefaultEnemy => enemyPrefab;
     public float TarotEstimatedSpawnRate => BossEncounterStarted ? 0f : Mathf.Min(Mathf.Max(.1f, maxEnemiesPerSecond), BaseEnemiesPerSecond * SpawnRateMultiplier);
     public float TarotEliteChance => Mathf.Clamp01(eliteSpawnChance + TarotModifiers.EliteChanceBonus);
-    public float EliteCrateChance => Mathf.Clamp01(eliteCrateDropChance - TarotModifiers.CrateChanceReduction);
+    public float EliteCrateChance => Mathf.Clamp01(eliteCrateDropChance - TarotModifiers.CrateChanceReduction) * RunChallenge.CrateDropRate;
     public bool HasTarotEliteArchetype
     {
         get
@@ -296,7 +296,7 @@ public sealed partial class HordeManager : MonoBehaviour
         get
         {
             float value = playerStats != null ? playerStats.difficulty : 1f;
-            return float.IsNaN(value) || float.IsInfinity(value) ? 1f : Mathf.Max(1f, value);
+            return float.IsNaN(value) || float.IsInfinity(value) ? 1f : Mathf.Max(RunLoadout.MinDifficulty, value);
         }
     }
     public float SpawnRateMultiplier { get; private set; } = 1f;
@@ -1339,7 +1339,7 @@ public sealed partial class HordeManager : MonoBehaviour
 
     private static float Scale(float end, float ramp, float extra, float influence)
     {
-        return Mathf.Lerp(1f, Mathf.Max(1f, end), ramp) * (1f + extra * Mathf.Max(0f, influence));
+        return Mathf.Lerp(1f, Mathf.Max(1f, end), ramp) * Mathf.Max(.01f, 1f + extra * Mathf.Max(0f, influence));
     }
 
     // Extend the last scheduled interval on the run clock, including after a long boss fight.

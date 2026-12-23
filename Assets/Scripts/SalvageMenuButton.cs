@@ -35,11 +35,11 @@ public sealed class SalvageMenuButton : Button
         rim = plate.borderColor;
     }
 
-    internal void SetPalette(Color fill, Color edge)
+    internal void SetPalette(Color fill, Color edge, Color? accent = null)
     {
         rest = fill;
         rim = edge;
-        plate.accentColor = edge;
+        plate.accentColor = accent ?? edge;
         Paint();
     }
 

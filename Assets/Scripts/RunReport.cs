@@ -33,15 +33,18 @@ internal sealed class RunReport
     internal readonly bool Won;
     internal readonly long BalanceBefore;
     internal readonly int ChallengeBonus;
-    internal long KillTokens => Kills / VSTokens.KillsPerToken;
-    internal long BalanceAfter => BalanceBefore + KillTokens + (Won ? VSTokens.VictoryBonus + ChallengeBonus : 0);
+    internal readonly int KillTokenRate = VSTokens.KillRatePercent;
+    internal readonly int BossTokens;
+    internal long KillTokens => VSTokens.ForKills(Kills, KillTokenRate);
+    internal long BalanceAfter => BalanceBefore + KillTokens + (BossTokens + ChallengeBonus);
     internal readonly int Level, TotalStacks;
 
     internal RunReport(PlayerHealth player, HordeManager horde)
     {
         Won = horde != null && horde.HasDefeatedBoss;
+        BossTokens = Won ? VSTokens.VictoryBonus : 0;
         ChallengeBonus = Won ? horde.ChallengeBonus : 0;
-        BalanceBefore = VSTokens.Balance - (Won ? VSTokens.VictoryBonus + ChallengeBonus : 0);
+        BalanceBefore = VSTokens.Balance - (BossTokens + ChallengeBonus);
         if (horde != null)
         {
             Elapsed = horde.ElapsedSeconds;

@@ -50549,7 +50549,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text:
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
   m_sharedMaterial: {fileID: 7027509903271924915, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
@@ -57438,6 +57438,7 @@ MonoBehaviour:
   reverseFill: 0
   emptyColor: {r: 0.2509804, g: 0.3137255, b: 0.34509805, a: 0.7058824}
   defaultFillColor: {r: 0.4392157, g: 0.90588236, b: 0.92941177, a: 1}
+  reloadTipColor: {r: 1, g: 1, b: 1, a: 1}
   previewValue: 1
 --- !u!222 &481618195
 CanvasRenderer:
@@ -70369,7 +70370,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text:
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
   m_sharedMaterial: {fileID: 7027509903271924915, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
@@ -111454,12 +111455,12 @@ MonoBehaviour:
   runDuration: 900
   endSpawnMultiplier: 3.3
   endHealthMultiplier: 3
-  endSpeedMultiplier: 2
+  endSpeedMultiplier: 1.8
   endDamageMultiplier: 3
   timeScalingExponent: 1.2
   difficultySpawnInfluence: 1
   difficultyHealthInfluence: 1
-  difficultySpeedInfluence: 0.6
+  difficultySpeedInfluence: 0.45
   difficultyDamageInfluence: 0.65
   normalActiveEnemyLimit: 250
   maxSpawnsPerFrame: 12
@@ -213662,6 +213663,7 @@ MonoBehaviour:
   reverseFill: 0
   emptyColor: {r: 0.2509804, g: 0.3137255, b: 0.34509805, a: 0.7058824}
   defaultFillColor: {r: 0.4392157, g: 0.90588236, b: 0.92941177, a: 1}
+  reloadTipColor: {r: 1, g: 1, b: 1, a: 1}
   previewValue: 1
 --- !u!222 &1673178663
 CanvasRenderer:

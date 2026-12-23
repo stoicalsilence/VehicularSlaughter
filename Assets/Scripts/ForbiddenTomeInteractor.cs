@@ -110,7 +110,7 @@ public sealed class ForbiddenTomeInteractor : MonoBehaviour, IWorldInteraction
 
         view.Configure("Forbidden Tome", "", TomeAccent, available ? "Read the tome" : "<color=#FF7777>Already read</color>", GameInput.PrimaryKey(GameAction.WorldInteract), available);
         if (available)
-            view.Rows("XP gain", WorldInteractionPrompt.Change(xp * 100f, (xp + lastXPGain) * 100f, "0.#"),
+            view.Rows("XP gain", WorldInteractionPrompt.Change(xp * RunChallenge.XPRate * 100f, (xp + lastXPGain) * RunChallenge.XPRate * 100f, "0.#"),
                 "Difficulty", WorldInteractionPrompt.Change(difficulty * 100f, (difficulty + lastRisk) * 100f, "0.#", true));
         else
             view.Rows("", "", "", "");

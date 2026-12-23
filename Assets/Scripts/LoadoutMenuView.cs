@@ -20,6 +20,12 @@ internal sealed class LoadoutMenuView
     private readonly SalvageMenuButton previous, next, deploy, backKey;
     private int slot, index;
     private readonly SalvageMenuButton challenges;
+    private readonly Slider difficulty;
+    private readonly LoadoutCanvas canvas;
+    private bool alternateTick;
+    private const int StepPercent = 25;
+    private static int Percent(float stop) => RunLoadout.MinPercent + StepPercent * Mathf.RoundToInt(stop);
+    private static float Stop(int percent) => (percent - RunLoadout.MinPercent) / (float)StepPercent;
     private readonly ChallengesCanvas.Entry selected;
     private bool Disabled(int row) => (row == 0 && selected?.id == ChallengeId.Armless) ||
         (row == 1 && selected?.id == ChallengeId.JustAGuy);
@@ -32,15 +38,22 @@ internal sealed class LoadoutMenuView
         this.launch = launch;
         selected = challenge;
         if (selected == null)
+        {
             ui.Attach(view);
+            difficulty = view.difficulty;
+            ui.Range(difficulty, 0, Stop(RunLoadout.MaxPercent), Stop(100),
+                TokenLabel, OnDifficultyChanged);
+        }
         else
         {
             // Use a fresh copy of the authored loadout, preserving the regular page's draft.
             view = ui.Begin(ui.Screens.challengeLoadout);
             view.challenges.gameObject.SetActive(false);
+            view.difficulty.gameObject.SetActive(false);
             view.heading.text = "Loadout - " + selected.title;
             view.deploy.Caption.text = "Start challenge";
         }
+        canvas = view;
         page = view.page;
         slots = view.slots;
         for (int i = 0; i < slots.Length; i++)
@@ -61,6 +74,27 @@ internal sealed class LoadoutMenuView
         deploy = ui.Bind(view.deploy, Deploy);
     }
 
+    private static string TokenLabel(float stop) => VSTokens.Multiplier(Percent(stop)) + " VS Tokens";
+
+    private void UpdateDifficultyLabel(float stop)
+    {
+        int index = Mathf.RoundToInt(stop);
+        string label = index < canvas.difficultyNames.Length ? canvas.difficultyNames[index] : "";
+        canvas.difficultyLabel.text = $"Difficulty   {Percent(stop)}%   {label}";
+    }
+
+    private void OnDifficultyChanged(float stop)
+    {
+        UpdateDifficultyLabel(stop);
+        AudioClip clip = canvas.maximumDifficultySound;
+        if (stop < difficulty.maxValue)
+        {
+            clip = alternateTick ? canvas.tick2 : canvas.tick1;
+            alternateTick = !alternateTick;
+        }
+        if (clip != null) AudioManager.Play2D(clip, .65f);
+    }
+
     internal void Resume()
     {
         ui.Open(false);
@@ -70,6 +104,13 @@ internal sealed class LoadoutMenuView
     internal void Open(LoadoutMenuView source = null)
     {
         ui.Open();
+        if (difficulty != null)
+        {
+            // Restore both labels silently, even when the saved stop matches the prefab default.
+            difficulty.SetValueWithoutNotify(Stop(RunLoadout.SavedDifficulty));
+            UpdateDifficultyLabel(difficulty.value);
+            difficulty.GetComponent<MenuRange>().value.text = TokenLabel(difficulty.value);
+        }
         for (int i = 0; i < slots.Length; i++)
         {
             choices[i] = catalog.Choices((LoadoutSlot)i);
@@ -85,6 +126,13 @@ internal sealed class LoadoutMenuView
         var primary = deploy.interactable ? deploy : backKey;
         if (challenges != null)
         {
+            // Left and right move the thumb. Up and down leave the slider.
+            difficulty.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = primary,
+                selectOnDown = slots[0]
+            };
             var footer = challenges.navigation;
             footer.selectOnUp = slots[2];
             footer.selectOnLeft = backKey;
@@ -92,6 +140,7 @@ internal sealed class LoadoutMenuView
             challenges.navigation = footer;
         }
         var start = deploy.navigation;
+        if (difficulty != null) start.selectOnDown = difficulty;
         start.selectOnUp = challenges != null ? challenges : slots[2];
         start.selectOnLeft = challenges != null ? challenges : backKey;
         deploy.navigation = start;
@@ -103,7 +152,7 @@ internal sealed class LoadoutMenuView
         {
             var nav = slots[i].navigation;
             nav.selectOnDown = i == 2 ? (challenges != null ? challenges : primary) : slots[i + 1];
-            nav.selectOnUp = i == 0 ? backKey : slots[i - 1];
+            nav.selectOnUp = i == 0 ? (difficulty != null ? (Selectable)difficulty : backKey) : slots[i - 1];
             slots[i].navigation = nav;
         }
     }
@@ -166,7 +215,8 @@ internal sealed class LoadoutMenuView
     private void Deploy()
     {
         if (!deploy.interactable || !RunLoadout.Confirm(equipped[0], equipped[1], equipped[2],
-            selected?.id ?? ChallengeId.Standard, selected?.reward ?? 0)) return;
+            selected?.id ?? ChallengeId.Standard, selected?.reward ?? 0,
+            difficulty != null ? Percent(difficulty.value) : 100)) return;
         page.interactable = page.blocksRaycasts = false;
         launch();
     }

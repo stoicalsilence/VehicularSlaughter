@@ -8,7 +8,7 @@ public abstract class RunBoss : MonoBehaviour
     public abstract bool IsDefeated { get; }
     public abstract bool IsFinished { get; }
     public virtual Transform AutomaticTarget => null;
-    public abstract bool TryInitialize(HordeManager manager, PlayerHealth player, float healthMultiplier = 1f);
+    public abstract bool TryInitialize(HordeManager manager, PlayerHealth player, float healthMultiplier, float damageMultiplier);
     public abstract void ManagedTick(float dt);
     public abstract void Abort();
 }

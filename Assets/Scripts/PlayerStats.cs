@@ -68,7 +68,7 @@ public sealed class PlayerStats : MonoBehaviour
 
     [Header("Difficulty")]
     [Tooltip("1 = 100% difficulty. 1.25 = 125%. Read by HordeManager.")]
-    [SerializeField, Min(1f)] public float difficulty = 1f;
+    [SerializeField, Min(RunLoadout.MinDifficulty)] public float difficulty = 1f;
 
     [Header("Radio")]
     public float radioChargeRate = 0.25f;
@@ -97,6 +97,9 @@ public sealed class PlayerStats : MonoBehaviour
 
     private void Awake()
     {
+        // Direct scene play keeps the Inspector value. A confirmed standard loadout supplies the starting threat.
+        if (RunLoadout.Weapon != null && RunChallenge.Active == ChallengeId.Standard)
+            difficulty = RunLoadout.DifficultyPercent * .01f;
         ClampSerializedValues();
     }
 
@@ -148,7 +151,7 @@ public sealed class PlayerStats : MonoBehaviour
 
         itemLuck = Mathf.Max(0f, itemLuck);
         xpGain = Mathf.Max(1f, xpGain);
-        difficulty = float.IsNaN(difficulty) || float.IsInfinity(difficulty) ? 1f : Mathf.Max(1f, difficulty);
+        difficulty = float.IsNaN(difficulty) || float.IsInfinity(difficulty) ? 1f : Mathf.Max(RunLoadout.MinDifficulty, difficulty);
 
         radioChargeRate = Mathf.Max(0.01f, radioChargeRate);
         radioRepositionCooldown = Mathf.Max(0f, radioRepositionCooldown);

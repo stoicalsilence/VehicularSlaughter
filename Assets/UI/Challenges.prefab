@@ -6391,3 +6391,7 @@ MonoBehaviour:
   milestone: {fileID: 801191}
   confirm: {fileID: 801218}
   back: {fileID: 801200}
+  clearedFill: {r: 0.075, g: 0.227, b: 0.216, a: 1}
+  clearedBorder: {r: 0.188, g: 0.651, b: 0.549, a: 1}
+  clearedAccent: {r: 0.498, g: 0.976, b: 0.792, a: 1}
+  clearedThickness: 2.5

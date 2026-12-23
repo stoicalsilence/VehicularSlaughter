@@ -58,7 +58,7 @@ public sealed class PlayerLevelSystem : MonoBehaviour
 
     // Effective XP multiplier used by both player and vehicle.
     public float XPGainMultiplier =>
-        BaseXPGainMultiplier + CEOBookXPBonus;
+        (BaseXPGainMultiplier + CEOBookXPBonus) * RunChallenge.XPRate;
 
     public event Action XPChanged;
     public event Action<int> BankedLevelsChanged;

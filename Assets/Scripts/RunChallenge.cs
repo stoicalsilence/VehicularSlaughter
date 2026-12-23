@@ -19,6 +19,9 @@ internal static class RunChallenge
     internal static bool NoRegen => Active == ChallengeId.AwMan;
     internal static bool Gambling => Active == ChallengeId.Gambling;
     internal static float EnemyHealth => Active == ChallengeId.ZergRush ? 1f / 3f : 1f;
+    // Reduce rewards from the extra enemies without changing the first-clear bonus.
+    internal static float XPRate => Active == ChallengeId.ZergRush ? .5f : 1f;
+    internal static float CrateDropRate => Active == ChallengeId.ZergRush ? .5f : 1f;
     internal static bool Fate => Active == ChallengeId.Fate;
 
     // Like equipment, the confirmed rules survive retries, never a new play session.

@@ -26,7 +26,9 @@ internal sealed class RunTokenPayout
         tick = Resources.Load<AudioClip>("vstokencime2");
         flightTime = Mathf.Lerp(.38f, .14f, Mathf.InverseLerp(2f, 20f, report.KillTokens));
         var view = ui.Begin(ui.Screens.payout);
-        view.rate.text = VSTokens.KillsPerToken + " kills per token";
+        view.rate.text = report.KillTokenRate == 100
+            ? VSTokens.KillsPerToken + " kills per token"
+            : VSTokens.Multiplier(report.KillTokenRate) + " VS Tokens from kills";
         remaining = view.remaining;
         remaining.text = report.Kills.ToString("N0");
         tokens = view.tokens;
@@ -64,7 +66,7 @@ internal sealed class RunTokenPayout
         else if (paid < report.KillTokens && elapsed >= .09f)
         {
             elapsed = 0f;
-            remaining.text = (report.Kills - (paid + 1) * VSTokens.KillsPerToken).ToString("N0");
+            remaining.text = (report.Kills - VSTokens.KillsForTokens(paid + 1, report.KillTokenRate)).ToString("N0");
             flying.anchoredPosition = departure;
             flying.localRotation = Quaternion.identity;
             flying.gameObject.SetActive(true);
@@ -74,9 +76,9 @@ internal sealed class RunTokenPayout
         {
             bonusShown = true;
             note.text = report.ChallengeBonus > 0
-                ? $"+{VSTokens.VictoryBonus} boss, +{report.ChallengeBonus} first clear"
-                : $"Boss defeated   +{VSTokens.VictoryBonus} VS Tokens";
-            Land(paid + VSTokens.VictoryBonus + report.ChallengeBonus, victory);
+                ? $"+{report.BossTokens} boss, +{report.ChallengeBonus} first clear"
+                : $"Boss defeated   +{report.BossTokens} VS Tokens";
+            Land(paid + report.BossTokens + report.ChallengeBonus, victory);
         }
         float fade = Mathf.Clamp01(burstAge / .22f);
         receiver.localScale = Vector3.one * (1f + .3f * (1f - fade));

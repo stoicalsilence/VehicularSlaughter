@@ -154,6 +154,9 @@ public sealed partial class HordeManager
 
     private RunBoss CreateBoss(PlayerHealth health, float healthMultiplier)
     {
+        // Snapshot difficulty at spawn, independent of the horde's time ramp and Last Stand.
+        float difficulty = RunChallenge.Active == ChallengeId.Long
+            ? RunLoadout.MaxPercent * .01f : PlayerDifficulty;
         var candidates = new List<RunBoss>();
         if (bossPool != null) foreach (var prefab in bossPool)
             if (IsUsableBoss(prefab) && !candidates.Contains(prefab)) candidates.Add(prefab);
@@ -165,7 +168,7 @@ public sealed partial class HordeManager
             try
             {
                 instance = Instantiate(prefab,health.transform.position + Vector3.up*35f,Quaternion.identity);
-                if (!instance.TryInitialize(this,health,healthMultiplier)) { instance.Abort(); Destroy(instance.gameObject); continue; }
+                if (!instance.TryInitialize(this, health, healthMultiplier * difficulty, difficulty)) { instance.Abort(); Destroy(instance.gameObject); continue; }
             }
             catch (Exception ex)
             {

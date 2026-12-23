@@ -77,7 +77,7 @@ internal sealed class RunDeathView
         view.stacks.text = report.TotalStacks.ToString();
         view.tarot.text = report.Tarot.Count.ToString();
         view.balance.text = "VS Tokens    " + report.BalanceBefore.ToString("N0") + "  ->  " + report.BalanceAfter.ToString("N0");
-        view.payout.text = "+" + report.KillTokens + " from kills" + (report.Won ? $", +{VSTokens.VictoryBonus} boss" : "") +
+        view.payout.text = "+" + report.KillTokens + " from kills" + (report.Won ? $", +{report.BossTokens} boss" : "") +
             (report.ChallengeBonus > 0 ? $", +{report.ChallengeBonus} challenge" : "");
         ui.Bind(view.retry, () => owner.Leave(false));
         ui.Bind(view.details, OpenBuild);
