@@ -36,6 +36,10 @@ public class TerrainGenerator : MonoBehaviour
     [Tooltip("Optional existing Terrain to modify. Leave empty to create one automatically.")]
     public Terrain terrain;
 
+    [Tooltip("Decorative mountains around the authored map. Stretch with the footprint, keeping elevation unchanged.")]
+    [SerializeField] private Transform outerRanges;
+    private TerrainData challengeTerrain;
+
     [Tooltip("Create a Terrain if the Terrain field is empty.")]
     public bool createTerrainIfMissing = true;
 
@@ -193,6 +197,33 @@ public class TerrainGenerator : MonoBehaviour
 
     private void Start()
     {
+        // Keep custom heightmaps and collider sizes local to this run.
+        if ((RunChallenge.Active == ChallengeId.Columbus || RunChallenge.Active == ChallengeId.HillClimb)
+            && terrain != null && terrain.terrainData != null)
+        {
+            challengeTerrain = Instantiate(terrain.terrainData);
+            terrain.terrainData = challengeTerrain;
+            if (terrain.TryGetComponent(out TerrainCollider ground)) ground.terrainData = challengeTerrain;
+        }
+
+        if (RunChallenge.Active == ChallengeId.Columbus)
+        {
+            // Double playable surface area without changing the map's aspect ratio.
+            var scale = new Vector3(Mathf.Sqrt(2f), 1f, Mathf.Sqrt(2f));
+            terrainSize = Vector3.Scale(terrainSize, scale);
+            if (outerRanges != null)
+            {
+                // Both the centre offset and the meshes are relative to the terrain's corner.
+                outerRanges.localPosition = Vector3.Scale(outerRanges.localPosition, scale);
+                outerRanges.localScale = Vector3.Scale(outerRanges.localScale, scale);
+            }
+        }
+        if (RunChallenge.Active == ChallengeId.HillClimb)
+        {
+            baseHeight = .42f;
+            hilliness = 1.15f;
+            noiseScale = 96f;
+        }
         if (generateOnStart && !GenerateTerrain()) return;
 
         if (TryGetComponent(out RunStartSpawn spawn) && spawn.isActiveAndEnabled)
@@ -207,6 +238,11 @@ public class TerrainGenerator : MonoBehaviour
     public void GenerateNow()
     {
         GenerateTerrain();
+    }
+
+    private void OnDestroy()
+    {
+        if (challengeTerrain != null) Destroy(challengeTerrain);
     }
 
     private bool GenerateTerrain()

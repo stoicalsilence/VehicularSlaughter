@@ -279,6 +279,7 @@ public sealed class StatTradeSystem : MonoBehaviour
     }
     private void LateUpdate()
     {
+        if (!IsAnyOpen && fountainTrades > 0) TryNextTrade();
         if (IsOpen && inputReady && !resolving && GamepadInput.Active && EventSystem.current != null &&
             EventSystem.current.currentSelectedGameObject == null)
             optionA.button.Select();
@@ -303,9 +304,26 @@ public sealed class StatTradeSystem : MonoBehaviour
         ((choice.card != null && choice.card.gameObject == choice.button.gameObject) ||
         (choice.description != null && choice.description.transform.IsChildOf(choicePanel.transform)));
 
-    public bool TryOpen(StatTradePickup pickup)
+    private int fountainTrades;
+    private bool fromFountain;
+
+    internal void QueueFountainTrades(int count)
     {
-        if (!ready || !isActiveAndEnabled || pickup == null || inventory == null ||
+        fountainTrades += count;
+        TryNextTrade();
+    }
+
+    private void TryNextTrade()
+    {
+        if (fountainTrades > 0 && !RunDeathSequence.Active && !PauseMenu.GameIsPaused && OpenTrade(null))
+            fountainTrades--;
+    }
+
+    public bool TryOpen(StatTradePickup pickup) => pickup != null && OpenTrade(pickup);
+
+    private bool OpenTrade(StatTradePickup pickup)
+    {
+        if (!ready || !isActiveAndEnabled || inventory == null ||
             IsAnyOpen || inventory.IsOpen || Time.timeScale <= 0f)
             return false;
 
@@ -313,6 +331,7 @@ public sealed class StatTradeSystem : MonoBehaviour
         if (!RollOffers()) return false;
 
         source = pickup;
+        fromFountain = pickup == null;
         activeMenu = this;
         previousTimeScale = Time.timeScale;
         previousCursorLock = Cursor.lockState;
@@ -327,7 +346,11 @@ public sealed class StatTradeSystem : MonoBehaviour
         {
             BindOffer(optionA, offers[0]);
             BindOffer(optionB, offers[1]);
-            if (menuHeading != null) { menuHeading.text = "CORRUPTED CRATE"; menuHeading.color = BrightCurse; }
+            if (menuHeading != null)
+            {
+                menuHeading.text = fromFountain ? $"CORRUPTED CRATE   ({fountainTrades} LEFT)" : "CORRUPTED CRATE";
+                menuHeading.color = BrightCurse;
+            }
             highlightedCard = null;
             inputReady = false;
             AudioManager.Play2D(breakCrateSound);
@@ -563,7 +586,7 @@ public sealed class StatTradeSystem : MonoBehaviour
     private void Select(int index)
     {
         if (!IsOpen || resolving || !inputReady || Time.unscaledTime < choiceReadyAt) return;
-        if (source == null) { Close(true); return; }
+        if (!fromFountain && source == null) { Close(true); return; }
         Offer offer = offers[index];
         if (offer == null || !IsCurrent(offer.bonus) || !IsCurrent(offer.penalty))
         {
@@ -605,9 +628,9 @@ public sealed class StatTradeSystem : MonoBehaviour
         resolving = true; inputReady = false; choiceCanvasGroup.interactable = false;
         try
         {
-            if (source == null) { Close(true); return; }
+            if (!fromFountain && source == null) { Close(true); return; }
             if (declineSound != null) AudioManager.Play2D(declineSound);
-            source.CompleteChoice();
+            if (source != null) source.CompleteChoice();
             AnimateResolution(declineCard, true);
         }
         catch (Exception ex) { Debug.LogException(ex, this); Close(true); }

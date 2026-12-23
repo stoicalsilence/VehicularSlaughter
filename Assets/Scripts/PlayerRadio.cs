@@ -357,7 +357,11 @@ public sealed class PlayerRadio : MonoBehaviour
         if (promptText == null)
             return;
 
-        if (charge < 1f / 3f)
+        if (RunChallenge.OnFoot && charge < .9999f)
+        {
+            promptText.text = "CHARGING AIRSTRIKE";
+        }
+        else if (charge < 1f / 3f)
         {
             promptText.text = (chargeUsesToggle ? "PRESS " : "RELEASE ") + GameInput.Display(chargeUsesToggle
                 ? GameAction.ConfirmCall : GameAction.Radio).ToUpperInvariant() + " TO CANCEL";
@@ -970,6 +974,7 @@ public sealed class PlayerRadio : MonoBehaviour
 
     private CallType GetCallTypeForCharge()
     {
+        if (RunChallenge.OnFoot && charge < .9999f) return CallType.None;
         if (charge < 1f / 3f)
             return CallType.None;
 

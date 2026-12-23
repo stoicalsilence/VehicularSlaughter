@@ -22,13 +22,15 @@ public sealed class MainMenuStart : MonoBehaviour
 
     [SerializeField] private LoadoutCatalog loadoutCatalog;
 
-    private enum Phase { Quiet, Drive, Reveal, Title, Options, Unlocks, Loadout, Leaving }
+    private enum Phase { Quiet, Drive, Reveal, Title, Options, Unlocks, Loadout, Challenges, ChallengeLoadout, Leaving }
     private Phase phase;
     private static bool seenIntro;
     private float elapsed, musicLevel;
     private int inputFrame;
     private SalvageMenuLayout home;
-    private LoadoutMenuView loadout;
+    private LoadoutMenuView loadout, challengeLoadout;
+    private ChallengeMenuView challenges;
+    private ChallengeId lastPreview;
     private SupplyMenuView supplies;
     private TextMeshProUGUI wallet;
     private PauseMenuView options;
@@ -148,6 +150,16 @@ public sealed class MainMenuStart : MonoBehaviour
                 if (Input.GetButtonDown("Cancel")) CloseLoadout();
                 else if (Input.GetKeyDown(KeyCode.Tab)) loadout.StepFocus(TabDirection());
                 break;
+            case Phase.Challenges:
+                challenges.Tick(dt);
+                if (Input.GetButtonDown("Cancel")) CloseChallenges();
+                else if (Input.GetKeyDown(KeyCode.Tab)) challenges.StepFocus(TabDirection());
+                break;
+            case Phase.ChallengeLoadout:
+                challengeLoadout.Tick(dt);
+                if (Input.GetButtonDown("Cancel")) OpenChallenges();
+                else if (Input.GetKeyDown(KeyCode.Tab)) challengeLoadout.StepFocus(TabDirection());
+                break;
             case Phase.Options:
                 if (options.HandleInput()) { options.Animate(dt); break; }
                 if (Input.GetButtonDown("Cancel") || GameInput.Down(GameAction.Pause)) options.Back();
@@ -228,8 +240,38 @@ public sealed class MainMenuStart : MonoBehaviour
         phase = Phase.Loadout;
         home.Hide();
         if (loadout == null)
-            loadout = new LoadoutMenuView(new SalvageMenuLayout(screens, Click), loadoutCanvas, loadoutCatalog, CloseLoadout, StartRun);
+            loadout = new LoadoutMenuView(new SalvageMenuLayout(screens, Click), loadoutCanvas, loadoutCatalog, CloseLoadout, StartRun, OpenChallenges);
         loadout.Open();
+    }
+
+    private void OpenChallenges()
+    {
+        challengeLoadout?.Dispose();
+        challengeLoadout = null;
+        loadout.Hide();
+        phase = Phase.Challenges;
+        challenges = new ChallengeMenuView(new SalvageMenuLayout(screens, Click), lastPreview,
+            OpenChallengeLoadout, CloseChallenges);
+    }
+
+    private void CloseChallenges()
+    {
+        challenges.Dispose();
+        challenges = null;
+        phase = Phase.Loadout;
+        loadout.Resume();
+    }
+
+    private void OpenChallengeLoadout(ChallengeId id)
+    {
+        lastPreview = id;
+        var entry = System.Array.Find(screens.challenges.entries, e => e.id == id);
+        challenges.Dispose();
+        challenges = null;
+        phase = Phase.ChallengeLoadout;
+        challengeLoadout = new LoadoutMenuView(new SalvageMenuLayout(screens, Click), null, loadoutCatalog,
+            OpenChallenges, StartRun, null, entry);
+        challengeLoadout.Open(loadout);
     }
 
     private void CloseLoadout()
@@ -253,7 +295,7 @@ public sealed class MainMenuStart : MonoBehaviour
 
     private void StartRun()
     {
-        if (phase != Phase.Loadout) return;
+        if (phase != Phase.Loadout && phase != Phase.ChallengeLoadout) return;
         phase = Phase.Leaving;
         elapsed = 0f;
         face.interactable = face.blocksRaycasts = false;
@@ -268,6 +310,8 @@ public sealed class MainMenuStart : MonoBehaviour
     {
         RunOptions.MusicChanged -= ApplyMusicVolume;
         supplies?.Dispose();
+        challenges?.Dispose();
+        challengeLoadout?.Dispose();
         loadout?.Dispose();
         options?.Dispose();
         home?.Dispose();

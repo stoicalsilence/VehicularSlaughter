@@ -933,7 +933,7 @@ GameObject:
   - component: {fileID: 7989117592590887465}
   - component: {fileID: 5490012389603509526}
   m_Layer: 5
-  m_Name: Lose all VS Tokens, unlocks and saved loadouts.
+  m_Name: Lose all VS Tokens, unlocks, challenge clears and saved loadouts.
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -986,7 +986,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Lose all VS Tokens, unlocks and saved loadouts.
+  m_text: 'Lose all VS Tokens, unlocks, challenge clears and saved loadouts.
 
     Your settings and
     controls will stay the same.'

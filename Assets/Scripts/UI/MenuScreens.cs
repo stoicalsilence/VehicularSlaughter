@@ -4,6 +4,8 @@ using UnityEngine;
 public sealed class MenuScreens : ScriptableObject
 {
     [Header("Run transition and results")]
+    public ChallengesCanvas challenges;
+    public LoadoutCanvas challengeLoadout;
     public LoadingCanvas loading;
     public ImpactCanvas impact;
     public PayoutCanvas payout;

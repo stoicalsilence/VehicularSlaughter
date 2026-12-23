@@ -179307,6 +179307,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   terrain: {fileID: 2094879452}
+  outerRanges: {fileID: 2026003202}
   createTerrainIfMissing: 1
   terrainSize: {x: 500, y: 60, z: 500}
   heightmapResolution: 513
@@ -179569,6 +179570,13 @@ MonoBehaviour:
   healthMeter: {fileID: 216762130}
   batteryMeter: {fileID: 743898848}
   speedometer: {fileID: 1286672215}
+  vehicleHud:
+  - {fileID: 1080644565}
+  - {fileID: 1467593102}
+  - {fileID: 2141456516}
+  - {fileID: 490899946}
+  - {fileID: 370321404}
+  - {fileID: 1745367839}
   playerDistance: 4
   openingViewAngle: 32
   clearanceRadius: 6

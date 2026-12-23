@@ -22,6 +22,8 @@ public sealed class RunStartSpawn : MonoBehaviour
     [SerializeField] private CarHealthMeter healthMeter;
     [SerializeField] private CarBatteryMeter batteryMeter;
     [SerializeField] private SpeedometerMeter speedometer;
+    [Tooltip("HUD visuals outside the meter controllers to hide for vehicle-free runs.")]
+    [SerializeField] private GameObject[] vehicleHud = new GameObject[0];
     private CarController car;
 
     [Header("Placement")]
@@ -38,6 +40,19 @@ public sealed class RunStartSpawn : MonoBehaviour
 
     private void Awake()
     {
+        if (RunChallenge.OnFoot)
+        {
+            foreach (var option in vehicles)
+                if (option.controller != null) option.controller.gameObject.SetActive(false);
+            player.SetStartingVehicle(null, null);
+            if (horde != null) horde.SetRunVehicle(null);
+            if (healthMeter != null) healthMeter.gameObject.SetActive(false);
+            if (batteryMeter != null) batteryMeter.gameObject.SetActive(false);
+            foreach (var visual in vehicleHud)
+                if (visual != null) visual.SetActive(false);
+            return;
+        }
+
         foreach (var option in vehicles)
         {
             if (option.controller == null || option.item == null ||
@@ -74,7 +89,7 @@ public sealed class RunStartSpawn : MonoBehaviour
 
     internal void Place(TerrainGenerator map, IReadOnlyList<Vector3> scenery)
     {
-        if (player == null || car == null || !player.isActiveAndEnabled || !car.isActiveAndEnabled)
+        if (player == null || !player.isActiveAndEnabled || (!RunChallenge.OnFoot && (car == null || !car.isActiveAndEnabled)))
         {
             Debug.LogError("RunStartSpawn needs the active scene player and car assigned in the Inspector.", this);
             return;
@@ -82,27 +97,46 @@ public sealed class RunStartSpawn : MonoBehaviour
 
         Camera view = player.ActiveViewCamera;
         CharacterController capsule = player.GetComponent<CharacterController>();
-        VehicleSeat seat = car.GetComponent<VehicleSeat>();
-        Rigidbody body = car.GetComponent<Rigidbody>();
         if (capsule == null || !capsule.enabled || view == null || !view.isActiveAndEnabled ||
             !view.transform.IsChildOf(player.transform) || player.IsInVehicle)
         {
             Debug.LogError("RunStartSpawn needs an on-foot player with an enabled CharacterController and first-person camera under the player root.", player);
             return;
         }
-        if (body == null || body.isKinematic || seat == null || !seat.isActiveAndEnabled ||
-            !seat.CanBeEnteredByPlayer || seat.CarController != car)
-        {
-            Debug.LogError("RunStartSpawn needs a dynamic Rigidbody and an available VehicleSeat wired to this car, its driver seat and exit point.", car);
-            return;
-        }
-
         Terrain terrain = map.terrain;
         TerrainCollider ground = terrain != null ? terrain.GetComponent<TerrainCollider>() : null;
         if (ground == null || !ground.enabled || !ground.gameObject.activeInHierarchy ||
             terrain.terrainData == null || ground.terrainData != terrain.terrainData)
         {
             Debug.LogError("RunStartSpawn needs an active TerrainCollider using the generator's TerrainData.", this);
+            return;
+        }
+
+        if (RunChallenge.OnFoot)
+        {
+            Physics.SyncTransforms();
+            var rng = new System.Random(unchecked(map.seed ^ 0x31C5A21B));
+            var hits = new Collider[32];
+            for (int i = 0; i < attempts; i++)
+            {
+                Vector3 p = terrain.transform.position + Vector3.Scale(terrain.terrainData.size,
+                    new Vector3((float)rng.NextDouble(), 0, (float)rng.NextDouble()));
+                if (!map.IsInsidePlayableArea(p, clearanceRadius) ||
+                    !TryGround(ground, p, capsule.slopeLimit, out RaycastHit foot) ||
+                    !IsClear(foot.point, clearanceRadius, scenery, ground, hits)) continue;
+                PlacePlayer(capsule, view, foot.point, Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0));
+                return;
+            }
+            Debug.LogError($"No clear on-foot spawn for seed {map.seed}.", this);
+            return;
+        }
+
+        VehicleSeat seat = car.GetComponent<VehicleSeat>();
+        Rigidbody body = car.GetComponent<Rigidbody>();
+        if (body == null || body.isKinematic || seat == null || !seat.isActiveAndEnabled ||
+            !seat.CanBeEnteredByPlayer || seat.CarController != car)
+        {
+            Debug.LogError("RunStartSpawn needs a dynamic Rigidbody and an available VehicleSeat wired to this car, its driver seat and exit point.", car);
             return;
         }
 
@@ -172,17 +206,22 @@ public sealed class RunStartSpawn : MonoBehaviour
 
             Vector3 towardCar = Vector3.ProjectOnPlane(centre.point - feet.point, Vector3.up);
             Quaternion facing = Quaternion.AngleAxis(-openingViewAngle, Vector3.up) * Quaternion.LookRotation(towardCar);
-            Vector3 position = feet.point + Vector3.up * (capsule.bounds.extents.y + 0.02f)
-                - facing * Vector3.Scale(capsule.center, player.transform.lossyScale);
-            capsule.enabled = false;
-            player.transform.SetPositionAndRotation(position, facing);
-            capsule.enabled = true;
-            view.transform.rotation = facing;
-            Physics.SyncTransforms();
+            PlacePlayer(capsule, view, feet.point, facing);
             return;
         }
 
         Debug.LogError($"RunStartSpawn could not find a clear start for seed {map.seed} in {attempts} attempts. Check Clearance Radius, Max Slope, and scenery density on this map.", this);
+    }
+
+    private void PlacePlayer(CharacterController capsule, Camera view, Vector3 feet, Quaternion facing)
+    {
+        Vector3 position = feet + Vector3.up * (capsule.bounds.extents.y + 0.02f)
+            - facing * Vector3.Scale(capsule.center, player.transform.lossyScale);
+        capsule.enabled = false;
+        player.transform.SetPositionAndRotation(position, facing);
+        capsule.enabled = true;
+        view.transform.rotation = facing;
+        Physics.SyncTransforms();
     }
 
     private static bool TryGround(TerrainCollider ground, Vector3 point, float slopeLimit, out RaycastHit hit)
@@ -207,7 +246,7 @@ public sealed class RunStartSpawn : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Collider blocker = blockers[i];
-            if (blocker != ground && !blocker.transform.IsChildOf(player.transform) && !blocker.transform.IsChildOf(car.transform))
+            if (blocker != ground && !blocker.transform.IsChildOf(player.transform) && (car == null || !blocker.transform.IsChildOf(car.transform)))
                 return false;
         }
         return true;

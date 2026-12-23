@@ -95,6 +95,11 @@ public sealed class RadioMeter : MonoBehaviour
 
     private void Start()
     {
+        if (RunChallenge.OnFoot)
+        {
+            if (reposition.panel != null) SetVisible(reposition.panel.gameObject, false);
+            if (respawn.panel != null) SetVisible(respawn.panel.gameObject, false);
+        }
         if (radio == null) Debug.LogWarning("RadioMeter: Assign PlayerRadio.", this);
         ValidateRoot(selectorRoot, "Selector Root");
         ValidateRoot(placementRoot, "Placement Root");
@@ -139,7 +144,7 @@ public sealed class RadioMeter : MonoBehaviour
         bool first = !initialized || lastSource != radio || lastBindingVersion != GameInput.Version ||
             lastToggleCharge != toggleCharge;
         bool canReposition = available && radio.CanRepositionCar;
-        bool blockedRepositionTier = selector && !canReposition &&
+        bool blockedRepositionTier = !RunChallenge.OnFoot && selector && !canReposition &&
             radio.Charge01 >= 1f / 3f && radio.Charge01 < 2f / 3f;
         if (first) RestorePulse();
         if (!canReposition && lastCanReposition) RestorePulse();

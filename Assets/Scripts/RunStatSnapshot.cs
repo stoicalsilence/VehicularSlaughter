@@ -71,23 +71,26 @@ internal sealed class RunStatSnapshot
         if (stats == null) return;
         var core = AddGroup("PLAYER", PlayerGroups, starting);
         core.Add("Maximum health", stats.MaxHealth, " HP");
-        core.Add("Health regeneration", stats.hpRegeneration, " HP/s");
+        core.Add("Health regeneration", RunChallenge.NoRegen ? 0f : stats.hpRegeneration, " HP/s");
         core.Add("XP multiplier", levels != null ? levels.XPGainMultiplier : stats.xpGain, "×");
         core.Add("Luck", stats.itemLuck);
         core.Add("Movement speed", stats.groundMoveSpeed, " m/s");
         core.Add("Thorns damage", stats.thornsDamage);
 
-        var gun = AddGroup("WEAPON", PlayerGroups, starting);
-        var inventory = stats.GetComponent<PlayerInventory>();
-        gun.Add("Damage per pellet", stats.gunDamagePerPellet + (inventory != null ? inventory.GunSodaDamage : 0f));
-        gun.Add("Pellets per shot", stats.gunPelletsPerShot);
-        gun.Add("Knockback", stats.gunKnockbackForce);
-        gun.Add("Fire rate", stats.gunFireRate, " shots/s");
-        gun.Add("Critical chance", stats.gunCriticalChance, "%");
-        gun.Add("Critical damage", stats.gunCriticalDamageMultiplier, "×");
-        gun.Add("Magazine", stats.gunMagazineSize, " rounds");
-        gun.Add("Reload time", stats.gunReloadDuration, " s", lowerIsBetter: true);
-        gun.Add("Enemies pierced", Mathf.Floor(stats.pierces), hideAtZero: true);
+        if (!RunChallenge.Armless)
+        {
+            var gun = AddGroup("WEAPON", PlayerGroups, starting);
+            var inventory = stats.GetComponent<PlayerInventory>();
+            gun.Add("Damage per pellet", stats.gunDamagePerPellet + (inventory != null ? inventory.GunSodaDamage : 0f));
+            gun.Add("Pellets per shot", stats.gunPelletsPerShot);
+            gun.Add("Knockback", stats.gunKnockbackForce);
+            gun.Add("Fire rate", stats.gunFireRate, " shots/s");
+            gun.Add("Critical chance", stats.gunCriticalChance, "%");
+            gun.Add("Critical damage", stats.gunCriticalDamageMultiplier, "×");
+            gun.Add("Magazine", stats.gunMagazineSize, " rounds");
+            gun.Add("Reload time", stats.gunReloadDuration, " s", lowerIsBetter: true);
+            gun.Add("Enemies pierced", Mathf.Floor(stats.pierces), hideAtZero: true);
+        }
 
         var ordnance = AddGroup("ORDNANCE", PlayerGroups, starting);
         ordnance.Add("Grenade capacity", stats.grenadeCapacity);

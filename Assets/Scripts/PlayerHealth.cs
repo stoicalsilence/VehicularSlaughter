@@ -166,7 +166,7 @@ public sealed class PlayerHealth : MonoBehaviour
                 still = velocity.x * velocity.x + velocity.z * velocity.z < .0025f;
             }
             Inventory.TrackChair(AliveOnFoot, still, Time.deltaTime);
-            if (still && Inventory.TentHealing > 0f && currentHealth < MaxHealth)
+            if (!RunChallenge.NoRegen && still && Inventory.TentHealing > 0f && currentHealth < MaxHealth)
                 Heal(Inventory.TentHealing * Time.deltaTime, showFeedback: false);
         }
     }
@@ -184,7 +184,7 @@ public sealed class PlayerHealth : MonoBehaviour
 
         // Regeneration checks.
         if (
-            playerStats.hpRegeneration <= 0f ||
+            RunChallenge.NoRegen || playerStats.hpRegeneration <= 0f ||
             currentHealth <= 0f ||
             currentHealth >= MaxHealth ||
             Time.time < regenerationResumeTime ||

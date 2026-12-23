@@ -239,6 +239,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Scrap
+    requires: 3
     description: Every Player Gun kill heals Car Durability by 1
     rarity: 1
     allowDuplicates: 1
@@ -255,6 +256,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Advanced Computer System
+    requires: 1
     description: Car Turret deals +12 damage if the car is unpiloted
     rarity: 1
     allowDuplicates: 1
@@ -295,6 +297,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Lucky Bullet
+    requires: 2
     description: The first shot of each magazine has +25% Crit Chance per stack
     rarity: 1
     allowDuplicates: 1
@@ -304,6 +307,7 @@ MonoBehaviour:
     unlockId: 9ad4fdd104954f58a5bfabd62beb59e1
     statModifiers: []
   - displayName: Thunder Round
+    requires: 2
     description: First shot of every magazine creates a shockwave at each enemy hit,
       dealing 25% of that hit's damage per stack to nearby enemies
     rarity: 1
@@ -337,6 +341,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Hot Wheel
+    requires: 1
     description: Increase launch acceleration. Gain +5% ram damage per 10 km/h, up
       to +60% per stack.
     rarity: 1
@@ -471,6 +476,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Tent
+    requires: 4
     description: On foot, standing still restores 1.5 HP/s per stack
     rarity: 1
     allowDuplicates: 1
@@ -487,6 +493,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Overclocked GPU
+    requires: 1
     description: Killing a *marked* Elite / EMP enemy overclocks your turret, temporarily
       increasing fire rate and reload speed.
     rarity: 1
@@ -536,6 +543,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Support Beams
+    requires: 1
     description: While Parking Brake is active, each stack grants the Car Turret
       +20% Fire Rate, -20% Reload Duration, and +15% Detection Range.
     rarity: 2
@@ -570,6 +578,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Arrow
+    requires: 2
     description: Every shot ricochets to 1 nearby enemy per stack with partial damage
       per jump.
     rarity: 2
@@ -580,6 +589,7 @@ MonoBehaviour:
     unlockId: aea33141fec54ef9b0c452f0aedf04bd
     statModifiers: []
   - displayName: Thievin' Glove
+    requires: 3
     description: When opening an Item Crate, gain +1% Crit Chance for Gun & Turret
     rarity: 2
     allowDuplicates: 1
@@ -596,6 +606,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Ram Rod
+    requires: 2
     description: First shot of every magazine deals double damage
     rarity: 2
     allowDuplicates: 0
@@ -612,6 +623,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Bonus Soda
+    requires: 3
     description: Gain +25% base bullet damage for every 50 Max HP.
     rarity: 2
     allowDuplicates: 1
@@ -675,6 +687,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Angerjuice Injection
+    requires: 2
     description: At 50% HP or less, amplify gun damage by 50% per stack, including
       critical hits.
     rarity: 2
@@ -748,6 +761,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: OP Turret
+    requires: 1
     description: "Permanently applies a \xD72 multiplier to Car Turret damage (after
       all other bonuses)"
     rarity: 3
@@ -765,6 +779,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Dead Man's Beacon
+    requires: 1
     description: Killing a marked Elite or EMP enemy automatically calls a free airstrike
       at it's death location. Independant cooldown of 25% airstrike cooldown
     rarity: 3
@@ -782,6 +797,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Zoomy Boi
+    requires: 1
     description: Against marked targets, increase the Car Turret's Detection Range
       Bonus from 2x to 4x
     rarity: 3
@@ -799,6 +815,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Bootleg Nitro
+    requires: 1
     description: The car leaves a trail of fire that burns enemies. Driving fast
       widens the spread. Stacks increase damage and size.
     rarity: 3
@@ -816,6 +833,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Decoy Car
+    requires: 1
     description: Reposition your car by radio to leave a decoy behind. It lures nearby
       enemies and explodes after 4 seconds using your car's explosion damage and
       radius.
@@ -827,6 +845,7 @@ MonoBehaviour:
     unlockId: 7223215fe6cf4498bcc6d5d760e8f37c
     statModifiers: []
   - displayName: Evil Eye
+    requires: 2
     description: Each weakpoint kill grants +1 bonus gun damage per stack. Taking
       damage removes some of the bonus.
     rarity: 3
@@ -867,6 +886,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Grenade Launcher
+    requires: 1
     description: Your car periodically lobs grenades at nearby enemies, dealing area
       damage.
     rarity: 3
@@ -877,6 +897,7 @@ MonoBehaviour:
     unlockId: 75fc38df0eff4bbfb2b570624dd9db6b
     statModifiers: []
   - displayName: Loot Goblin
+    requires: 1
     description: When opening an Item Crate, gain Movement Speed + Car Max Speed
       & Acceleration
     rarity: 3
@@ -894,6 +915,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Fragile Ornament
+    requires: 1
     description: When your car is wrecked, deploy 1 BuddyBot per stack for 15 seconds.
     rarity: 3
     allowDuplicates: 1
@@ -910,6 +932,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Solar Panel
+    requires: 1
     description: After 3s without your car taking damage or firing it's turret, restore
       5 Durability/s per stack
     rarity: 3
@@ -950,6 +973,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Oil Drum
+    requires: 1
     description: For every 10 ram kills, restore 5 Durability per stack.
     rarity: 1
     allowDuplicates: 1
@@ -959,6 +983,7 @@ MonoBehaviour:
     unlockId: ef03c1750d4c4d02baefb49ce683ab00
     statModifiers: []
   - displayName: Model Train
+    requires: 1
     description: Take 50% less damage from ramming enemies when driving above 60
       km/h.
     rarity: 2
@@ -969,6 +994,7 @@ MonoBehaviour:
     unlockId: 3a808aaa6be6431a8e12e485ec1abde1
     statModifiers: []
   - displayName: Bowling Pins
+    requires: 1
     description: Ram kills grant a chainable 15% ramming damage bonus for 3s
     rarity: 1
     allowDuplicates: 1
@@ -978,6 +1004,7 @@ MonoBehaviour:
     unlockId: 88b3128e80694004b3f8a6d700b5006a
     statModifiers: []
   - displayName: Extension Cord
+    requires: 3
     description: 'On foot: Gain +15% gun fire rate per stack while within 8m of your
       car'
     rarity: 0
@@ -988,6 +1015,7 @@ MonoBehaviour:
     unlockId: 446c2c246e8845f881e7564810a6467b
     statModifiers: []
   - displayName: Chair of Power
+    requires: 2
     description: While standing still, gain +10% Gun Damage every second, up to +50%
       per stack.
     rarity: 1
@@ -998,6 +1026,7 @@ MonoBehaviour:
     unlockId: 3b23f3a7973544e99eacc929988ecb1e
     statModifiers: []
   - displayName: Jumper Cables
+    requires: 1
     description: Healing also repairs your car. Repairs also heal you. Transfer 20%
       of the amount restored per stack.
     rarity: 2
@@ -1008,6 +1037,7 @@ MonoBehaviour:
     unlockId: 3e48f3fdd9b943d19c1e780af0f88b39
     statModifiers: []
   - displayName: Slow Zone
+    requires: 1
     description: With the parking brake on, slow enemies within 10m of your car by
       50%.
     rarity: 3
@@ -1018,6 +1048,7 @@ MonoBehaviour:
     unlockId: ad6706d8f17a401a95a376b9b428afcc
     statModifiers: []
   - displayName: Emergency Rations
+    requires: 1
     description: When your car is wrecked, heal for 25% of your Max HP per stack.
     rarity: 1
     allowDuplicates: 1
@@ -1027,6 +1058,7 @@ MonoBehaviour:
     unlockId: 35c0c8d39d9740a6821cc8a53db5b1e7
     statModifiers: []
   - displayName: The Emergency Super Ammo Survival Kit
+    requires: 3
     description: When your car is wrecked, instantly reload your gun. Your next magazine's
       worth of shots deals double damage.
     rarity: 2
@@ -1037,6 +1069,7 @@ MonoBehaviour:
     unlockId: b59f0c92653344daa2874c599834e604
     statModifiers: []
   - displayName: "Magic Metals\u2122"
+    requires: 1
     description: Gain +5 ram damage for every 30 Max Durability per stack.
     rarity: 2
     allowDuplicates: 1
@@ -1064,6 +1097,7 @@ MonoBehaviour:
     unlockId: 87b0cca1c0c74664bc7689833aead909
     statModifiers: []
   - displayName: "T\u0338\u0303\u0332u\u0337\u0306\u0321n\u0334\u031A\u035Ag\u0337\u0343\u0321"
+    requires: 2
     description: 'On foot: Gain +25% Crit Chance per stack against enemies within
       5m.'
     rarity: 1
@@ -1124,6 +1158,7 @@ MonoBehaviour:
     unlockId: 72f9633d307f4efb914d4a2830e58200
     statModifiers: []
   - displayName: Weather Balloon
+    requires: 1
     description: Every 10 seconds, lightning strikes the farthest enemy in Turret
       Detection Range for 200 damage. One strike per stack
     rarity: 3
@@ -1134,6 +1169,7 @@ MonoBehaviour:
     unlockId: b450cdacd10e44319ca884444a9e1449
     statModifiers: []
   - displayName: Measuring Tape
+    requires: 2
     description: Bullets deal +10% damage per stack for every 5m they travel.
     rarity: 2
     allowDuplicates: 1
@@ -1153,6 +1189,7 @@ MonoBehaviour:
     unlockId: bc832c96f92944d8942afc862f83c475
     statModifiers: []
   - displayName: Dove
+    requires: 2
     description: While airborne, deal +50% Bullet Damage per stack.
     rarity: 2
     allowDuplicates: 1

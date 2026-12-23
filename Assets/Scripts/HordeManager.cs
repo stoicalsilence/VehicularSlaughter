@@ -158,6 +158,7 @@ public sealed partial class HordeManager : MonoBehaviour
     [Tooltip("Debug: request one additional live Tarot draw when the run begins, independently of the normal schedule.")]
     [SerializeField] private bool debugTarotDrawOnStart;
     private bool startupTarotPending;
+    private float retryFateAt;
     private float[] tarotEventTimes = new float[0];
     private int nextTarotEvent;
     [Tooltip("Bounded extra global slots for Tarot encounter enemies only. Normal spawning retains its original cap.")]
@@ -522,6 +523,9 @@ public sealed partial class HordeManager : MonoBehaviour
         }
 
         Instance = this;
+        if (RunChallenge.Active == ChallengeId.Short) runDuration = 300f;
+        if (RunChallenge.Active == ChallengeId.Long) runDuration = 1800f;
+        if (RunChallenge.Active == ChallengeId.ZergRush) maxEnemiesPerSecond *= 3f;
         deathAudio.Initialize(transform);
         if (footstepAudio == null)
             footstepAudio = GetComponent<HordeFootstepAudio>();
@@ -1017,7 +1021,8 @@ public sealed partial class HordeManager : MonoBehaviour
         bool pickup = RollChance(enemyPickupDropChance);
         GameObject prefab;
         if (pickup)
-            prefab = Random.value < 0.5f ? healingPickupPrefab : repairPickupPrefab;
+            prefab = RunChallenge.NoRegen ? repairPickupPrefab : RunChallenge.OnFoot ? healingPickupPrefab :
+                Random.value < 0.5f ? healingPickupPrefab : repairPickupPrefab;
         else
         {
             if (!RollChance(EliteCrateChance)) return;
@@ -1119,7 +1124,7 @@ public sealed partial class HordeManager : MonoBehaviour
             if (radio != null) empTargetCar = radio.carController;
         }
         if (empTargetCar == null) empTargetCar = FindObjectOfType<CarController>();
-        if (empTargetCar == null)
+        if (empTargetCar == null && !RunChallenge.OnFoot)
         {
             for (int i = 0; i < enemyPools.Count; i++)
                 if (enemyPools[i].prefab.CanBeEMP)
@@ -1184,12 +1189,30 @@ public sealed partial class HordeManager : MonoBehaviour
         var lighting = GetComponentInChildren<RunLighting>();
         if (lighting != null && lighting.isActiveAndEnabled) lighting.OnRunStarted();
         tarotEventTimes = GetAuthoredTarotTimes();
+        retryFateAt = 0f;
+        if (RunChallenge.Fate && tarotDirector != null)
+        {
+            // Reserve one successful choice per distinct live card, leaving time for retries.
+            int count = tarotDirector.CountConfiguredCards();
+            tarotEventTimes = new float[count];
+            for (int i = 0; i < count; i++)
+                tarotEventTimes[i] = runDuration * .95f * (i + 1) / (count + 1);
+        }
         ResetDirectedSpawning();
         if (swarmStatusText != null) swarmStatusText.text = "";
         nextTarotEvent = 0;
         startupTarotPending = debugTarotDrawOnStart;
         sortedFountainTimes = fountainSpawnTimes != null ? (float[])fountainSpawnTimes.Clone() : new float[0];
         Array.Sort(sortedFountainTimes);
+        if (RunChallenge.Active == ChallengeId.Long && sortedFountainTimes.Length >= 2)
+        {
+            // Keep banking available through the second half of a long mission.
+            var times = new List<float>(sortedFountainTimes);
+            float interval = Mathf.Max(30f, times[times.Count - 1] - times[times.Count - 2]);
+            while (times[times.Count - 1] + interval < runDuration)
+                times.Add(times[times.Count - 1] + interval);
+            sortedFountainTimes = times.ToArray();
+        }
         nextFountainIndex = 0;
         spawnCredit = 0f;
         runActiveLimit = Mathf.Max(1, normalActiveEnemyLimit);
@@ -1270,11 +1293,23 @@ public sealed partial class HordeManager : MonoBehaviour
             return;
         }
 
-        if (!UseTarotSchedule || nextTarotEvent >= tarotEventTimes.Length ||
+        if (!UseTarotSchedule) return;
+        if (RunChallenge.Fate)
+        {
+            if (ElapsedSeconds < retryFateAt) return;
+            nextTarotEvent = tarotDirector.DrawnCount;
+        }
+        if (nextTarotEvent >= tarotEventTimes.Length ||
             ElapsedSeconds < tarotEventTimes[nextTarotEvent]) return;
 
         var result = tarotDirector.TryPresent(this);
         if (result == TarotEncounterDirector.PresentResult.Busy) return; // retry after the current modal
+        if (RunChallenge.Fate)
+        {
+            // Eligibility can change during combat. Only a committed pick advances the deck.
+            retryFateAt = ElapsedSeconds + 2f;
+            return;
+        }
         if (result == TarotEncounterDirector.PresentResult.Unavailable)
             Debug.LogWarning("HordeManager: Tarot encounter skipped; fewer than three eligible cards or a preview setup error.", this);
         // Consume once. A skipped encounter cannot trap the player in a broken modal.
@@ -1295,9 +1330,10 @@ public sealed partial class HordeManager : MonoBehaviour
         float ramp = TimeScalingRamp;
         float extra = PlayerDifficulty - 1f;
         SpawnRateMultiplier = Scale(endSpawnMultiplier, ramp, extra, difficultySpawnInfluence);
-        EnemyHealthMultiplier = Scale(endHealthMultiplier, ramp, extra, difficultyHealthInfluence);
+        EnemyHealthMultiplier = Scale(endHealthMultiplier, ramp, extra, difficultyHealthInfluence) * RunChallenge.EnemyHealth;
         EnemySpeedMultiplier = Scale(endSpeedMultiplier, ramp, extra, difficultySpeedInfluence);
         EnemyDamageMultiplier = Scale(endDamageMultiplier, ramp, extra, difficultyDamageInfluence);
+        if (RunChallenge.Active == ChallengeId.ZergRush) SpawnRateMultiplier *= 3f;
         if (LastStandActive) ApplyLastStandScaling();
     }
 

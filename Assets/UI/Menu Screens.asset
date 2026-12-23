@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b2a3f30e9b8b9f49ae67527388e7e08, type: 3}
   m_Name: Menu Screens
   m_EditorClassIdentifier: 
+  challengeLoadout: {fileID: 5187012677556683037, guid: c6d3a15ead048b64abd453cfbebe9381, type: 3}
+  challenges: {fileID: 5187012677556683037, guid: bcfc39808bca45fe8db59f00fc25e75e, type: 3}
   loading: {fileID: 2714947596625415367, guid: 07c6a70cf3198ff4693e6b19d3302465, type: 3}
   impact: {fileID: 1212128764509861806, guid: 7e0099a43cd20e6419d754263f45b8d5, type: 3}
   payout: {fileID: 1197024006739390045, guid: e0cf66f72686fc7438a6ff5d1eb2370a, type: 3}

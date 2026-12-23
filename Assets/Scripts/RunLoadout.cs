@@ -9,7 +9,11 @@ public static class RunLoadout
     public static LoadoutItem Perk { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    internal static void Reset() { Weapon = Vehicle = Perk = null; }
+    internal static void Reset()
+    {
+        Weapon = Vehicle = Perk = null;
+        RunChallenge.Confirm(ChallengeId.Standard, 0);
+    }
 
     internal static string Key(LoadoutSlot slot) => "VS.Loadout.Selected." + slot;
 
@@ -21,13 +25,19 @@ public static class RunLoadout
         return choices.Find(item => item != null && item.Owned);
     }
 
-    internal static bool Confirm(LoadoutItem weapon, LoadoutItem vehicle, LoadoutItem perk)
+    internal static bool Confirm(LoadoutItem weapon, LoadoutItem vehicle, LoadoutItem perk,
+        ChallengeId challenge, int firstClearReward)
     {
         if (!Valid(weapon, LoadoutSlot.Weapon) || !Valid(vehicle, LoadoutSlot.Vehicle) ||
             (perk != null && !Valid(perk, LoadoutSlot.Perk))) return false;
         Weapon = weapon;
         Vehicle = vehicle;
         Perk = perk;
+        RunChallenge.Confirm(challenge, firstClearReward);
+
+        // A challenge retry uses this equipment, but the next normal run keeps its saved choices.
+        if (challenge != ChallengeId.Standard) return true;
+
         PlayerPrefs.SetString(Key(LoadoutSlot.Weapon), weapon.saveId);
         PlayerPrefs.SetString(Key(LoadoutSlot.Vehicle), vehicle.saveId);
         PlayerPrefs.SetString(Key(LoadoutSlot.Perk), perk != null ? perk.saveId : "");

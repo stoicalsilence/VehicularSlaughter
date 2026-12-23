@@ -141,12 +141,23 @@ public sealed class XPFountain : MonoBehaviour
             : vehicleTransform;
     }
 
+    private StatTradeSystem fountainTrades;
+
     private void TransferBankedLevels(Vector3 sourcePosition)
     {
         int levelsToTransfer = levelSystem.BankedLevels;
 
         if (levelsToTransfer <= 0)
             return;
+
+        // Resolve the player's own trade menu before spending any levels.
+        if (RunChallenge.Active == ChallengeId.Bruh &&
+            (!rewardSystem.TryGetComponent(out fountainTrades) || !fountainTrades.isActiveAndEnabled))
+        {
+            Debug.LogError("BRuh needs the player's StatTradeSystem. Banked levels were kept.", this);
+            enabled = false;
+            return;
+        }
 
         if (!levelSystem.TrySpendLevels(levelsToTransfer))
             return;
@@ -290,7 +301,8 @@ public sealed class XPFountain : MonoBehaviour
     private void CompleteBanking(int levels)
     {
         // Start level-up selection only after every visual has arrived.
-        rewardSystem.QueueLevelUps(levels);
+        if (fountainTrades != null) fountainTrades.QueueFountainTrades(levels);
+        else rewardSystem.QueueLevelUps(levels);
 
         isBanking = false;
     }

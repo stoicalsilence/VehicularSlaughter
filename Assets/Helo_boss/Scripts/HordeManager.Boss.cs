@@ -21,6 +21,7 @@ public sealed partial class HordeManager
     public event Action<RunBoss> BossDefeated;
     public bool BossEncounterStarted { get; private set; }
     public bool IsBossFightActive => activeBoss != null && !bossFinished;
+    internal int ChallengeBonus { get; private set; }
     public bool HasDefeatedBoss { get; private set; }
     // Targeting may see either boss. Only activeBoss controls final encounter flow.
     public RunBoss ActiveBoss => activeBoss != null ? activeBoss : summonedBoss;
@@ -130,6 +131,7 @@ public sealed partial class HordeManager
             return false;
         }
         BossEncounterStarted = true;
+        ChallengeBonus = 0;
         bossFinished = HasDefeatedBoss = false;
         ResetDirectedSpawning();
         fountainPending = false;
@@ -186,7 +188,7 @@ public sealed partial class HordeManager
         if (activeBoss != boss || HasDefeatedBoss) return;
         HasDefeatedBoss = true;
         RecordTarotLethalKill();
-        VSTokens.Credit(VSTokens.VictoryBonus);
+        ChallengeBonus = RunChallenge.CreditVictory();
         try { BossKilled?.Invoke(boss); }
         catch (Exception ex) { Debug.LogException(ex,this); }
     }

@@ -40,6 +40,7 @@ public sealed class LoadoutCatalog : ScriptableObject
         foreach (LoadoutSlot slot in Enum.GetValues(typeof(LoadoutSlot)))
             PlayerPrefs.DeleteKey(RunLoadout.Key(slot));
         RunLoadout.Reset();
+        RunChallenge.ResetProgress();
         PlayerPrefs.DeleteKey(FirstRunHints.SeenKey);
         PlayerPrefs.DeleteKey(VSTokens.Key);
         PlayerPrefs.Save();

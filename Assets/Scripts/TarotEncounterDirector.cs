@@ -67,6 +67,8 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     [SerializeField, Range(0f,1f)] private float arrivalVolume=.45f, dealVolume=.24f, flipVolume=.35f, hoverVolume=.13f, sealVolume=.55f;
 
     private readonly UnityAction[] clickListeners = new UnityAction[3];
+    private int offerCount;
+    internal int DrawnCount => chosenIds.Count;
     private readonly TarotCardDefinition[] offers = new TarotCardDefinition[3];
     private readonly List<TarotCardDefinition> candidates = new List<TarotCardDefinition>(24);
     private readonly HashSet<string> candidateIds = new HashSet<string>(StringComparer.Ordinal);
@@ -145,7 +147,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         contentBaseScale=content.localScale;
         for(int i=0;i<3;i++){cards[i].Capture();int index=i;clickListeners[i]=()=>Choose(index);cards[i].button.onClick.AddListener(clickListeners[i]);}
         menuRoot.SetActive(false);
-        scheduleReady=CountConfiguredCards()>=3;
+        scheduleReady=CountConfiguredCards() >= (RunChallenge.Fate ? 1 : 3);
         if(!scheduleReady)Debug.LogWarning("Tarot: fewer than three configured cards. Scheduled replacement is inactive. Assign effects or explicitly enable Preview Mode.",this);
     }
     private bool ValidateUI()
@@ -173,7 +175,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             return "Missing/invalid render-only preview prefab";
         return null;
     }
-    private int CountConfiguredCards()
+    internal int CountConfiguredCards()
     {
         candidateIds.Clear();if(deck!=null)foreach(var c in deck)if(Configured(c))candidateIds.Add(c.cardId);
         int n=candidateIds.Count;candidateIds.Clear();return n;
@@ -207,6 +209,8 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             rig=new TarotPreviewRig(previewLayer,previewOrigin,textureWidth,textureHeight,previewFill,hoverTilt);
             for(int i=0;i<3;i++)
             {
+                cards[i].gameObject.SetActive(i < offerCount);
+                if (i >= offerCount) continue;
                 // The card definition owns all selection text and artwork.
                 cards[i].Bind(offers[i],i);
                 rig.Prepare(i,offers[i],cards[i].preview);
@@ -225,6 +229,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             // Never make a consequential choice with a clipped description.
             foreach(var c in cards)
             {
+                if (!c.gameObject.activeSelf) continue;
                 c.description.ForceMeshUpdate();
                 if(c.description.isTextOverflowing)
                     throw new InvalidOperationException("Tarot description does not fit: "+c.title.text+". Shorten it or enlarge the Description rect.");
@@ -284,17 +289,19 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         if(!previewMode)
         {
             int unused=0;foreach(var c in candidates)if(!chosenIds.Contains(c.cardId))unused++;
-            if(unused>=3 || !allowRepeatWhenExhausted)
+            if(RunChallenge.Fate || unused>=3 || !allowRepeatWhenExhausted)
                 candidates.RemoveAll(c=>chosenIds.Contains(c.cardId));
         }
-        if(candidates.Count<3)
+        offerCount = RunChallenge.Fate ? Mathf.Min(3, candidates.Count) : 3;
+        if (offerCount == 0) return false;
+        if(candidates.Count < offerCount)
         {
             report.AppendLine("Eligible before retirement: " + beforeRetirement);
             report.AppendLine("Eligible after retirement: " + candidates.Count + " / 3 required");
             Debug.LogWarning(report.ToString(), this);
             candidates.Clear();candidateIds.Clear();return false;
         }
-        for(int i=0;i<3;i++)
+        for(int i=0;i<offerCount;i++)
         {
             bool preferFresh=false;
             if(!previewMode)foreach(var c in candidates)if(!chosenIds.Contains(c.cardId)){preferFresh=true;break;}
@@ -312,7 +319,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             }
             offers[i]=candidates[n];candidates.RemoveAt(n);
         }
-        for(int i=offers.Length-1;i>0;i--){int j=random.Next(i+1);var swap=offers[i];offers[i]=offers[j];offers[j]=swap;}
+        for(int i=offerCount-1;i>0;i--){int j=random.Next(i+1);var swap=offers[i];offers[i]=offers[j];offers[j]=swap;}
         candidates.Clear();candidateIds.Clear();return true;
     }
     private double DrawWeight(TarotCardDefinition card,int chosenCount)
@@ -358,7 +365,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         if(Time.unscaledTime>=nextRender)
         {
             nextRender=Time.unscaledTime+1f/Mathf.Clamp(previewRefreshHz,15,120);
-            try{for(int i=0;i<3;i++)rig.Pose(i,poseYaw[i],posePitch[i],poseLight[i]);}
+            try{for(int i=0;i<offerCount;i++)rig.Pose(i,poseYaw[i],posePitch[i],poseLight[i]);}
             catch(Exception ex){Debug.LogException(ex,this);Close(false);}
         }
     }
@@ -371,19 +378,26 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     }
     private static float OutCubic(float t){t=Mathf.Clamp01(t);return 1f-(1f-t)*(1f-t)*(1f-t);}
     private static float Smooth(float t){t=Mathf.Clamp01(t);return t*t*(3f-2f*t);}
+    // Centre a short final hand using the spacing of the authored three-card layout.
+    private Vector2 SlotPosition(int index)
+    {
+        var offset = (cards[2].RestPosition - cards[offerCount - 1].RestPosition) * .5f;
+        return cards[index].RestPosition + offset;
+    }
+
     private void UpdateReveal()
     {
         menuGroup.alpha=Smooth(age/.24f);
         float deal=Mathf.Max(.05f,dealDuration),flip=Mathf.Max(.05f,flipDuration);
         float flipStart=.12f+deal+2f*dealStagger+.05f;
-        for(int i=0;i<3;i++)
+        for(int i=0;i<offerCount;i++)
         {
             HUDTarotCard c=cards[i];float begin=.12f+i*dealStagger;
             float d=Mathf.Clamp01((age-begin)/deal),e=OutCubic(d);
             float f=Mathf.Clamp01((age-flipStart-i*flipStagger)/flip);
             if(!dealt[i] && age>=begin){dealt[i]=true;Play(dealSound,dealVolume);}
             if(!flipped[i] && f>=.5f){flipped[i]=true;Play(flipSound,flipVolume);}
-            c.Rect.anchoredPosition=Vector2.Lerp(new Vector2(0,-255),c.RestPosition,e);
+            c.Rect.anchoredPosition=Vector2.Lerp(new Vector2(0,-255),SlotPosition(i),e);
             c.Rect.localScale=c.RestScale*Mathf.Lerp(.70f,1f,e);
             c.Rect.localRotation=Quaternion.Euler(0,0,(i-1)*11f*(1-e));
             c.group.alpha=Smooth(d/.45f);c.details.alpha=Smooth((f-.50f)/.50f);
@@ -392,7 +406,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         }
         if(age<flipStart+2*flipStagger+flip)return;
         phase=Phase.Ready;age=0;nextRender=0;menuGroup.alpha=1;menuGroup.interactable=true;
-        for(int i=0;i<3;i++){cards[i].group.alpha=cards[i].details.alpha=1;cards[i].SetInput(true);poseYaw[i]=posePitch[i]=poseLight[i]=0;}
+        for(int i=0;i<offerCount;i++){cards[i].group.alpha=cards[i].details.alpha=1;cards[i].SetInput(true);poseYaw[i]=posePitch[i]=poseLight[i]=0;}
         footer.text="ONE FATE MUST BE CHOSEN";
         ClearSelection();
     }
@@ -404,21 +418,21 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         {
             var selected = EventSystem.current.currentSelectedGameObject;
             if (selected == null) cards[0].button.Select();
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < offerCount; i++)
                 if (EventSystem.current.currentSelectedGameObject == cards[i].button.gameObject) hit = i;
         }
         else
         {
-            for(int i=0;i<3;i++)if(RectTransformUtility.RectangleContainsScreenPoint(cards[i].Rect,mouse,eventCamera)){hit=i;break;}
+            for(int i=0;i<offerCount;i++)if(RectTransformUtility.RectangleContainsScreenPoint(cards[i].Rect,mouse,eventCamera)){hit=i;break;}
         }
         if(hit!=hovered)
         {
             hovered=hit;
-            for(int i=0;i<3;i++)cards[i].SetHighlight(i==hovered);
+            for(int i=0;i<offerCount;i++)cards[i].SetHighlight(i==hovered);
             if(hit>=0 && Time.unscaledTime>=nextHoverSound){nextHoverSound=Time.unscaledTime+.08f;Play(hoverSound,hoverVolume);}
         }
         float k=1f-Mathf.Exp(-16f*dt);
-        for(int i=0;i<3;i++)
+        for(int i=0;i<offerCount;i++)
         {
             var c=cards[i];bool focus=i==hovered;Vector2 p=Vector2.zero;
             if(focus && !GamepadInput.Active && RectTransformUtility.ScreenPointToLocalPointInRectangle(c.Rect,mouse,eventCamera,out Vector2 local))
@@ -426,12 +440,12 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             hoverAmount[i]=Mathf.Lerp(hoverAmount[i],focus?1f:0f,k);
             poseYaw[i]=Mathf.Lerp(poseYaw[i],-p.x*hoverTilt,k);posePitch[i]=Mathf.Lerp(posePitch[i],p.y*hoverTilt,k);poseLight[i]=Mathf.Lerp(poseLight[i],p.x,k);
             c.Rect.localScale=c.RestScale*(1f+hoverLiftScale*hoverAmount[i]);
-            c.Rect.anchoredPosition=c.RestPosition+Vector2.up*(10f*hoverAmount[i]);
+            c.Rect.anchoredPosition=SlotPosition(i)+Vector2.up*(10f*hoverAmount[i]);
         }
     }
     private void Choose(int index)
     {
-        if(phase!=Phase.Ready || index<0 || index>=3 || offers[index]==null)return;
+        if(phase!=Phase.Ready || index<0 || index>=offerCount || offers[index]==null)return;
         selected=index;phase=Phase.Seal;age=0;
         menuGroup.interactable=false;foreach(var c in cards)c.SetInput(false);ClearSelection();
         cards[index].transform.SetAsLastSibling();cards[index].SetSealed();heading.text="FATE SEALED";heading.color=sealColor;
@@ -443,7 +457,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     private void UpdateSeal()
     {
         float t=Mathf.Clamp01(age/Mathf.Max(.15f,sealDuration));
-        for(int i=0;i<3;i++)
+        for(int i=0;i<offerCount;i++)
         {
             var c=cards[i];bool pick=i==selected;
             if(pick)
@@ -451,13 +465,13 @@ public sealed class TarotEncounterDirector : MonoBehaviour
                 float compression=1f-.045f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.18f));
                 float punch=sealPunch*Mathf.Sin(Mathf.PI*Mathf.Clamp01((t-.12f)/.55f));
                 c.Rect.localScale=c.RestScale*(compression+punch+hoverLiftScale*hoverAmount[i]*(1-t));
-                c.Rect.anchoredPosition=Vector2.Lerp(c.RestPosition+Vector2.up*(10f*hoverAmount[i]),new Vector2(0,c.RestPosition.y+14f),Smooth(t*.95f));
+                c.Rect.anchoredPosition=Vector2.Lerp(SlotPosition(i)+Vector2.up*(10f*hoverAmount[i]),new Vector2(0,SlotPosition(i).y+14f),Smooth(t*.95f));
                 poseYaw[i]=Mathf.Lerp(poseYaw[i],0,.25f);posePitch[i]=Mathf.Lerp(posePitch[i],0,.25f);poseLight[i]=Mathf.Sin(t*Mathf.PI);
             }
             else
             {
                 c.group.alpha=1f-OutCubic(t/.65f);c.Rect.localScale=c.RestScale*Mathf.Lerp(1f,.88f,t);
-                c.Rect.anchoredPosition=c.RestPosition+new Vector2(Mathf.Sign(c.RestPosition.x)*30f,-40f)*t;
+                c.Rect.anchoredPosition=SlotPosition(i)+new Vector2(Mathf.Sign(SlotPosition(i).x)*30f,-40f)*t;
             }
         }
         menuGroup.alpha=1f-Smooth((t-.65f)/.35f);

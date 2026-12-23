@@ -26,7 +26,7 @@ internal sealed class RunTokenPayout
         tick = Resources.Load<AudioClip>("vstokencime2");
         flightTime = Mathf.Lerp(.38f, .14f, Mathf.InverseLerp(2f, 20f, report.KillTokens));
         var view = ui.Begin(ui.Screens.payout);
-        view.rate.text = VSTokens.KillsPerToken + " kills / token";
+        view.rate.text = VSTokens.KillsPerToken + " kills per token";
         remaining = view.remaining;
         remaining.text = report.Kills.ToString("N0");
         tokens = view.tokens;
@@ -73,8 +73,10 @@ internal sealed class RunTokenPayout
         else if (paid == report.KillTokens && report.Won && !bonusShown && elapsed >= .45f)
         {
             bonusShown = true;
-            note.text = $"Boss defeated   +{VSTokens.VictoryBonus} VS Tokens";
-            Land(paid + VSTokens.VictoryBonus, victory);
+            note.text = report.ChallengeBonus > 0
+                ? $"+{VSTokens.VictoryBonus} boss, +{report.ChallengeBonus} first clear"
+                : $"Boss defeated   +{VSTokens.VictoryBonus} VS Tokens";
+            Land(paid + VSTokens.VictoryBonus + report.ChallengeBonus, victory);
         }
         float fade = Mathf.Clamp01(burstAge / .22f);
         receiver.localScale = Vector3.one * (1f + .3f * (1f - fade));

@@ -1181,6 +1181,13 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             if (rareRevealParticles) card.PlayRareReveal();
             if (rarityCardShine) card.PlayRarityShine();
         }
+        if (RunChallenge.Gambling)
+        {
+            int count = 0;
+            while (count < currentOptions.Length && currentOptions[count] != null) count++;
+            if (count > 0) SelectReward(UnityEngine.Random.Range(0, count));
+            return;
+        }
         // No default selection: highlight the actual card under the mouse, if any.
         RefreshPointerFocus();
         PlayOfferRevealSound();

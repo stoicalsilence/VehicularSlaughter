@@ -120,7 +120,8 @@ public class SceneryImpact : MonoBehaviour
         if (spawnPickupOnUnearth && pickupDropChance > 0f &&
             (pickupDropChance >= 100f || Random.value < pickupDropChance / 100f))
         {
-            GameObject pickup = Random.value < 0.5f ? healingPickupPrefab : repairPickupPrefab;
+            GameObject pickup = RunChallenge.NoRegen ? repairPickupPrefab : RunChallenge.OnFoot ? healingPickupPrefab :
+                Random.value < 0.5f ? healingPickupPrefab : repairPickupPrefab;
             if (pickup != null)
             {
                 Vector3 spawnPosition = transform.position;

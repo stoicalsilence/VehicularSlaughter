@@ -171,6 +171,9 @@ public sealed class ItemDefinition
     [Header("Display")]
     public string displayName;
 
+    [Tooltip("Equipment needed by scripted effects. Stat modifiers are checked automatically.")]
+    public ItemRequirement requires;
+
     [TextArea(2, 5)]
     public string description;
 
@@ -551,7 +554,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
                 this);
         }
 
-        banishesRemaining = Mathf.Max(0, startingBanishes);
+        banishesRemaining = RunChallenge.Gambling ? 0 : Mathf.Max(0, startingBanishes);
         if (discoveryHUD != null && discoveryHUD.gameObject != choicePanel)
             discoveryHUD = null;
 
@@ -768,7 +771,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     private bool CanAcquire(ItemDefinition item)
     {
-        if (item == null || !item.Unlocked || banishedItems.Contains(item))
+        if (item == null || !item.Unlocked || !RunChallenge.Allows(item) || banishedItems.Contains(item))
             return false;
 
         int currentStacks = GetStackCount(item);
@@ -1570,6 +1573,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     public void AddBanishes(int amount)
     {
+        if (RunChallenge.Gambling) return;
         if (amount <= 0)
             return;
 
@@ -2166,7 +2170,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     {
         value = 0f;
 
-        if (playerStats == null || stat == PlayerStatToModify.None)
+        if (playerStats == null || stat == PlayerStatToModify.None || !RunChallenge.Allows(stat))
             return false;
 
         value = GetStatValue(stat, string.Empty);
@@ -2192,7 +2196,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
     {
         value = 0f;
 
-        if (carStats == null || stat == CarStatToModify.None)
+        if (RunChallenge.OnFoot || carStats == null || stat == CarStatToModify.None)
             return false;
 
         value = GetCarStatValue(stat);

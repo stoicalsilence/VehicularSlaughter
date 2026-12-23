@@ -200,7 +200,7 @@ public sealed partial class HordeManager
         if (t == null) return;
         float ramp = Mathf.Pow(Progress01, Mathf.Max(.01f, timeScalingExponent));
         float extra = PlayerDifficulty - 1f;
-        health = Scale(t.endHealth, ramp, extra, DS.roleHealthDifficultyInfluence);
+        health = Scale(t.endHealth, ramp, extra, DS.roleHealthDifficultyInfluence) * RunChallenge.EnemyHealth;
         speed = Scale(variant == HordeEnemyVariant.EMP ? DS.empEndSpeedBeforeVariant : t.endSpeed, ramp, extra, DS.roleSpeedDifficultyInfluence);
         damage = Scale(t.endDamage, ramp, extra, DS.roleDamageDifficultyInfluence);
     }

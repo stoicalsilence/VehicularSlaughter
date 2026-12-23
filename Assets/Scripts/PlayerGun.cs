@@ -294,6 +294,7 @@ public sealed partial class PlayerGun : MonoBehaviour
             if (vehicleInteractor != null && vehicleInteractor.IsInVehicle)
                 return false;
 
+            if (RunChallenge.Armless) return false;
             // PlayerVehicleInteractor disables this camera while the player is in the car.
             return playerCamera != null && playerCamera.enabled;
         }
@@ -357,6 +358,11 @@ public sealed partial class PlayerGun : MonoBehaviour
         }
 
         CacheAnimatorData();
+        if (RunChallenge.Armless)
+        {
+            if (ViewmodelRoot != null) ViewmodelRoot.SetActive(false);
+            enabled = false;
+        }
     }
 
     private bool ApplyStartingWeapon()

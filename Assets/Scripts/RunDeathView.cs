@@ -71,13 +71,14 @@ internal sealed class RunDeathView
         SetProgress();
         view.target.text = report.Duration > 0 ? RunReport.Clock(report.Duration) : "";
         if (report.Duration > 0 && report.Elapsed > report.Duration)
-            view.target.text += "   /   OVERTIME +" + RunReport.Clock(report.Elapsed - report.Duration);
+            view.target.text += "   OVERTIME +" + RunReport.Clock(report.Elapsed - report.Duration);
         view.kills.text = report.Kills.ToString("N0");
         view.level.text = report.Level.ToString();
         view.stacks.text = report.TotalStacks.ToString();
         view.tarot.text = report.Tarot.Count.ToString();
         view.balance.text = "VS Tokens    " + report.BalanceBefore.ToString("N0") + "  ->  " + report.BalanceAfter.ToString("N0");
-        view.payout.text = "+" + report.KillTokens + " from kills" + (report.Won ? $"   /   +{VSTokens.VictoryBonus} boss" : "");
+        view.payout.text = "+" + report.KillTokens + " from kills" + (report.Won ? $", +{VSTokens.VictoryBonus} boss" : "") +
+            (report.ChallengeBonus > 0 ? $", +{report.ChallengeBonus} challenge" : "");
         ui.Bind(view.retry, () => owner.Leave(false));
         ui.Bind(view.details, OpenBuild);
         ui.Bind(view.mainMenu, () => owner.Leave(true));

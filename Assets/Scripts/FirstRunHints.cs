@@ -123,7 +123,8 @@ internal sealed class FirstRunHints : MonoBehaviour
             case Tip.Enter: return $"<b>[{GameInput.Display(GameAction.EnterExitVehicle)}]  Enter your vehicle</b>\nYour turret fires automatically.";
             case Tip.Collect: return "Collect XP from destroyed enemies.";
             case Tip.Fountain: return "Spend banked levels at an XP fountain to improve your stats.";
-            case Tip.Radio: return $"<b>[{GameInput.Display(GameAction.Radio)}]  Open the radio</b>\nCall an airstrike or respawn your car.";
+            case Tip.Radio: return $"<b>[{GameInput.Display(GameAction.Radio)}]  Open the radio</b>\n" +
+                (RunChallenge.OnFoot ? "Call an airstrike." : "Call an airstrike or respawn your car.");
             case Tip.Mark: return $"[{GameInput.Display(driving ? GameAction.VehicleMark : GameAction.MarkTarget)}]  Mark an enemy for your turret.";
             case Tip.Park: return $"<b>[{GameInput.Display(GameAction.ParkingBrake)}]  Parking brake</b>\nLock your car in place.";
             case Tip.Survive: return $"Survive {run.RunDurationSeconds / 60f:0.#} minutes to summon the final boss.";

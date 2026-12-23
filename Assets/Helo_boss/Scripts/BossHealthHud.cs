@@ -25,7 +25,7 @@ public sealed class BossHealthHud : MonoBehaviour
         caption = heading;
         lastStandTitle = heading.text;
         showingBonus = true;
-        caption.text = $"BOSS DOWN   +{VSTokens.VictoryBonus} VS TOKENS";
+        caption.text = $"BOSS DOWN   +{VSTokens.VictoryBonus + manager.ChallengeBonus} VS TOKENS";
         if (font != null) caption.font = strength.font = font;
     }
 

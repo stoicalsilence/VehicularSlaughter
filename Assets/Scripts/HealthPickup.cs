@@ -21,6 +21,13 @@ public sealed class HealthPickup : MonoBehaviour
 
     private void Awake()
     {
+        if ((pickupType == PickupType.PlayerHealth && RunChallenge.NoRegen) ||
+            (pickupType == PickupType.VehicleHealth && RunChallenge.OnFoot))
+        {
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+            return;
+        }
         spawnedAt = Time.time;
         if (spinningModel != null)
         {

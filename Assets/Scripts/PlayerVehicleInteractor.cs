@@ -92,7 +92,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
     internal void SetStartingVehicle(CarController car, CarStats stats)
     {
-        markingTurret = car.VehicleTurret;
+        markingTurret = car != null ? car.VehicleTurret : null;
         if (TryGetComponent(out PlayerRadio radio)) radio.carController = car;
         if (TryGetComponent(out PlayerInventory inventory)) inventory.SetCurrentCarStats(stats);
     }
