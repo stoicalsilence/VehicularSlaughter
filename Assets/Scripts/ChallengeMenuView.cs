@@ -8,7 +8,7 @@ internal sealed class ChallengeMenuView
 {
     private readonly SalvageMenuLayout ui;
     private readonly ChallengesCanvas view;
-    private readonly ChallengesCanvas.Entry[] challenges;
+    private readonly ChallengesCanvas.Entry[] challenges, rows;
     private readonly bool[] cleared;
     private int current;
 
@@ -18,12 +18,13 @@ internal sealed class ChallengeMenuView
         view = ui.Begin(ui.Screens.challenges);
         // Keep the authored row positions fixed when reward tuning changes the order.
         challenges = view.entries.OrderBy(e => e.reward).ToArray();
+        rows = view.entries.OrderByDescending(e => ((RectTransform)e.row.transform).anchoredPosition.y).ToArray();
         cleared = new bool[challenges.Length];
         int completed = 0;
         for (int i = 0; i < challenges.Length; i++)
         {
             int index = i;
-            var slot = view.entries[i];
+            var slot = rows[i];
             var entry = challenges[i];
             bool done = RunChallenge.Cleared(entry.id);
             cleared[i] = done;
@@ -48,19 +49,19 @@ internal sealed class ChallengeMenuView
         ui.Bind(view.confirm, () => confirm(challenges[current].id));
         ui.Bind(view.back, cancel);
         Preview(current);
-        view.entries[current].row.Select();
+        rows[current].row.Select();
     }
 
     private void Preview(int index)
     {
         current = index;
-        for (int i = 0; i < view.entries.Length; i++)
+        for (int i = 0; i < rows.Length; i++)
         {
-            var row = view.entries[i].row;
+            var row = rows[i].row;
             if (cleared[i])
             {
                 row.SetPalette(i == index ? Brass : view.clearedFill, i == index ? Gold : view.clearedBorder, view.clearedAccent);
-                view.entries[i].payout.color = i == index ? Paper : view.clearedAccent;
+                rows[i].payout.color = i == index ? Paper : view.clearedAccent;
             }
             else
                 row.SetPalette(i == index ? Brass : Surface, i == index ? Gold : Edge);
@@ -72,15 +73,15 @@ internal sealed class ChallengeMenuView
         view.rules.text = entry.rules;
         view.reward.text = $"+{entry.reward} VS Tokens" + (done ? "   (Claimed)" : "");
         view.reward.color = done ? view.clearedAccent : Gold;
-        ui.Wire(view.entries.Length, null, view.entries[index].row);
+        ui.Wire(rows.Length, null, rows[index].row);
         var nav = view.confirm.navigation;
-        nav.selectOnUp = view.entries[index].row;
+        nav.selectOnUp = rows[index].row;
         nav.selectOnLeft = view.back;
         nav.selectOnRight = null;
         view.confirm.navigation = nav;
         nav = view.back.navigation;
         nav.selectOnRight = view.confirm;
-        nav.selectOnUp = view.entries[view.entries.Length - 1].row;
+        nav.selectOnUp = rows[rows.Length - 1].row;
         view.back.navigation = nav;
     }
 
@@ -88,8 +89,8 @@ internal sealed class ChallengeMenuView
     {
         ui.Animate(dt);
         var focus = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-        for (int i = 0; i < view.entries.Length; i++)
-            if (view.entries[i].row.gameObject == focus && current != i) Preview(i);
+        for (int i = 0; i < rows.Length; i++)
+            if (rows[i].row.gameObject == focus && current != i) Preview(i);
     }
 
     internal void StepFocus(int direction) => ui.StepFocus(direction);

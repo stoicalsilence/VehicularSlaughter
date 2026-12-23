@@ -290,8 +290,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 7, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 6.000, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832020
 CanvasRenderer:
@@ -365,8 +365,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 93.333, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 92.333, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832021
 CanvasRenderer:
@@ -440,8 +440,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 179.667, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 178.667, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832022
 CanvasRenderer:
@@ -515,8 +515,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 266, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 265.000, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832023
 CanvasRenderer:
@@ -590,8 +590,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 352.333, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 351.333, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832024
 CanvasRenderer:
@@ -665,8 +665,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 438.667, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 437.667, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832025
 CanvasRenderer:
@@ -740,8 +740,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 525, y: -13}
-  m_SizeDelta: {x: 2, y: 13}
+  m_AnchoredPosition: {x: 524.000, y: -11}
+  m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832026
 CanvasRenderer:
@@ -2587,7 +2587,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_enableWordWrapping: 1
+  m_enableWordWrapping: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -2595,7 +2595,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
-  m_isRichText: 0
+  m_isRichText: 1
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -5965,6 +5965,17 @@ MonoBehaviour:
   tick1: {fileID: 8300000, guid: b2cdc515a98a11e43b53ebc7657c4bb6, type: 3}
   tick2: {fileID: 8300000, guid: 3cc5e4a1ecdc6794291c30e21db2fd5b, type: 3}
   maximumDifficultySound: {fileID: 8300000, guid: 8e5a6e47b1719434a93e41d7b52eb00c, type: 3}
+  difficultyStops:
+  - {fileID: 832030}
+  - {fileID: 832031}
+  - {fileID: 832032}
+  - {fileID: 832033}
+  - {fileID: 832034}
+  - {fileID: 832035}
+  - {fileID: 832036}
+  clearedStop: {r: 0.35, g: 1, b: 0.72, a: 1}
+  availableStop: {r: 0.83, g: 0.92, b: 0.95, a: 1}
+  lockedStop: {r: 0.25, g: 0.34, b: 0.39, a: 1}
   difficultyNames:
   - Easy
   - A bit easier

@@ -32426,6 +32426,18 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 832032, guid: c6d3a15ead048b64abd453cfbebe9381, type: 3}
+      propertyPath: m_Color.b
+      value: 0.43529412
+      objectReference: {fileID: 0}
+    - target: {fileID: 832032, guid: c6d3a15ead048b64abd453cfbebe9381, type: 3}
+      propertyPath: m_Color.g
+      value: 0.7490196
+      objectReference: {fileID: 0}
+    - target: {fileID: 832032, guid: c6d3a15ead048b64abd453cfbebe9381, type: 3}
+      propertyPath: m_Color.r
+      value: 0.9372549
+      objectReference: {fileID: 0}
     - target: {fileID: 7623164235449903211, guid: c6d3a15ead048b64abd453cfbebe9381, type: 3}
       propertyPath: m_Pivot.x
       value: 0

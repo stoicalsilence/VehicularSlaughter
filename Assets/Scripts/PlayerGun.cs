@@ -992,7 +992,8 @@ public sealed partial class PlayerGun : MonoBehaviour
                 playerHealth.CurrentHealth <= playerHealth.MaxHealth / 2f
                 ? playerInventory.GetStacksByName("Angerjuice Injection") : 0;
             float rangeMultiplier = playerInventory != null ? playerInventory.TapeMultiplier(hit.distance) : 1f;
-            float finalDamage = StandardHitDamage(playerStats.gunDamagePerPellet * rangeMultiplier,
+            float gunDamage = playerStats.gunDamagePerPellet + (playerInventory != null ? playerInventory.ActiveChairDamage : 0f);
+            float finalDamage = StandardHitDamage(gunDamage * rangeMultiplier,
                 playerStats.gunCriticalDamageMultiplier, criticalHits,
                 hasEvilEye ? evilEyeBonusDamage : 0, angerStacks,
                 playerInventory != null ? playerInventory.GunSodaDamage : 0f,

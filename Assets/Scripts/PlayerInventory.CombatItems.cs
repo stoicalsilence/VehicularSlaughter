@@ -20,7 +20,7 @@ public sealed partial class PlayerInventory
         if (previewStacks >= 0) return DoveMultiplier(doves + previewStacks);
         return doves > 0 && car != null && car.IsAirborneFor(doveCarAirtime) ? DoveMultiplier(doves) : 1f;
     }
-    internal float ActiveGunMultiplier => chairBonus +
+    internal float ActiveGunMultiplier =>
         (movement != null && movement.IsAirborne ? DoveMultiplier(doves) : 1f);
 
     internal void OnBootLanding(Vector3 feet, float drop, Vector3 velocity)

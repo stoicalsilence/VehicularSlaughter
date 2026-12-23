@@ -14,6 +14,8 @@ public sealed class LoadoutCanvas : MenuCanvas
     public TextMeshProUGUI difficultyLabel;
     [Tooltip("One name per slider stop, from 50% to 200% in steps of 25%.")]
     public string[] difficultyNames;
+    public Image[] difficultyStops;
+    public Color clearedStop, availableStop, lockedStop;
     [Header("Difficulty sounds")]
     public AudioClip tick1, tick2, maximumDifficultySound;
 }

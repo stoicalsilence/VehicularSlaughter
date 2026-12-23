@@ -3,9 +3,6 @@ using UnityEngine;
 public sealed partial class PlayerInventory
 {
     [Header("Ram items")]
-    [SerializeField, Min(1f)] private float hotWheelStepKmh = 10f;
-    [SerializeField, Min(0f)] private float hotWheelBonusPerStep = .05f;
-    [SerializeField, Min(1)] private int hotWheelMaxSteps = 12;
     [SerializeField, Min(1f)] private float metalsDurabilityStep = 30f;
     [SerializeField, Min(0f)] private float metalsDamagePerStep = 5f;
     [SerializeField, Min(1)] private int oilDrumKills = 10;
@@ -19,8 +16,9 @@ public sealed partial class PlayerInventory
     [Header("Mechanic and wreck items")]
     [SerializeField, Min(0f)] private float cordRadius = 8f;
     [SerializeField, Min(0f)] private float cordFireRateBonus = .15f;
-    [SerializeField, Min(0f)] private float chairGainPerSecond = .1f;
-    [SerializeField, Min(0f)] private float chairCapPerStack = .5f;
+    [Tooltip("Charge gained per second per stack while stationary.")]
+    [SerializeField, Min(0f)] private float chairGainPerSecond = .15f;
+    [SerializeField, Min(0f)] private float chairCapPerStack = 1.5f;
     [SerializeField, Min(0f)] private float chairDrainPerSecond = .5f;
     [SerializeField, Range(0, 1)] private float cableTransfer = .2f;
     [SerializeField, Min(1f)] private float slowZoneRadius = 10f;
@@ -29,9 +27,8 @@ public sealed partial class PlayerInventory
     private const string ZoneId = "ad6706d8f17a401a95a376b9b428afcc";
     private const string AmmoKitId = "b59f0c92653344daa2874c599834e604";
 
-    private const string HotWheelId = "7f7edbd4c4fb445ca13044e1b2d4fb70";
     private const string MetalsId = "ed242761d0414e789f13e31255ff4daa";
-    private int hotWheels, metals, drums, pins, cords, chairs, cables, rations;
+    private int metals, drums, pins, cords, chairs, cables, rations;
     private bool train, slowZone, ammoKit;
     private int oilKills, combo;
     private float comboUntil, chairBonus;
@@ -49,7 +46,6 @@ public sealed partial class PlayerInventory
 
     private void RefreshVehicleItems()
     {
-        hotWheels = ownedItems.Find(item => item.definition.unlockId == HotWheelId)?.stackCount ?? 0;
         metals = ownedItems.Find(item => item.definition.unlockId == MetalsId)?.stackCount ?? 0;
         drums = GetStacksByName("Oil Drum");
         train = HasItemByName("Model Train");
@@ -70,17 +66,11 @@ public sealed partial class PlayerInventory
         return steps * metalsDamagePerStep * (metals + extraStacks);
     }
 
-    private float HotWheelBonus(float speedKmh, int stacks)
-    {
-        int steps = Mathf.Min(Mathf.FloorToInt(speedKmh / hotWheelStepKmh), hotWheelMaxSteps);
-        return stacks * hotWheelBonusPerStep * steps;
-    }
-
-    internal float BoostRam(float damage, float speedKmh)
+    internal float BoostRam(float damage)
     {
         // The flat Bumper bonus is already in both endpoints of the car's damage curve.
         float streak = Time.time < comboUntil ? pins * pinDamageBonus * combo : 0f;
-        return (damage + MetalsRamDamage(carStats)) * (1f + HotWheelBonus(speedKmh, hotWheels) + streak);
+        return (damage + MetalsRamDamage(carStats)) * (1f + streak);
     }
 
     internal float RamDamageTaken(float speedKmh) =>
@@ -114,11 +104,16 @@ public sealed partial class PlayerInventory
         }
         float target = still ? chairs * chairCapPerStack : 0f;
         chairBonus = Mathf.MoveTowards(chairBonus, target,
-            seconds * (still ? chairGainPerSecond : chairDrainPerSecond));
+            seconds * chairs * (still ? chairGainPerSecond : chairDrainPerSecond));
         if (Mathf.Abs(chairBonus - target) < .0001f) chairBonus = target;
     }
 
-    private float ChairMultiplier(int stacks) => 1f + stacks * chairCapPerStack;
+    // Round the full stack like Putey, then interpolate so small charges stay smooth.
+    private float ChairDamage(float bonus) => bonus <= 0f || chairCapPerStack <= 0f ? 0f :
+        RewardNumbers.RoundBonus(StartingGunDamage * chairCapPerStack,
+            PlayerStatToModify.GunDamagePerPellet, CarStatToModify.None) * (bonus / chairCapPerStack);
+
+    internal float ActiveChairDamage => ChairDamage(chairBonus);
     internal int ChairPercent => chairs > 0 ? Mathf.FloorToInt(chairBonus * 100f + .001f) : -1;
     internal bool ChairFull => chairs > 0 && chairBonus >= chairs * chairCapPerStack;
 

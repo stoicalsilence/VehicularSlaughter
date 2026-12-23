@@ -6321,22 +6321,28 @@ MonoBehaviour:
     reward: 25
     row: {fileID: 801016}
     payout: {fileID: 801024}
-  - id: 5
-    title: Hill Climb Driving
-    rules: Extremely Hilly Map
-    reward: 35
-    row: {fileID: 801029}
-    payout: {fileID: 801037}
   - id: 8
     title: Short
     rules: 5 minute mission timer. Build fast!
-    reward: 35
+    reward: 25
     row: {fileID: 801042}
     payout: {fileID: 801050}
+  - id: 9
+    title: Loooooong
+    rules: 30 minute mission timer. You and enemies have time to scale harder!
+    reward: 25
+    row: {fileID: 801146}
+    payout: {fileID: 801154}
+  - id: 5
+    title: Hill Climb Driving
+    rules: Extremely Hilly Map
+    reward: 25
+    row: {fileID: 801029}
+    payout: {fileID: 801037}
   - id: 7
     title: Gambling Addiction
     rules: All level-up rewards are selected randomly and you have no banishes
-    reward: 40
+    reward: 30
     row: {fileID: 801055}
     payout: {fileID: 801063}
   - id: 11
@@ -6344,15 +6350,27 @@ MonoBehaviour:
     rules: 'Enemy spawn rate x 3
 
       Enemy health / 3'
-    reward: 40
+    reward: 35
     row: {fileID: 801068}
     payout: {fileID: 801076}
-  - id: 2
-    title: Aw man
-    rules: No HP pickups, no HP Regeneration
-    reward: 45
-    row: {fileID: 801081}
-    payout: {fileID: 801089}
+  - id: 3
+    title: Disarmed
+    rules: No player gun and no player gun related upgrades
+    reward: 50
+    row: {fileID: 801107}
+    payout: {fileID: 801115}
+  - id: 1
+    title: JustAGuy Slaughter
+    rules: No vehicle, vehicle items or vehicle upgrades
+    reward: 50
+    row: {fileID: 801120}
+    payout: {fileID: 801128}
+  - id: 6
+    title: It is fate..
+    rules: Receive every tarot card over the course of the run
+    reward: 50
+    row: {fileID: 801133}
+    payout: {fileID: 801141}
   - id: 10
     title: BRuh
     rules: XP Fountain rewards are replaced with Corrupted Crate trades instead of
@@ -6360,30 +6378,12 @@ MonoBehaviour:
     reward: 50
     row: {fileID: 801094}
     payout: {fileID: 801102}
-  - id: 3
-    title: Disarmed
-    rules: No player gun and no player gun related upgrades
-    reward: 55
-    row: {fileID: 801107}
-    payout: {fileID: 801115}
-  - id: 1
-    title: JustAGuy Slaughter
-    rules: No vehicle, vehicle items or vehicle upgrades
-    reward: 60
-    row: {fileID: 801120}
-    payout: {fileID: 801128}
-  - id: 6
-    title: It is fate..
-    rules: Receive every tarot card over the course of the run
-    reward: 65
-    row: {fileID: 801133}
-    payout: {fileID: 801141}
-  - id: 9
-    title: Loooooong
-    rules: 30 minute mission timer. You and enemies have time to scale harder!
-    reward: 65
-    row: {fileID: 801146}
-    payout: {fileID: 801154}
+  - id: 2
+    title: Aw man
+    rules: No HP pickups, no HP Regeneration
+    reward: 50
+    row: {fileID: 801081}
+    payout: {fileID: 801089}
   progress: {fileID: 801007}
   title: {fileID: 801167}
   rules: {fileID: 801171}

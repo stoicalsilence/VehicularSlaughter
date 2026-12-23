@@ -23,9 +23,12 @@ internal sealed class LoadoutMenuView
     private readonly Slider difficulty;
     private readonly LoadoutCanvas canvas;
     private bool alternateTick;
-    private const int StepPercent = 25;
-    private static int Percent(float stop) => RunLoadout.MinPercent + StepPercent * Mathf.RoundToInt(stop);
-    private static float Stop(int percent) => (percent - RunLoadout.MinPercent) / (float)StepPercent;
+    private float unlockedStop;
+    private bool equipmentReady;
+    private bool DifficultyLocked => difficulty != null && difficulty.value > unlockedStop;
+    private int bestClear;
+    private static int Percent(float stop) => RunLoadout.MinPercent + RunLoadout.StepPercent * Mathf.RoundToInt(stop);
+    private static float Stop(int percent) => (percent - RunLoadout.MinPercent) / (float)RunLoadout.StepPercent;
     private readonly ChallengesCanvas.Entry selected;
     private bool Disabled(int row) => (row == 0 && selected?.id == ChallengeId.Armless) ||
         (row == 1 && selected?.id == ChallengeId.JustAGuy);
@@ -80,12 +83,16 @@ internal sealed class LoadoutMenuView
     {
         int index = Mathf.RoundToInt(stop);
         string label = index < canvas.difficultyNames.Length ? canvas.difficultyNames[index] : "";
-        canvas.difficultyLabel.text = $"Difficulty   {Percent(stop)}%   {label}";
+        bool cleared = Percent(stop) <= bestClear;
+        difficulty.targetGraphic.color = cleared ? canvas.clearedStop : Color.white;
+        string hint = DifficultyLocked ? "   <color=#FFAA86>Locked</color>" : "";
+        canvas.difficultyLabel.text = $"Difficulty   {Percent(stop)}%   {label}{hint}";
     }
 
     private void OnDifficultyChanged(float stop)
     {
         UpdateDifficultyLabel(stop);
+        UpdateDeploy();
         AudioClip clip = canvas.maximumDifficultySound;
         if (stop < difficulty.maxValue)
         {
@@ -106,7 +113,11 @@ internal sealed class LoadoutMenuView
         ui.Open();
         if (difficulty != null)
         {
-            // Restore both labels silently, even when the saved stop matches the prefab default.
+            bestClear = RunLoadout.BestClear;
+            unlockedStop = Stop(RunLoadout.UnlockedDifficulty);
+            for (int i = 0; i < canvas.difficultyStops.Length; i++)
+                canvas.difficultyStops[i].color = Percent(i) <= bestClear ? canvas.clearedStop :
+                    i <= unlockedStop ? canvas.availableStop : canvas.lockedStop;
             difficulty.SetValueWithoutNotify(Stop(RunLoadout.SavedDifficulty));
             UpdateDifficultyLabel(difficulty.value);
             difficulty.GetComponent<MenuRange>().value.text = TokenLabel(difficulty.value);
@@ -192,7 +203,14 @@ internal sealed class LoadoutMenuView
             captions[i].text = Disabled(i) ? "Disabled" : equipped[i] != null ? equipped[i].displayName : "Empty";
             slots[i].SetPalette(i == slot ? Brass : Surface, i == slot ? Gold : Edge);
         }
-        deploy.interactable = equipped[0] != null && equipped[1] != null && !locked;
+        equipmentReady = equipped[0] != null && equipped[1] != null && !locked;
+        UpdateDeploy();
+    }
+
+    private void UpdateDeploy()
+    {
+        deploy.interactable = equipmentReady && !DifficultyLocked;
+        deploy.Caption.color = deploy.interactable ? Paper : Muted;
         deploy.SetPalette(deploy.interactable ? Brass : Ink, deploy.interactable ? Gold : Edge);
         WireNavigation();
     }

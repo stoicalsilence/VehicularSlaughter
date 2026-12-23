@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   items:
   - displayName: Health Pack
+    requires: 0
     description: Increases Health Regeneration
     rarity: 0
     allowDuplicates: 1
@@ -30,6 +31,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Coin of Quaternius
+    requires: 0
     description: 
     rarity: 0
     allowDuplicates: 1
@@ -45,7 +47,43 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Spiked Bumper
+    requires: 0
+    description: Increase Ram Damage
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 30
+    previewPrefab: {fileID: 6565580374015589398, guid: 1cf92fae3d195b94682f96b35d69997f, type: 3}
+    unlockedByDefault: 1
+    unlockId: 85eb8c8aa1cf4405b286954112776acb
+    statModifiers:
+    - target: 1
+      playerStat: 0
+      carStat: 12
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 0
+    - target: 1
+      playerStat: 0
+      carStat: 13
+      flatPerStack: 5
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
+  - displayName: Extension Cord
+    requires: 3
+    description: 'On foot: Gain +15% gun fire rate per stack while within 8m of your
+      car'
+    rarity: 0
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 671469368185890667, guid: daa5361f506d73f408225c27da5376ed, type: 3}
+    unlockedByDefault: 1
+    unlockId: 446c2c246e8845f881e7564810a6467b
+    statModifiers: []
   - displayName: Bean
+    requires: 0
     description: Increases Maximum Health.
     rarity: 0
     allowDuplicates: 1
@@ -62,6 +100,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Radar Dish
+    requires: 0
     description: Increases turret detection range.
     rarity: 0
     allowDuplicates: 1
@@ -78,6 +117,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Latest Model Walkie Talkie
+    requires: 0
     description: Reduces airstrike cooldown.
     rarity: 0
     allowDuplicates: 1
@@ -94,6 +134,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Pokey boi
+    requires: 0
     description: Increase Player Thorns & Car Thorns
     rarity: 0
     allowDuplicates: 1
@@ -117,6 +158,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: A Single Sneaker
+    requires: 0
     description: Increases Player Movement Speed
     rarity: 0
     allowDuplicates: 1
@@ -140,6 +182,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Putey (Happy)
+    requires: 0
     description: Increases your car's maximum durability
     rarity: 0
     allowDuplicates: 1
@@ -156,6 +199,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Putey (Angry)
+    requires: 0
     description: Increases bullet damage
     rarity: 0
     allowDuplicates: 1
@@ -179,6 +223,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Spicy Slice
+    requires: 0
     description: Increases Crit Chance for Player Gun and Car Turret
     rarity: 0
     allowDuplicates: 1
@@ -201,7 +246,18 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Measuring Tape
+    requires: 2
+    description: Bullets deal +10% damage per stack for every 5m they travel.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 5237931153046091273, guid: 86b587996765f7f41a943070559eeb53, type: 3}
+    unlockedByDefault: 1
+    unlockId: bda957b3c1d14109984b224cb0784364
+    statModifiers: []
   - displayName: Bunny Ears
+    requires: 0
     description: Improves Player Bunnyhopping
     rarity: 1
     allowDuplicates: 1
@@ -273,6 +329,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Wind Bullets
+    requires: 0
     description: Increases bullet knockback. A knocked enemy hitting a wall or another
       enemy bursts for 20% of the hit's damage per stack.
     rarity: 1
@@ -306,6 +363,16 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: 9ad4fdd104954f58a5bfabd62beb59e1
     statModifiers: []
+  - displayName: Emergency Rations
+    requires: 1
+    description: When your car is wrecked, heal for 25% of your Max HP per stack.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 4
+    previewPrefab: {fileID: 4724005209084097014, guid: 283503d45eef03b4e8e2bd414fb2f95d, type: 3}
+    unlockedByDefault: 0
+    unlockId: 35c0c8d39d9740a6821cc8a53db5b1e7
+    statModifiers: []
   - displayName: Thunder Round
     requires: 2
     description: First shot of every magazine creates a shockwave at each enemy hit,
@@ -318,6 +385,7 @@ MonoBehaviour:
     unlockId: 5c2b9a9a19be485dbbc3c3d567d39e09
     statModifiers: []
   - displayName: AP-46
+    requires: 0
     description: Increases Gun and Turret's Fire Rate
     rarity: 1
     allowDuplicates: 1
@@ -340,10 +408,41 @@ MonoBehaviour:
       percentPerStack: 0.1
       stackingMode: 0
       showOnCard: 1
+  - displayName: Chair of Power
+    requires: 2
+    description: While standing still, gain +15% Gun Damage every second, up to +150%
+      per stack.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 10
+    previewPrefab: {fileID: 2268526826011895251, guid: 42636f0f84e17a44f9a3087490ae89fd, type: 3}
+    unlockedByDefault: 0
+    unlockId: 3b23f3a7973544e99eacc929988ecb1e
+    statModifiers: []
+  - displayName: "T\u0338\u0303\u0332u\u0337\u0306\u0321n\u0334\u031A\u035Ag\u0337\u0343\u0321"
+    requires: 2
+    description: 'On foot: Gain +25% Crit Chance per stack against enemies within
+      5m.'
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 8488928814310251371, guid: b5cd91467611e424c9d4d59572ca70c6, type: 3}
+    unlockedByDefault: 0
+    unlockId: 34cabb6e52f94572901f747348665310
+    statModifiers: []
+  - displayName: Bowling Pins
+    requires: 1
+    description: Ram kills grant a chainable 15% ramming damage bonus for 3s
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 6134395469482558041, guid: 68c9b256be863ff4fa300776d2ff002d, type: 3}
+    unlockedByDefault: 0
+    unlockId: 88b3128e80694004b3f8a6d700b5006a
+    statModifiers: []
   - displayName: Hot Wheel
     requires: 1
-    description: Increase launch acceleration. Gain +5% ram damage per 10 km/h, up
-      to +60% per stack.
+    description: Increases car launch acceleration
     rarity: 1
     allowDuplicates: 1
     maxStacks: 3
@@ -354,11 +453,12 @@ MonoBehaviour:
     - target: 1
       playerStat: 0
       carStat: 34
-      flatPerStack: 3
+      flatPerStack: 4
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
   - displayName: Ammo Box
+    requires: 0
     description: Increases turret magazine capacity and reload speed.
     rarity: 1
     allowDuplicates: 1
@@ -382,6 +482,7 @@ MonoBehaviour:
       stackingMode: 2
       showOnCard: 1
   - displayName: Gas Can
+    requires: 0
     description: Increases your car's explosion damage and radius.
     rarity: 1
     allowDuplicates: 1
@@ -405,6 +506,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Set of Armor
+    requires: 0
     description: Reduces incoming damage and gain thorns damage.
     rarity: 1
     allowDuplicates: 1
@@ -442,6 +544,7 @@ MonoBehaviour:
       stackingMode: 1
       showOnCard: 1
   - displayName: The Shankler
+    requires: 0
     description: 'On foot: Deal 8 bonus damage to enemies to enemies <5 meters away
       from you'
     rarity: 1
@@ -459,6 +562,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: The Stabler
+    requires: 0
     description: 'On foot: When killing an enemy <5 meters away from you, heal for
       8% of your Max Health. 10 second cooldown'
     rarity: 1
@@ -475,6 +579,16 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Oil Drum
+    requires: 1
+    description: For every 10 ram kills, restore 5 Durability per stack.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 9125952752937993097, guid: f288ab10f39cb9a4280948e9a810c6a0, type: 3}
+    unlockedByDefault: 0
+    unlockId: ef03c1750d4c4d02baefb49ce683ab00
+    statModifiers: []
   - displayName: Tent
     requires: 4
     description: On foot, standing still restores 1.5 HP/s per stack
@@ -511,6 +625,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Ghoul Figurine
+    requires: 0
     description: Increases Player jump height
     rarity: 1
     allowDuplicates: 1
@@ -527,6 +642,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Bow
+    requires: 0
     description: Bullets pierce +1 Enemy
     rarity: 2
     allowDuplicates: 1
@@ -560,7 +676,18 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: "Magic Metals\u2122"
+    requires: 1
+    description: Gain +5 ram damage for every 30 Max Durability per stack.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 1197266130601373058, guid: 71a9f66f9defce44ea0bdc0283f3f03a, type: 3}
+    unlockedByDefault: 0
+    unlockId: ed242761d0414e789f13e31255ff4daa
+    statModifiers: []
   - displayName: Scatter Bombs
+    requires: 0
     description: Killing an enemy has a (5% * Stacks) chance to drop scatter bombs.
       Amount of bombs = Item Stacks
     rarity: 2
@@ -622,6 +749,38 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Ultraboots
+    requires: 0
+    description: 'On foot: Landing on the ground sends out a shockwave which deals
+      damage and knockback. Scales by distance fallen.'
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 3681287823610359659, guid: bfcabdb43ea74524cb8ec313f444d147, type: 3}
+    unlockedByDefault: 1
+    unlockId: bc832c96f92944d8942afc862f83c475
+    statModifiers: []
+  - displayName: Dove
+    requires: 2
+    description: While airborne, deal +50% Bullet Damage per stack.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 2167066618470521619, guid: 735f1d69270ce7f4abeb0b89fd7a0654, type: 3}
+    unlockedByDefault: 1
+    unlockId: a2705e769ab442c3a9a8b33d7133e11d
+    statModifiers: []
+  - displayName: Shrapnel Grenades
+    requires: 0
+    description: Grenades fire 8 shards, each dealing 8 damage plus 25% of your Thorns
+      Damage. Each extra stack adds 4 shards.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 4
+    previewPrefab: {fileID: 4006293952032710125, guid: 8d0122fd361c77f4fbcca89e49852cba, type: 3}
+    unlockedByDefault: 1
+    unlockId: c9481a2e267e43b6a397c6cb63b611fc
+    statModifiers: []
   - displayName: Bonus Soda
     requires: 3
     description: Gain +25% base bullet damage for every 50 Max HP.
@@ -632,7 +791,72 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: b1e97767afef4feaad2b79af0a0f5a18
     statModifiers: []
+  - displayName: Napalm
+    requires: 0
+    description: Airstrikes leave burning ground for 8 seconds that burns enemies.
+      Stacks increase burn damage.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 1031638886601864977, guid: 484a00a54447f4944a46b65696f5c58a, type: 3}
+    unlockedByDefault: 0
+    unlockId: 67b733fa82be4a03a3346091bb39d598
+    statModifiers: []
+  - displayName: Bowling Ball
+    requires: 0
+    description: Knockbacked enemies knockback other enemies they collide with
+    rarity: 2
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 7470417991498086000, guid: 0535d395d090243489691e731921d36d, type: 3}
+    unlockedByDefault: 1
+    unlockId: 87b0cca1c0c74664bc7689833aead909
+    statModifiers: []
+  - displayName: Kitchen Timer
+    requires: 0
+    description: Time to cook. For every 25 kills, skip 3 seconds of Grenade recharge
+      time per stack
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 8895684520987651285, guid: 5f8d399cf7d97c741a05ffc9d015be1d, type: 3}
+    unlockedByDefault: 1
+    unlockId: 8f1feb5ddbeb4ec7ac98414832629b90
+    statModifiers: []
+  - displayName: Model Train
+    requires: 1
+    description: Take 75% less damage from ramming enemies when driving above 50
+      km/h.
+    rarity: 2
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 198332447680051407, guid: c457415589ee92f40871767fe93d1455, type: 3}
+    unlockedByDefault: 0
+    unlockId: 3a808aaa6be6431a8e12e485ec1abde1
+    statModifiers: []
+  - displayName: The Emergency Super Ammo Survival Kit
+    requires: 3
+    description: When your car is wrecked, instantly reload your gun. Your next magazine's
+      worth of shots deals double damage.
+    rarity: 2
+    allowDuplicates: 0
+    maxStacks: 1
+    previewPrefab: {fileID: 4351048244694040726, guid: acd82ca6e7e168045a9e931742c09b7a, type: 3}
+    unlockedByDefault: 0
+    unlockId: b59f0c92653344daa2874c599834e604
+    statModifiers: []
+  - displayName: RC Helicopter
+    requires: 0
+    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 6890712243773274127, guid: d78464270e3f3184c8b18c4a9f076779, type: 3}
+    unlockedByDefault: 0
+    unlockId: 3d99610df7e54cf0af35749da15e7341
+    statModifiers: []
   - displayName: Assorted Popsicles
+    requires: 0
     description: Greatly Increase Gun & Turret Fire Rate, but also increase bullet
       spread (too much sugar)
     rarity: 2
@@ -671,6 +895,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: CEO Grindset Self-Help Book
+    requires: 0
     description: Gain extra XP Gain for each banked level up (5% more XP per level)
     rarity: 2
     allowDuplicates: 1
@@ -697,7 +922,19 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: 1e173f141dd64cd69ed1cf68c0aaa973
     statModifiers: []
+  - displayName: Jumper Cables
+    requires: 1
+    description: Healing also repairs your car. Repairs also heal you. Transfer 20%
+      of the amount restored per stack.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 6497464809825804005, guid: 709b38eed23af1a46a5143a591b0542e, type: 3}
+    unlockedByDefault: 0
+    unlockId: 3e48f3fdd9b943d19c1e780af0f88b39
+    statModifiers: []
   - displayName: Cauldron
+    requires: 0
     description: Gain 4 Max HP for every 50 Kills
     rarity: 2
     allowDuplicates: 1
@@ -714,6 +951,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: An Actual Rabbit
+    requires: 0
     description: Automatic Perfect Bunnyhop (Hold down Jump) & Better Bunnyhop
     rarity: 3
     allowDuplicates: 0
@@ -744,6 +982,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Matchbox
+    requires: 0
     description: Adds additional Warheads to Radio Airstrike + Increase Airstrike
       Scale
     rarity: 3
@@ -863,6 +1102,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Duplex Rounds
+    requires: 0
     description: 'Player Gun & Car Turret: +1 Projectile per shot'
     rarity: 3
     allowDuplicates: 1
@@ -949,93 +1189,6 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
-  - displayName: Spiked Bumper
-    description: Increase Ram Damage
-    rarity: 0
-    allowDuplicates: 1
-    maxStacks: 30
-    previewPrefab: {fileID: 6565580374015589398, guid: 1cf92fae3d195b94682f96b35d69997f, type: 3}
-    unlockedByDefault: 1
-    unlockId: 85eb8c8aa1cf4405b286954112776acb
-    statModifiers:
-    - target: 1
-      playerStat: 0
-      carStat: 12
-      flatPerStack: 5
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 0
-    - target: 1
-      playerStat: 0
-      carStat: 13
-      flatPerStack: 5
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 1
-  - displayName: Oil Drum
-    requires: 1
-    description: For every 10 ram kills, restore 5 Durability per stack.
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 9125952752937993097, guid: f288ab10f39cb9a4280948e9a810c6a0, type: 3}
-    unlockedByDefault: 0
-    unlockId: ef03c1750d4c4d02baefb49ce683ab00
-    statModifiers: []
-  - displayName: Model Train
-    requires: 1
-    description: Take 50% less damage from ramming enemies when driving above 60
-      km/h.
-    rarity: 2
-    allowDuplicates: 0
-    maxStacks: 1
-    previewPrefab: {fileID: 198332447680051407, guid: c457415589ee92f40871767fe93d1455, type: 3}
-    unlockedByDefault: 0
-    unlockId: 3a808aaa6be6431a8e12e485ec1abde1
-    statModifiers: []
-  - displayName: Bowling Pins
-    requires: 1
-    description: Ram kills grant a chainable 15% ramming damage bonus for 3s
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 6134395469482558041, guid: 68c9b256be863ff4fa300776d2ff002d, type: 3}
-    unlockedByDefault: 0
-    unlockId: 88b3128e80694004b3f8a6d700b5006a
-    statModifiers: []
-  - displayName: Extension Cord
-    requires: 3
-    description: 'On foot: Gain +15% gun fire rate per stack while within 8m of your
-      car'
-    rarity: 0
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 671469368185890667, guid: daa5361f506d73f408225c27da5376ed, type: 3}
-    unlockedByDefault: 1
-    unlockId: 446c2c246e8845f881e7564810a6467b
-    statModifiers: []
-  - displayName: Chair of Power
-    requires: 2
-    description: While standing still, gain +10% Gun Damage every second, up to +50%
-      per stack.
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 10
-    previewPrefab: {fileID: 2268526826011895251, guid: 42636f0f84e17a44f9a3087490ae89fd, type: 3}
-    unlockedByDefault: 0
-    unlockId: 3b23f3a7973544e99eacc929988ecb1e
-    statModifiers: []
-  - displayName: Jumper Cables
-    requires: 1
-    description: Healing also repairs your car. Repairs also heal you. Transfer 20%
-      of the amount restored per stack.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 6497464809825804005, guid: 709b38eed23af1a46a5143a591b0542e, type: 3}
-    unlockedByDefault: 0
-    unlockId: 3e48f3fdd9b943d19c1e780af0f88b39
-    statModifiers: []
   - displayName: Slow Zone
     requires: 1
     description: With the parking brake on, slow enemies within 10m of your car by
@@ -1047,77 +1200,8 @@ MonoBehaviour:
     unlockedByDefault: 0
     unlockId: ad6706d8f17a401a95a376b9b428afcc
     statModifiers: []
-  - displayName: Emergency Rations
-    requires: 1
-    description: When your car is wrecked, heal for 25% of your Max HP per stack.
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 4
-    previewPrefab: {fileID: 4724005209084097014, guid: 283503d45eef03b4e8e2bd414fb2f95d, type: 3}
-    unlockedByDefault: 0
-    unlockId: 35c0c8d39d9740a6821cc8a53db5b1e7
-    statModifiers: []
-  - displayName: The Emergency Super Ammo Survival Kit
-    requires: 3
-    description: When your car is wrecked, instantly reload your gun. Your next magazine's
-      worth of shots deals double damage.
-    rarity: 2
-    allowDuplicates: 0
-    maxStacks: 1
-    previewPrefab: {fileID: 4351048244694040726, guid: acd82ca6e7e168045a9e931742c09b7a, type: 3}
-    unlockedByDefault: 0
-    unlockId: b59f0c92653344daa2874c599834e604
-    statModifiers: []
-  - displayName: "Magic Metals\u2122"
-    requires: 1
-    description: Gain +5 ram damage for every 30 Max Durability per stack.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 1197266130601373058, guid: 71a9f66f9defce44ea0bdc0283f3f03a, type: 3}
-    unlockedByDefault: 0
-    unlockId: ed242761d0414e789f13e31255ff4daa
-    statModifiers: []
-  - displayName: RC Helicopter
-    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 6890712243773274127, guid: d78464270e3f3184c8b18c4a9f076779, type: 3}
-    unlockedByDefault: 0
-    unlockId: 3d99610df7e54cf0af35749da15e7341
-    statModifiers: []
-  - displayName: Bowling Ball
-    description: Knockbacked enemies knockback other enemies they collide with
-    rarity: 2
-    allowDuplicates: 0
-    maxStacks: 1
-    previewPrefab: {fileID: 7470417991498086000, guid: 0535d395d090243489691e731921d36d, type: 3}
-    unlockedByDefault: 1
-    unlockId: 87b0cca1c0c74664bc7689833aead909
-    statModifiers: []
-  - displayName: "T\u0338\u0303\u0332u\u0337\u0306\u0321n\u0334\u031A\u035Ag\u0337\u0343\u0321"
-    requires: 2
-    description: 'On foot: Gain +25% Crit Chance per stack against enemies within
-      5m.'
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 15
-    previewPrefab: {fileID: 8488928814310251371, guid: b5cd91467611e424c9d4d59572ca70c6, type: 3}
-    unlockedByDefault: 0
-    unlockId: 34cabb6e52f94572901f747348665310
-    statModifiers: []
-  - displayName: Napalm
-    description: Airstrikes leave burning ground for 8 seconds that burns enemies.
-      Stacks increase burn damage.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 1031638886601864977, guid: 484a00a54447f4944a46b65696f5c58a, type: 3}
-    unlockedByDefault: 0
-    unlockId: 67b733fa82be4a03a3346091bb39d598
-    statModifiers: []
   - displayName: The Big Spiky Bonkler
+    requires: 0
     description: 'On foot: Every 2 seconds, deal your thorns damage to all enemies
       within 5m.'
     rarity: 3
@@ -1127,27 +1211,8 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: 9172ccb18f034d8a8e7c7b9d23bb8a4c
     statModifiers: []
-  - displayName: Kitchen Timer
-    description: Time to cook. For every 25 kills, skip 3 seconds of Grenade recharge
-      time per stack
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 8895684520987651285, guid: 5f8d399cf7d97c741a05ffc9d015be1d, type: 3}
-    unlockedByDefault: 1
-    unlockId: 8f1feb5ddbeb4ec7ac98414832629b90
-    statModifiers: []
-  - displayName: Shrapnel Grenades
-    description: Grenades fire 8 shards, each dealing 8 damage plus 25% of your Thorns
-      Damage. Each extra stack adds 4 shards.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 4
-    previewPrefab: {fileID: 4006293952032710125, guid: 8d0122fd361c77f4fbcca89e49852cba, type: 3}
-    unlockedByDefault: 1
-    unlockId: c9481a2e267e43b6a397c6cb63b611fc
-    statModifiers: []
   - displayName: Nesting Puteys
+    requires: 0
     description: Grenades split into 2 smaller grenades that deal 40% damage each.
       Each extra stack adds 1 more.
     rarity: 3
@@ -1167,34 +1232,4 @@ MonoBehaviour:
     previewPrefab: {fileID: 7369332286892515804, guid: 979a964f858782b428b5fda575af1a26, type: 3}
     unlockedByDefault: 1
     unlockId: b450cdacd10e44319ca884444a9e1449
-    statModifiers: []
-  - displayName: Measuring Tape
-    requires: 2
-    description: Bullets deal +10% damage per stack for every 5m they travel.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 5237931153046091273, guid: 86b587996765f7f41a943070559eeb53, type: 3}
-    unlockedByDefault: 1
-    unlockId: bda957b3c1d14109984b224cb0784364
-    statModifiers: []
-  - displayName: Ultraboots
-    description: 'On foot: Landing on the ground sends out a shockwave which deals
-      damage and knockback. Scales by distance fallen.'
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 3681287823610359659, guid: bfcabdb43ea74524cb8ec313f444d147, type: 3}
-    unlockedByDefault: 1
-    unlockId: bc832c96f92944d8942afc862f83c475
-    statModifiers: []
-  - displayName: Dove
-    requires: 2
-    description: While airborne, deal +50% Bullet Damage per stack.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 2167066618470521619, guid: 735f1d69270ce7f4abeb0b89fd7a0654, type: 3}
-    unlockedByDefault: 1
-    unlockId: a2705e769ab442c3a9a8b33d7133e11d
     statModifiers: []

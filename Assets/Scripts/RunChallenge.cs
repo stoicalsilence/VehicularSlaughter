@@ -43,7 +43,12 @@ internal static class RunChallenge
     internal static int CreditVictory()
     {
         int bonus = 0;
-        if (Active != ChallengeId.Standard && !Cleared(Active))
+        if (Active == ChallengeId.Standard)
+        {
+            if (RunLoadout.DifficultyPercent > RunLoadout.BestClear)
+                PlayerPrefs.SetInt(RunLoadout.BestDifficultyKey, RunLoadout.DifficultyPercent);
+        }
+        else if (!Cleared(Active))
         {
             PlayerPrefs.SetInt(Key(Active), 1);
             bonus = firstClear;

@@ -823,7 +823,7 @@ public class CarController : MonoBehaviour
 
         float speedKmh = Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up).magnitude * 3.6f;
         if (VehicleItems != null)
-            ramDamage = VehicleItems.BoostRam(ramDamage, speedKmh);
+            ramDamage = VehicleItems.BoostRam(ramDamage);
 
         // Add the car's thorns damage to every successful ram.
         float enemyDamage = ramDamage + Mathf.Max(0f, vehicleThornsDamage);

@@ -1689,9 +1689,10 @@ public sealed partial class PlayerInventory : MonoBehaviour
             int eye = gun != null ? Mathf.Max(0, gun.EvilEyeBonusDamage) : 0;
             bool lowHp = itemHealth != null && itemHealth.CurrentHealth <= itemHealth.MaxHealth * .5f;
             int anger = angerCard || lowHp ? GetStacksByName("Angerjuice Injection") : 0;
+            damage += chairCard ? ChairDamage((chairs + added) * chairCapPerStack) : ActiveChairDamage;
             return PlayerGun.StandardHitDamage(damage, playerStats.gunCriticalDamageMultiplier,
                 crits, eye, anger + (angerCard ? added : 0), soda,
-                chairCard ? ChairMultiplier(chairs + added) :
+                chairCard ? 1f :
                 doveCard ? DoveMultiplier(doves + added) : ActiveGunMultiplier);
         }
         if ((angerCard || chairCard || doveCard) && playerStats != null)
@@ -1776,13 +1777,6 @@ public sealed partial class PlayerInventory : MonoBehaviour
             text.Append(first ? "\n\n" : "\n").Append(label).Append("  ")
                 .Append(RewardNumbers.Change(before, after, unit, color));
             first = false;
-        }
-        if (item.unlockId == HotWheelId)
-        {
-            float capSpeed = hotWheelStepKmh * hotWheelMaxSteps;
-            text.Append(first ? "\n\n" : "\n").Append("Ram bonus at ").Append(RewardNumbers.Number(capSpeed))
-                .Append(" km/h  ").Append(RewardNumbers.Change(100f * HotWheelBonus(capSpeed, hotWheels),
-                    100f * HotWheelBonus(capSpeed, hotWheels + 1), "%", "75EFBE"));
         }
         return text.ToString();
     }

@@ -21,6 +21,9 @@ namespace Q3Movement
         public PlayerStats playerStats;
 
         [Header("Movement")]
+        [Tooltip("Minimum fraction of target speed gained per second after ground friction. Set to zero for classic movement.")]
+        [SerializeField, Min(0f)] private float m_MinGroundResponse = 2f;
+
         [Tooltip("Automatically jump again while the jump button remains held.")]
         [SerializeField] public bool m_AutoBunnyHop = false;
 
@@ -685,7 +688,12 @@ namespace Q3Movement
             m_MoveDirectionNorm = wishDir;
             float wishSpeed = m_MoveInput.magnitude * groundMoveSpeed;
 
-            Accelerate(wishDir, wishSpeed, groundAcceleration, dt);
+            // Friction has a fixed minimum drop even at walking speed. Keep a little
+            // acceleration above that drop for slow loadouts and partial stick input.
+            float minAcceleration = jumpQueued || m_MinGroundResponse <= 0f
+                ? 0f
+                : groundDeceleration * friction + wishSpeed * m_MinGroundResponse;
+            Accelerate(wishDir, wishSpeed, groundAcceleration, dt, minAcceleration);
 
             // Keep accumulated ground velocity tangent as terrain normals change frame-to-frame.
             m_PlayerVelocity = Vector3.ProjectOnPlane(m_PlayerVelocity, m_GroundNormal);
@@ -937,7 +945,7 @@ namespace Q3Movement
         }
 
         /// <summary>Accelerates along a normalized direction, preserving Quake-style speed gain.</summary>
-        private void Accelerate(Vector3 targetDir, float targetSpeed, float accel, float dt)
+        private void Accelerate(Vector3 targetDir, float targetSpeed, float accel, float dt, float minAcceleration = 0f)
         {
             if (targetSpeed <= 0f || accel <= 0f || targetDir.sqrMagnitude < 0.0001f)
                 return;
@@ -947,7 +955,7 @@ namespace Q3Movement
             if (addSpeed <= 0f)
                 return;
 
-            float accelSpeed = accel * dt * targetSpeed;
+            float accelSpeed = Mathf.Max(accel * dt * targetSpeed, minAcceleration * dt);
             if (accelSpeed > addSpeed)
                 accelSpeed = addSpeed;
 
