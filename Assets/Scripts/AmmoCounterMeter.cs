@@ -104,12 +104,12 @@ public sealed class AmmoCounterMeter : MonoBehaviour
                 statusText.color = tint;
                 switch (state)
                 {
-                    case State.Low: statusText.text = "LOW AMMO"; break;
-                    case State.Empty: statusText.text = "EMPTY"; break;
-                    case State.Reloading: statusText.text = "RELOADING"; break;
-                    case State.EMP: statusText.text = "EMP OFFLINE"; break;
+                    case State.Low: statusText.text = ""; break;
+                    case State.Empty: statusText.text = ""; break;
+                    case State.Reloading: statusText.text = string.Empty; break;
+                    case State.EMP: statusText.text = ""; break;
                     case State.Offline: statusText.text = ""; break;
-                    case State.Unavailable: statusText.text = "NO WEAPON"; break;
+                    case State.Unavailable: statusText.text = ""; break;
                     default:
                         statusText.text = overclockSeconds > 0 ? $"OVERCLOCK {overclockSeconds}s" : string.Empty;
                         if (overclockSeconds > 0) statusText.color = lowColor;
@@ -120,8 +120,9 @@ public sealed class AmmoCounterMeter : MonoBehaviour
         if (pips != null)
         {
             float shown = !operational ? 0f : reloading ? Mathf.Clamp01(reloadProgress) : fraction;
-            Color pipTint = state == State.Low ? lowColor : state == State.Empty ? emptyColor : accentColor;
-            pips.SetValue(shown, pipTint);
+            Color pipTint = state == State.Low || state == State.Reloading ? lowColor :
+                state == State.Empty ? emptyColor : accentColor;
+            pips.SetValue(shown, pipTint, state == State.Reloading);
         }
         previousAmmo = current;
         previousOverclock = overclockSeconds;

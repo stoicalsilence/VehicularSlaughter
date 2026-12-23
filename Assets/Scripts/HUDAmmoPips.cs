@@ -14,15 +14,19 @@ public sealed class HUDAmmoPips : MaskableGraphic
     [Header("Appearance")]
     [SerializeField] private Color emptyColor = new Color32(64, 80, 88, 180);
     [SerializeField] private Color defaultFillColor = new Color32(112, 231, 237, 255);
+    [SerializeField] private Color reloadTipColor = Color.white;
     [SerializeField, Range(0f, 1f)] private float previewValue = 1f;
     private float value;
     private Color fillColor;
     private bool hasValue;
 
-    public void SetValue(float fraction, Color tint)
+    private bool reloading;
+
+    public void SetValue(float fraction, Color tint, bool isReloading = false)
     {
         fraction = Mathf.Clamp01(fraction);
-        if (hasValue && value == fraction && fillColor.Equals(tint)) return;
+        if (hasValue && value == fraction && fillColor.Equals(tint) && reloading == isReloading) return;
+        reloading = isReloading;
         value = fraction;
         fillColor = tint;
         hasValue = true;
@@ -66,14 +70,15 @@ public sealed class HUDAmmoPips : MaskableGraphic
             float x = r.xMin + i * (width + spacing);
             float amount = Mathf.Clamp01(f * n - (reverseFill ? n - 1 - i : i));
             float split = reverseFill ? 1f - amount : amount;
+            Color32 fill = reloading && amount < 1f ? (Color32)(reloadTipColor * color) : active;
             if (reverseFill)
             {
                 AddPart(vh, r, x, width, topOffset, bottomOffset, 0f, split, empty);
-                AddPart(vh, r, x, width, topOffset, bottomOffset, split, 1f, active);
+                AddPart(vh, r, x, width, topOffset, bottomOffset, split, 1f, fill);
             }
             else
             {
-                AddPart(vh, r, x, width, topOffset, bottomOffset, 0f, split, active);
+                AddPart(vh, r, x, width, topOffset, bottomOffset, 0f, split, fill);
                 AddPart(vh, r, x, width, topOffset, bottomOffset, split, 1f, empty);
             }
         }

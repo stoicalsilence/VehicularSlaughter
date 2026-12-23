@@ -160,7 +160,8 @@ public sealed class RadioMeter : MonoBehaviour
         if (first || status != lastStatus || seconds != lastSeconds)
         {
             SetText(keyOrTimeText, status == Status.Cooldown ? seconds + "s" :
-                status == Status.Ready ? GameInput.CompactDisplay(GameAction.Radio).ToUpperInvariant() : status == Status.Active ? "ON" : "—");
+                status == Status.Ready || status == Status.Active
+                    ? GameInput.CompactDisplay(GameAction.Radio).ToUpperInvariant() : "—");
         }
         int ringSteps = Mathf.Max(1, cooldownSteps);
         float fraction = status == Status.Cooldown && radio.CooldownDuration > 0f ?
