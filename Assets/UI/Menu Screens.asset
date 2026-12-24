@@ -31,6 +31,7 @@ MonoBehaviour:
   displayPreview: {fileID: 4708904736615441733, guid: e3f673a1f2f8b8545b8d8a188206f1b1, type: 3}
   resetSave: {fileID: 4633668185027598881, guid: 696c1c7babff1334aa9798f7be1d280c, type: 3}
   confirmExit: {fileID: 8898645080642383356, guid: 9d273ae09c54fb742a5014a328d1678b, type: 3}
+  printer: {fileID: 3143719286321783838, guid: 9eba6ba88d03fb641860ee6ff2786a43, type: 3}
   bindings: {fileID: 5213976724852181473, guid: 47b38cf64dac9a34b9a25ff9981b5d2e, type: 3}
   bindingList: {fileID: 1490590526505727037, guid: 7caeca7753a8e2e4ab0a41b4130ba0ee, type: 3}
   bindingRow: {fileID: 7981293702577906244, guid: 2af24d808cb522541931da13f8aaf8f6, type: 3}

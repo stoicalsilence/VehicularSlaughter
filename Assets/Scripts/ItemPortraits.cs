@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// One camera and one texture for the visible build rows, or one full-size unlock.
+// Shared studio for build rows, unlocks and printer thumbnails.
 internal sealed class ItemPortraits : MonoBehaviour
 {
     private sealed class Row
@@ -49,6 +49,37 @@ internal sealed class ItemPortraits : MonoBehaviour
         instance.gameObject.SetActive(false);
         Destroy(instance.gameObject);
         instance = null;
+    }
+
+    // A printer page keeps just its atlas. Release the studio and models after one render.
+    internal static RenderTexture RenderGrid(IReadOnlyList<PrinterTile> tiles)
+    {
+        int side = Mathf.Max(2, Mathf.CeilToInt(Mathf.Sqrt(tiles.Count)));
+        var rig = new GameObject("Printer portraits").AddComponent<ItemPortraits>();
+        rig.Initialize(side, side * 144);
+        float center = (side - 1) * .5f;
+        float step = 1f / side;
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            var tile = tiles[i];
+            var model = rig.CreateModel(tile.Item.previewPrefab);
+            if (model == null)
+            {
+                tile.ShowFallback();
+                continue;
+            }
+            int x = i % side, y = i / side;
+            model.localPosition = new Vector3((x - center) * Cell, (y - center) * Cell, 2f);
+            tile.artwork.texture = rig.texture;
+            tile.artwork.uvRect = new Rect(x * step, y * step, step, step);
+        }
+        rig.studio.Render();
+        var atlas = rig.texture;
+        rig.studio.targetTexture = null;
+        rig.texture = null;
+        rig.gameObject.SetActive(false);
+        Destroy(rig.gameObject);
+        return atlas;
     }
 
     internal static void Bind(RectTransform viewport, RawImage image, GameObject prefab, float speed)
@@ -122,7 +153,7 @@ internal sealed class ItemPortraits : MonoBehaviour
         }
     }
 
-    private void Initialize(int columns)
+    private void Initialize(int columns, int resolution = 512)
     {
         transform.position = Vector3.up * 8000;
         studio = gameObject.AddComponent<Camera>();
@@ -143,7 +174,7 @@ internal sealed class ItemPortraits : MonoBehaviour
             studio.allowHDR = true;
         }
         studio.orthographicSize = Cell * columns * .5f;
-        texture = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32) { name = gameObject.name };
+        texture = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.ARGB32) { name = gameObject.name };
         studio.targetTexture = texture;
     }
 
@@ -162,14 +193,14 @@ internal sealed class ItemPortraits : MonoBehaviour
         model.transform.localPosition = (pivot.position - bounds.center) * scale;
         model.transform.localScale *= scale;
         float distance = 2f;
-        if (viewport == null)
+        if (!studio.orthographic)
         {
             // Same sphere fit as the discovery camera, with a normalized radius of .5.
             float halfAngle = studio.fieldOfView * Mathf.Deg2Rad * .5f;
             distance = .5f / Mathf.Sin(Mathf.Atan(Mathf.Tan(halfAngle) * .82f));
         }
         pivot.localPosition = Vector3.forward * distance;
-        pivot.localRotation = viewport == null ? RevealView : View;
+        pivot.localRotation = studio.orthographic ? View : RevealView;
         return pivot;
     }
 

@@ -24,6 +24,7 @@ public sealed class MenuScreens : ScriptableObject
     public DisplayPreviewCanvas displayPreview;
     public ResetSaveCanvas resetSave;
     public ConfirmExitCanvas confirmExit;
+    public PrinterCanvas printer;
     [Header("Input bindings")]
     public BindingsCanvas bindings;
     public BindingListCanvas bindingList;

@@ -878,11 +878,28 @@ public sealed partial class PlayerInventory : MonoBehaviour
     // COLLECTION
     // ==================================================
 
+    internal bool CanDuplicate(ItemDefinition item) => CanAcquire(item) && HasItem(item);
+
+    internal bool TryDuplicate(ItemDefinition item, PlayerLevelSystem levels, int cost)
+    {
+        if (!CanDuplicate(item) || !levels.TrySpendLevels(cost))
+            return false;
+
+        AddStack(item);
+        return true;
+    }
+
     public bool CollectItem(ItemDefinition item)
     {
         if (!CanAcquire(item))
             return false;
 
+        AddStack(item);
+        return true;
+    }
+
+    private void AddStack(ItemDefinition item)
+    {
         ItemStack stack = FindStack(item);
 
         if (stack == null)
@@ -908,8 +925,6 @@ public sealed partial class PlayerInventory : MonoBehaviour
         UpdateCauldronBonus();
 
         InventoryChanged?.Invoke();
-
-        return true;
     }
 
     // ==================================================

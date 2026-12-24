@@ -108,8 +108,13 @@ internal sealed class SalvageMenuLayout
             playButtonClick?.Invoke();
             invoke();
         });
-        if (button.gameObject.activeInHierarchy) controls.Add(button);
+        Track(button);
         return button;
+    }
+
+    internal void Track(Selectable control)
+    {
+        if (control.gameObject.activeInHierarchy) controls.Add(control);
     }
 
     internal TextMeshProUGUI Toggle(SalvageMenuButton button, Func<bool> read, Action<bool> set,
