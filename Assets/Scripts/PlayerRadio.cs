@@ -746,7 +746,7 @@ public sealed class PlayerRadio : MonoBehaviour
     {
         float delay = Mathf.Max(0f, playerStats.radioAirstrikeDelay);
         float scale = playerStats.radioAirstrikeScale;
-        int span = inventory != null && inventory.HasItemByName("Matchbox") ? 2 : 1;
+        int span = inventory != null && inventory.HasItemByName("Matchbox") ? inventory.GetStacksByName("Matchbox") +1 : 1;
         var generator = HordeManager.Instance != null ? HordeManager.Instance.TarotTerrain : null;
         Terrain terrain = generator != null ? generator.terrain : Terrain.activeTerrain;
 

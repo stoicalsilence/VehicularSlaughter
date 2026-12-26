@@ -20,6 +20,9 @@ public sealed class ItemPrinter : MonoBehaviour
     private int used;
     internal int Remaining => Mathf.Max(0, maximumUses - used);
 
+    public Animator anim;
+    public AnimationClip brokenAnim;
+
     private void OnEnable() => active.Add(this);
     private void OnDisable() => active.Remove(this);
 
@@ -56,7 +59,10 @@ public sealed class ItemPrinter : MonoBehaviour
             !inventory.TryDuplicate(item, levels, Cost(item.rarity))) return false;
 
         used++;
-        if (Remaining == 0 && marker != null) marker.SetVisible(false);
+        if (Remaining == 0 && marker != null) { 
+            marker.SetVisible(false);
+            anim.Play(brokenAnim.name);
+        }
         if (!RunOptions.ReducedMotion)
             transform.DOPunchScale(Vector3.one * .12f, .4f, 6, .6f).SetLink(gameObject);
         return true;

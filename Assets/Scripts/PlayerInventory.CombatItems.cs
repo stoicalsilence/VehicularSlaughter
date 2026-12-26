@@ -52,6 +52,7 @@ public sealed partial class PlayerInventory
     [SerializeField, Range(0, 1)] private float maceVolume = .11f;
     private readonly List<Vector3> maceHits = new List<Vector3>();
     private int bonklerStacks;
+    private int maceStacks;
     private bool hasMace;
     private float maceElapsed;
     private readonly List<(HordeEnemy enemy, uint generation)> maceTargets =
@@ -71,6 +72,7 @@ public sealed partial class PlayerInventory
         // The bat and mace can be renamed independently of their effects.
         bonklerStacks = ownedItems.Find(item => item.definition.unlockId == "34cabb6e52f94572901f747348665310")?.stackCount ?? 0;
         hasMace = ownedItems.Exists(item => item.definition.unlockId == "9172ccb18f034d8a8e7c7b9d23bb8a4c");
+        maceStacks = ownedItems.Find(item => item.definition.unlockId == "9172ccb18f034d8a8e7c7b9d23bb8a4c")?.stackCount ?? 0;
         BowlingTransfers = HasItemByName("Bowling Ball") ? bowlingTransfers : 0;
         NapalmStacks = GetStacksByName("Napalm");
     }

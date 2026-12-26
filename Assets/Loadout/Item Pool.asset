@@ -624,6 +624,17 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Kitchen Timer
+    requires: 0
+    description: Time to cook... grenades. For every 20 kills, skip 5 seconds of
+      Grenade recharge time per stack
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 8895684520987651285, guid: 5f8d399cf7d97c741a05ffc9d015be1d, type: 3}
+    unlockedByDefault: 1
+    unlockId: 8f1feb5ddbeb4ec7ac98414832629b90
+    statModifiers: []
   - displayName: Ghoul Figurine
     requires: 0
     description: Increases Player jump height
@@ -641,6 +652,16 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: RC Helicopter
+    requires: 0
+    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 3
+    previewPrefab: {fileID: 6890712243773274127, guid: d78464270e3f3184c8b18c4a9f076779, type: 3}
+    unlockedByDefault: 0
+    unlockId: 3d99610df7e54cf0af35749da15e7341
+    statModifiers: []
   - displayName: Bow
     requires: 0
     description: Bullets pierce +1 Enemy
@@ -812,17 +833,6 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: 87b0cca1c0c74664bc7689833aead909
     statModifiers: []
-  - displayName: Kitchen Timer
-    requires: 0
-    description: Time to cook. For every 25 kills, skip 3 seconds of Grenade recharge
-      time per stack
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 8895684520987651285, guid: 5f8d399cf7d97c741a05ffc9d015be1d, type: 3}
-    unlockedByDefault: 1
-    unlockId: 8f1feb5ddbeb4ec7ac98414832629b90
-    statModifiers: []
   - displayName: Model Train
     requires: 1
     description: Take 75% less damage from ramming enemies when driving above 50
@@ -844,16 +854,6 @@ MonoBehaviour:
     previewPrefab: {fileID: 4351048244694040726, guid: acd82ca6e7e168045a9e931742c09b7a, type: 3}
     unlockedByDefault: 0
     unlockId: b59f0c92653344daa2874c599834e604
-    statModifiers: []
-  - displayName: RC Helicopter
-    requires: 0
-    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 3
-    previewPrefab: {fileID: 6890712243773274127, guid: d78464270e3f3184c8b18c4a9f076779, type: 3}
-    unlockedByDefault: 0
-    unlockId: 3d99610df7e54cf0af35749da15e7341
     statModifiers: []
   - displayName: Assorted Popsicles
     requires: 0
@@ -986,8 +986,8 @@ MonoBehaviour:
     description: Adds additional Warheads to Radio Airstrike + Increase Airstrike
       Scale
     rarity: 3
-    allowDuplicates: 0
-    maxStacks: 1
+    allowDuplicates: 1
+    maxStacks: 5
     previewPrefab: {fileID: 6337611062659846258, guid: 7f7fbab16fb34b64b94b763d9688797d, type: 3}
     unlockedByDefault: 1
     unlockId: 94ced0413bc74a259202b73f78b7b1a9
@@ -995,7 +995,7 @@ MonoBehaviour:
     - target: 0
       playerStat: 36
       carStat: 0
-      flatPerStack: 2
+      flatPerStack: 1.5
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1

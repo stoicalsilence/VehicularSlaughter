@@ -51,7 +51,7 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
         if (printer == null || printer.Remaining == 0 || layout != null) return;
         if (newlySelected)
         {
-            panel.Configure("3D Printer", "", SalvageMenuLayout.Cyan, "Duplicate an item",
+            panel.Configure("3D Fabricator", "", SalvageMenuLayout.Cyan, "Duplicate an item",
                 GameInput.PrimaryKey(GameAction.WorldInteract), true);
             panel.Rows("", "", "", "");
         }

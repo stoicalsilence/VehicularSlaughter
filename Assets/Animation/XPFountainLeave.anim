@@ -929,7 +929,7 @@ AnimationClip:
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
       - serializedVersion: 3
         time: 1
-        value: {x: -8.2, y: 1.41, z: -8}
+        value: {x: -8.2, y: 6.49, z: -8}
         inSlope: {x: 0, y: 0, z: 0}
         outSlope: {x: 0, y: 0, z: 0}
         tangentMode: 0
@@ -938,7 +938,7 @@ AnimationClip:
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
       - serializedVersion: 3
         time: 3.0333333
-        value: {x: -8.2, y: 1.41, z: -8}
+        value: {x: -8.2, y: 6.49, z: -8}
         inSlope: {x: 0, y: 0, z: 0}
         outSlope: {x: 0, y: 0, z: 0}
         tangentMode: 0
@@ -948,8 +948,8 @@ AnimationClip:
       - serializedVersion: 3
         time: 3.65
         value: {x: -8.56, y: 2.47, z: -0.62}
-        inSlope: {x: 0, y: 0, z: 0.9931034}
-        outSlope: {x: 0, y: 0, z: 0.9931034}
+        inSlope: {x: 0, y: -8.203447, z: 0.9931034}
+        outSlope: {x: 0, y: -8.203447, z: 0.9931034}
         tangentMode: 0
         weightedMode: 0
         inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
@@ -1515,7 +1515,7 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 1
-        value: 1.41
+        value: 6.49
         inSlope: 0
         outSlope: 0
         tangentMode: 136
@@ -1524,7 +1524,7 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 3.0333333
-        value: 1.41
+        value: 6.49
         inSlope: 0
         outSlope: 0
         tangentMode: 136
@@ -1534,8 +1534,8 @@ AnimationClip:
       - serializedVersion: 3
         time: 3.65
         value: 2.47
-        inSlope: 0
-        outSlope: 0
+        inSlope: -8.203447
+        outSlope: -8.203447
         tangentMode: 136
         weightedMode: 0
         inWeight: 0.33333334
@@ -4284,7 +4284,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/RingRoot
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4294,7 +4294,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/RingRoot
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4304,97 +4304,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/RingRoot
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/IndexRoot/IndexF_lower/IndexF_middle
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/IndexRoot/IndexF_lower/IndexF_middle
-    classID: 4
-    script: {fileID: 0}
-  - curve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/IndexRoot/IndexF_lower/IndexF_middle
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4434,7 +4344,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower/MiddleF_middle
+    path: XPFountain/GodHando/Armature/HandMain/IndexRoot/IndexF_lower/IndexF_middle
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4444,7 +4354,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower/MiddleF_middle
+    path: XPFountain/GodHando/Armature/HandMain/IndexRoot/IndexF_lower/IndexF_middle
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4454,7 +4364,37 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower/MiddleF_middle
+    path: XPFountain/GodHando/Armature/HandMain/IndexRoot/IndexF_lower/IndexF_middle
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.z
+    path: XPFountain/GodHando
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.y
+    path: XPFountain/GodHando
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.x
+    path: XPFountain/GodHando
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4494,7 +4434,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4504,7 +4444,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4514,7 +4454,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4554,7 +4494,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4564,7 +4504,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4574,7 +4514,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4584,7 +4524,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/ThumbRoot/ThumbMiddle/ThumbTop
+    path: XPFountain/GodHando/Armature/HandMain/RingRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4594,7 +4534,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/ThumbRoot/ThumbMiddle/ThumbTop
+    path: XPFountain/GodHando/Armature/HandMain/RingRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4604,7 +4544,37 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/ThumbRoot/ThumbMiddle/ThumbTop
+    path: XPFountain/GodHando/Armature/HandMain/RingRoot
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.z
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower/MiddleF_middle
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.y
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower/MiddleF_middle
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.x
+    path: XPFountain/GodHando/Armature/HandMain/MiddleRoot/MiddleF_lower/MiddleF_middle
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4644,7 +4614,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower/PinkyF_middle
+    path: XPFountain/GodHando/Armature/HandMain/RingRoot/RingF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4654,7 +4624,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower/PinkyF_middle
+    path: XPFountain/GodHando/Armature/HandMain/RingRoot/RingF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4664,7 +4634,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower/PinkyF_middle
+    path: XPFountain/GodHando/Armature/HandMain/RingRoot/RingF_lower
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4674,7 +4644,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando/Armature/HandMain/RingRoot/RingF_lower
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4684,7 +4654,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando/Armature/HandMain/RingRoot/RingF_lower
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4694,7 +4664,37 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando/Armature/HandMain/RingRoot/RingF_lower
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.z
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower/PinkyF_middle
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.y
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower/PinkyF_middle
+    classID: 4
+    script: {fileID: 0}
+  - curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalEulerAngles.x
+    path: XPFountain/GodHando/Armature/HandMain/PinkyRoot/PinkyF_lower/PinkyF_middle
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4734,7 +4734,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: XPFountain/GodHando
+    path: XPFountain/GodHando/Armature/HandMain/ThumbRoot/ThumbMiddle/ThumbTop
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4744,7 +4744,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: XPFountain/GodHando
+    path: XPFountain/GodHando/Armature/HandMain/ThumbRoot/ThumbMiddle/ThumbTop
     classID: 4
     script: {fileID: 0}
   - curve:
@@ -4754,7 +4754,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: XPFountain/GodHando
+    path: XPFountain/GodHando/Armature/HandMain/ThumbRoot/ThumbMiddle/ThumbTop
     classID: 4
     script: {fileID: 0}
   m_HasGenericRootTransform: 0
