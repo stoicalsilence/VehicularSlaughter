@@ -7,11 +7,16 @@ public sealed class BuddyBot : MonoBehaviour
     [Header("Combat (live vehicle stats)")]
     [SerializeField, Min(0f)] private float damageMultiplier = .5f;
     [SerializeField, Min(0f)] private float fireRateMultiplier = .5f;
+    [SerializeField, Range(0f, 1f)] private float pelletMultiplier = .5f;
     [SerializeField, Min(.1f)] private float detectionRangeMultiplier = 1f;
     [SerializeField, Min(.05f)] private float scanInterval = .22f;
     [SerializeField] private LayerMask shotLayers = ~0;
     [SerializeField, Min(1f)] private float aimTurnSpeed = 720f;
     [SerializeField, Range(1f,30f)] private float aimTolerance = 7f;
+    [Header("Base turret stats for vehicle-free runs")]
+    [SerializeField, Min(0f)] private float onFootDamage = 10f;
+    [SerializeField, Min(0f)] private float onFootFireRate = 6f;
+    [SerializeField, Min(0f)] private float onFootRange = 20f;
     [Header("Lifetime / formation")]
     [SerializeField, Min(1f)] private float lifetime = 90f;
     [SerializeField, Min(0f)] private float warningSeconds = 10f;
@@ -30,6 +35,7 @@ public sealed class BuddyBot : MonoBehaviour
     [SerializeField] private Transform muzzle;
     [SerializeField] private Renderer[] friendlyLights;
     [SerializeField] private LineRenderer tracer;
+    private readonly System.Collections.Generic.List<LineRenderer> tracers = new System.Collections.Generic.List<LineRenderer>();
     [SerializeField] private GameObject muzzleFlash;
     [SerializeField] private ParticleSystem impactParticles;
     [SerializeField] private GameObject dissolveEffect;
@@ -76,7 +82,13 @@ public sealed class BuddyBot : MonoBehaviour
         if (IsTemporary) warningSeconds = Mathf.Min(warningSeconds, temporaryDuration * .2f);
         block = new MaterialPropertyBlock();
         if (barrelSlide != null) barrelRest = barrelSlide.localPosition;
-        if (tracer != null) { tracer.useWorldSpace = true; tracer.positionCount = 2; tracer.enabled = false; }
+        if (tracer != null)
+        {
+            tracer.useWorldSpace = true;
+            tracer.positionCount = 2;
+            tracer.enabled = false;
+            tracers.Add(tracer);
+        }
         if (muzzleFlash != null) muzzleFlash.SetActive(false);
         if (hoverLoop != null && hoverLoop.clip != null) hoverLoop.Play();
         if (exhaust != null) exhaust.Play(true);
@@ -117,7 +129,7 @@ public sealed class BuddyBot : MonoBehaviour
             return;
         }
         UpdateFollow(dt);
-        if (tracer != null && tracer.enabled && Time.time >= tracerOff) tracer.enabled = false;
+        if (tracer != null && tracer.enabled && Time.time >= tracerOff) HideTracers();
         if (muzzleFlash != null && muzzleFlash.activeSelf && Time.time >= tracerOff) muzzleFlash.SetActive(false);
         recoil = Mathf.MoveTowards(recoil,0f,dt*7f);
         if (barrelSlide != null) barrelSlide.localPosition = barrelRest - Vector3.forward*(recoil*recoilDistance);
@@ -163,7 +175,7 @@ public sealed class BuddyBot : MonoBehaviour
         {
             // Radio reposition / extreme catch-up. Do not retain a stale firing pose or tracer.
             transform.position = desired; velocity=Vector3.zero; target=null; nextScan=0f;
-            if (tracer != null) tracer.enabled=false;
+            HideTracers();
             if (muzzleFlash != null) muzzleFlash.SetActive(false);
             return;
         }
@@ -235,11 +247,29 @@ public sealed class BuddyBot : MonoBehaviour
             target=enemy; targetCapsule=capsule; targetGeneration=enemy.SpawnGeneration; return;
         }
     }
+    private void HideTracers()
+    {
+        foreach (var line in tracers) line.enabled = false;
+    }
+
+    private void ShowTracer(int index, Vector3 origin, Vector3 end)
+    {
+        if (tracer == null) return;
+        if (index == tracers.Count) tracers.Add(Instantiate(tracer, tracer.transform.parent));
+        var line = tracers[index];
+        line.SetPosition(0, origin);
+        line.SetPosition(1, end);
+        line.enabled = true;
+    }
+
     private void UpdateCombat(float dt)
     {
         CarStats stats=manager.BuddyStats;
-        if (stats==null || damageMultiplier<=0f || fireRateMultiplier<=0f) return;
-        float range=Mathf.Max(0f,Mathf.Min(stats.turretDetectionRange*detectionRangeMultiplier,stats.turretMaxShotDistance));
+        if (stats == null && !(IsTemporary && RunChallenge.OnFoot)) return;
+        if (damageMultiplier <= 0f || fireRateMultiplier <= 0f) return;
+        float range = stats != null
+            ? Mathf.Min(stats.turretDetectionRange * detectionRangeMultiplier, stats.turretMaxShotDistance)
+            : onFootRange * detectionRangeMultiplier;
         if (range<=0f) return;
         if (!TargetValid(target) || (target.transform.position-transform.position).sqrMagnitude>range*range)
         { target=null; targetCapsule=null; }
@@ -253,9 +283,10 @@ public sealed class BuddyBot : MonoBehaviour
             visual.rotation=Quaternion.RotateTowards(visual.rotation,desired,dt*aimTurnSpeed);
         }
         if (!TargetValid(target) || Time.time<nextShot) return;
-        float rate = stats.turretFireRate * fireRateMultiplier;
-        // A bot fires one round. Fold the stock volley into it without copying bonus pellets.
-        float damage = stats.turretDamagePerShot * stats.StartingTurretPellets * damageMultiplier;
+        float rate = (stats != null ? stats.turretFireRate : onFootFireRate) * fireRateMultiplier;
+        int turretPellets = stats != null ? Mathf.Max(1, stats.turretPelletsPerShot) : 1;
+        int pellets = Mathf.Max(1, Mathf.CeilToInt(turretPellets * pelletMultiplier));
+        float damage = (stats != null ? stats.turretDamagePerShot : onFootDamage) * damageMultiplier * turretPellets / pellets;
         if (!(rate>0f) || !(damage>0f) || float.IsNaN(rate) || float.IsInfinity(rate) || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         Vector3 origin=muzzle.position, aim=AimPosition(target,targetCapsule,origin);
         Vector3 d=aim-origin;
@@ -263,21 +294,39 @@ public sealed class BuddyBot : MonoBehaviour
         // Moving boss collider transforms may be out of date until the next physics step.
         if (target is DestructibleEnemyStructure && manager.ActiveBoss != null) Physics.SyncTransforms();
         if (!ClearLine(target,aim,origin,out RaycastHit hit)) return;
-        Component victim=target;
         nextShot=Time.time+1f/Mathf.Max(.01f,rate);
-        // One shot per interval, never inherit pellets, crits, special turret item procs or knockback.
-        ((ITurretDamageable)victim).TakeDamage(damage,hit.point,0f,0);
-        if (!IsOperational || !manager.IsRunning) return;
-        if (tracer!=null) { tracer.SetPosition(0,origin); tracer.SetPosition(1,hit.point); tracer.enabled=true; }
+        HideTracers();
+        // Keep the original aimed shot. Extra pellets can strike nearby enemies or scenery.
+        float spread = pellets > 1 ? Mathf.Tan(stats.turretAccuracySpreadDegrees * Mathf.Deg2Rad) : 0f;
+        Vector3 forward = d.normalized;
+        for (int i = 0; i < pellets; i++)
+        {
+            Component victim = target;
+            if (i > 0)
+            {
+                Vector2 offset = Random.insideUnitCircle * spread;
+                Vector3 ray = (forward + visual.right * offset.x + visual.up * offset.y).normalized;
+                if (!Physics.Raycast(origin, ray, out hit, range, shotLayers, QueryTriggerInteraction.Ignore))
+                {
+                    ShowTracer(i, origin, origin + ray * range);
+                    continue;
+                }
+                victim = hit.collider.GetComponentInParent<ITurretDamageable>() as Component;
+            }
+            ShowTracer(i, origin, hit.point);
+            if (!TargetValid(victim)) continue;
+            ((ITurretDamageable)victim).TakeDamage(damage, hit.point, 0f, 0);
+            if (!IsOperational || !manager.IsRunning) return;
+            if (impactParticles != null)
+            {
+                impactParticles.transform.SetPositionAndRotation(hit.point+hit.normal*.035f,Quaternion.LookRotation(hit.normal));
+                impactParticles.Emit(8);
+            }
+        }
         tracerOff=Time.time+Mathf.Max(.01f,tracerDuration);
         if (muzzleFlash!=null) { muzzleFlash.SetActive(true); muzzleFlash.transform.localRotation=Quaternion.Euler(0f,0f,Random.Range(0f,360f)); }
         recoil=1f;
         if (fireSound!=null) AudioManager.Play3D(fireSound,origin,.6f,1,2,45);
-        if (impactParticles!=null)
-        {
-            impactParticles.transform.SetPositionAndRotation(hit.point+hit.normal*.035f,Quaternion.LookRotation(hit.normal));
-            impactParticles.Emit(8);
-        }
     }
     private void UpdateWarning()
     {
@@ -294,7 +343,7 @@ public sealed class BuddyBot : MonoBehaviour
     {
         if (shuttingDown) return;
         shuttingDown=true; target=null;
-        if(tracer!=null) tracer.enabled=false;
+        HideTracers();
         if(muzzleFlash!=null) muzzleFlash.SetActive(false);
         if(hoverLoop!=null) hoverLoop.Stop();
         if(exhaust!=null) exhaust.Stop(true,ParticleSystemStopBehavior.StopEmitting);

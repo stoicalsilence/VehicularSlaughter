@@ -19,7 +19,7 @@ public sealed partial class HordeManager
     [SerializeField] private CarStats buddyCarStatsOverride;
 
     [Header("Fragile Ornament")]
-    [SerializeField, Min(1f)] private float ornamentDuration = 15f;
+    [SerializeField, Min(1f)] private float ornamentBuddySeconds = 30f;
     [Tooltip("Defaults to the BuddyBot assigned on the Drone Station prefab.")]
     [SerializeField] private BuddyBot ornamentBuddyPrefab;
 
@@ -103,7 +103,7 @@ public sealed partial class HordeManager
         if (!IsRunning || player == null || playerInventory == null || car == null ||
             playerInventory.CurrentCarStats != car) return;
         int stacks = playerInventory.GetStacksByName("Fragile Ornament");
-        DeployTemporaryBuddies(centre, stacks, ornamentDuration, ornamentBuddyPrefab);
+        DeployTemporaryBuddies(centre, stacks, ornamentBuddySeconds, ornamentBuddyPrefab);
     }
 
     internal void DeployTemporaryBuddies(Vector3 centre, int stacks, float duration, BuddyBot prefab = null)

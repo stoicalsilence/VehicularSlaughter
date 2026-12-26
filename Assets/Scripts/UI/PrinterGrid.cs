@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,21 +12,21 @@ public sealed class PrinterGrid : LayoutGroup
     [Min(0)] public float gap = 9;
     public PrinterTile tilePrefab;
 
-    internal readonly List<PrinterTile> Tiles = new List<PrinterTile>();
+    internal readonly List<PrinterTile> Printable = new List<PrinterTile>();
     internal PrinterTile Selected { get; set; }
-    private RenderTexture atlas;
     private int columns;
     private float size;
 
-    internal void Populate(PrinterCanvas owner, List<PlayerInventory.ItemStack> items, Color tint)
+    internal void Populate(PrinterCanvas owner, List<PlayerInventory.ItemStack> items, Color tint, ItemPortraits portraits)
     {
-        foreach (var stack in items)
+        // Keep printable tiles contiguous for row navigation, preserving order within each group.
+        foreach (var stack in items.OrderBy(s => s.definition.AtStackLimit(s.stackCount)))
         {
             var tile = Instantiate(tilePrefab, transform, false);
             tile.Bind(owner, stack, tint);
-            Tiles.Add(tile);
+            portraits.BindTile(tile);
+            if (tile.button.interactable) Printable.Add(tile);
         }
-        if (Tiles.Count > 0) atlas = ItemPortraits.RenderGrid(Tiles);
     }
 
     private int Columns(float width) =>
@@ -66,29 +67,29 @@ public sealed class PrinterGrid : LayoutGroup
     internal void Wire(Selectable tab, Selectable action)
     {
         LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
-        for (int i = 0; i < Tiles.Count; i++)
+        for (int i = 0; i < Printable.Count; i++)
         {
             int rowStart = i / columns * columns;
-            int rowEnd = Mathf.Min(rowStart + columns, Tiles.Count) - 1;
-            Tiles[i].button.navigation = new Navigation
+            int rowEnd = Mathf.Min(rowStart + columns, Printable.Count) - 1;
+            Printable[i].button.navigation = new Navigation
             {
                 mode = Navigation.Mode.Explicit,
-                selectOnLeft = Tiles[i == rowStart ? rowEnd : i - 1].button,
-                selectOnRight = Tiles[i == rowEnd ? rowStart : i + 1].button,
+                selectOnLeft = Printable[i == rowStart ? rowEnd : i - 1].button,
+                selectOnRight = Printable[i == rowEnd ? rowStart : i + 1].button,
                 selectOnUp = rowStart == 0 ? tab : Nearest(i, rowStart - columns),
-                selectOnDown = rowEnd == Tiles.Count - 1 ? action : Nearest(i, rowEnd + 1)
+                selectOnDown = rowEnd == Printable.Count - 1 ? action : Nearest(i, rowEnd + 1)
             };
         }
     }
 
     private Selectable Nearest(int index, int start)
     {
-        float x = Tiles[index].transform.localPosition.x;
+        float x = Printable[index].transform.localPosition.x;
         int best = start;
-        for (int i = start + 1; i < Mathf.Min(start + columns, Tiles.Count); i++)
-            if (Mathf.Abs(Tiles[i].transform.localPosition.x - x) < Mathf.Abs(Tiles[best].transform.localPosition.x - x))
+        for (int i = start + 1; i < Mathf.Min(start + columns, Printable.Count); i++)
+            if (Mathf.Abs(Printable[i].transform.localPosition.x - x) < Mathf.Abs(Printable[best].transform.localPosition.x - x))
                 best = i;
-        return Tiles[best].button;
+        return Printable[best].button;
     }
 
     internal void Slide(bool incoming, int direction)
@@ -112,7 +113,6 @@ public sealed class PrinterGrid : LayoutGroup
     protected override void OnDestroy()
     {
         rectTransform.DOKill();
-        if (atlas != null) Destroy(atlas);
         base.OnDestroy();
     }
 }

@@ -48,29 +48,15 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: Spiked Bumper
-    requires: 0
-    description: Increase Ram Damage
+    requires: 1
+    description: Reduce damage taken from ramming enemies by 15%.
     rarity: 0
     allowDuplicates: 1
     maxStacks: 30
     previewPrefab: {fileID: 6565580374015589398, guid: 1cf92fae3d195b94682f96b35d69997f, type: 3}
     unlockedByDefault: 1
     unlockId: 85eb8c8aa1cf4405b286954112776acb
-    statModifiers:
-    - target: 1
-      playerStat: 0
-      carStat: 12
-      flatPerStack: 5
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 0
-    - target: 1
-      playerStat: 0
-      carStat: 13
-      flatPerStack: 5
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 1
+    statModifiers: []
   - displayName: Extension Cord
     requires: 3
     description: 'On foot: Gain +15% gun fire rate per stack while within 8m of your
@@ -654,7 +640,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: RC Helicopter
     requires: 0
-    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
+    description: For every 150 kills, deploy 1 BuddyBot per stack for 30 seconds.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 3
@@ -924,11 +910,11 @@ MonoBehaviour:
     statModifiers: []
   - displayName: Jumper Cables
     requires: 1
-    description: Healing also repairs your car. Repairs also heal you. Transfer 20%
+    description: Healing also repairs your car. Repairs also heal you. Transfer 50%
       of the amount restored per stack.
     rarity: 2
     allowDuplicates: 1
-    maxStacks: 3
+    maxStacks: 2
     previewPrefab: {fileID: 6497464809825804005, guid: 709b38eed23af1a46a5143a591b0542e, type: 3}
     unlockedByDefault: 0
     unlockId: 3e48f3fdd9b943d19c1e780af0f88b39
@@ -1089,7 +1075,7 @@ MonoBehaviour:
       damage removes some of the bonus.
     rarity: 3
     allowDuplicates: 1
-    maxStacks: 3
+    maxStacks: 15
     previewPrefab: {fileID: 2076038035900577504, guid: 2b92df32a798f6b4fadb09013a861e06, type: 3}
     unlockedByDefault: 1
     unlockId: 0d89267b302b4503ade11dd5b2fc7cac
@@ -1156,10 +1142,10 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Fragile Ornament
     requires: 1
-    description: When your car is wrecked, deploy 1 BuddyBot per stack for 15 seconds.
+    description: When your car is wrecked, deploy 1 BuddyBot per stack for 30 seconds.
     rarity: 3
     allowDuplicates: 1
-    maxStacks: 3
+    maxStacks: 6
     previewPrefab: {fileID: 4236153710404524280, guid: b84a5a28b4736784681fd21ecb1ee14f, type: 3}
     unlockedByDefault: 0
     unlockId: e89b76804f374317b802983dad0026f1
@@ -1173,8 +1159,8 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Solar Panel
     requires: 1
-    description: After 3s without your car taking damage or firing it's turret, restore
-      5 Durability/s per stack
+    description: After 3s without your car taking damage or firing it's turret, rapidly
+      restore durability
     rarity: 3
     allowDuplicates: 1
     maxStacks: 5
@@ -1205,8 +1191,8 @@ MonoBehaviour:
     description: 'On foot: Every 2 seconds, deal your thorns damage to all enemies
       within 5m.'
     rarity: 3
-    allowDuplicates: 0
-    maxStacks: 1
+    allowDuplicates: 1
+    maxStacks: 5
     previewPrefab: {fileID: 5225491883015819157, guid: 8494a5e648c73bb4a9562e69739800d6, type: 3}
     unlockedByDefault: 1
     unlockId: 9172ccb18f034d8a8e7c7b9d23bb8a4c

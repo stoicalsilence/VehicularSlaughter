@@ -1462,11 +1462,11 @@ public class TurretGun : MonoBehaviour
     }
 
     // Card previews assume the car is airborne and show an ordinary shot at close range.
-    internal float StandardHitDamage(float distance, int criticalHits, int previewDoveStacks = -1)
+    private float StandardHitDamage(float distance, int criticalHits)
     {
         if (playerInventory == null) return CalculateCriticalDamage(damagePerShot, criticalHits);
         float bullet = damagePerShot * playerInventory.TapeMultiplier(distance) *
-            playerInventory.DoveTurretMultiplier(owningCar, previewDoveStacks);
+            playerInventory.DoveTurretMultiplier(owningCar);
         float damage = CalculateCriticalDamage(bullet, criticalHits);
         if (driverSeat != null && !driverSeat.IsOccupied)
             damage += 12f * playerInventory.GetStacksByName("Advanced Computer System");

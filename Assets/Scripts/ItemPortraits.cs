@@ -10,6 +10,7 @@ internal sealed class ItemPortraits : MonoBehaviour
         public GameObject prefab;
         public RawImage image;
         public Transform pivot;
+        public PrinterTile tile;
         public bool prepared;
     }
 
@@ -18,7 +19,7 @@ internal sealed class ItemPortraits : MonoBehaviour
     private static readonly Quaternion View = Quaternion.Inverse(Quaternion.LookRotation(new Vector3(1f, -.65f, 1.7f)));
     private readonly List<Row> rows = new List<Row>();
     private const int Layer = 29;
-    private const int Columns = 4;
+    private int columns;
     private const float Cell = 1.06f;
     private RectTransform viewport;
     private Camera studio;
@@ -51,50 +52,36 @@ internal sealed class ItemPortraits : MonoBehaviour
         instance = null;
     }
 
-    // A printer page keeps just its atlas. Release the studio and models after one render.
-    internal static RenderTexture RenderGrid(IReadOnlyList<PrinterTile> tiles)
+    internal static ItemPortraits StartGrid(RectTransform viewport, int capacity, float speed)
     {
-        int side = Mathf.Max(2, Mathf.CeilToInt(Mathf.Sqrt(tiles.Count)));
-        var rig = new GameObject("Printer portraits").AddComponent<ItemPortraits>();
-        rig.Initialize(side, side * 144);
-        float center = (side - 1) * .5f;
-        float step = 1f / side;
-        for (int i = 0; i < tiles.Count; i++)
-        {
-            var tile = tiles[i];
-            var model = rig.CreateModel(tile.Item.previewPrefab);
-            if (model == null)
-            {
-                tile.ShowFallback();
-                continue;
-            }
-            int x = i % side, y = i / side;
-            model.localPosition = new Vector3((x - center) * Cell, (y - center) * Cell, 2f);
-            tile.artwork.texture = rig.texture;
-            tile.artwork.uvRect = new Rect(x * step, y * step, step, step);
-        }
-        rig.studio.Render();
-        var atlas = rig.texture;
-        rig.studio.targetTexture = null;
-        rig.texture = null;
-        rig.gameObject.SetActive(false);
-        Destroy(rig.gameObject);
-        return atlas;
+        int side = Mathf.Max(2, Mathf.CeilToInt(Mathf.Sqrt(capacity)));
+        return StartAtlas("Printer portraits", viewport, speed, side, side * 144);
     }
+
+    private static ItemPortraits StartAtlas(string name, RectTransform viewport, float speed, int side, int resolution)
+    {
+        StopReveal();
+        instance = new GameObject(name).AddComponent<ItemPortraits>();
+        instance.viewport = viewport;
+        instance.rotationSpeed = speed;
+        instance.Initialize(side, resolution);
+        return instance;
+    }
+
+    internal void BindTile(PrinterTile tile) => AddRow(tile.artwork, tile.Item.previewPrefab, tile);
 
     internal static void Bind(RectTransform viewport, RawImage image, GameObject prefab, float speed)
     {
         if (instance == null || instance.viewport != viewport)
-        {
-            StopReveal();
-            instance = new GameObject("Build portraits").AddComponent<ItemPortraits>();
-            instance.viewport = viewport;
-            instance.Initialize(Columns);
-            instance.rotationSpeed = speed;
-        }
+            StartAtlas("Build portraits", viewport, speed, 4, 512);
+        instance.AddRow(image, prefab, null);
+    }
+
+    private void AddRow(RawImage image, GameObject prefab, PrinterTile tile)
+    {
         image.enabled = false;
-        image.texture = instance.texture;
-        instance.rows.Add(new Row { prefab = prefab, image = image });
+        image.texture = texture;
+        rows.Add(new Row { prefab = prefab, image = image, tile = tile });
     }
 
     private void LateUpdate()
@@ -113,18 +100,24 @@ internal sealed class ItemPortraits : MonoBehaviour
             StopReveal();
             return;
         }
-        // Six visible rows at most, with two items per row. Repack on scroll.
+        // Repack visible build rows or active printer pages, including slide transitions.
+        float center = (columns - 1) * .5f;
         int slot = 0;
         bool changed = false;
         foreach (var row in rows)
         {
             var rect = row.image.rectTransform;
-            float top = viewport.InverseTransformPoint(rect.position).y;
-            bool visible = top > viewport.rect.yMin && top - rect.rect.height < viewport.rect.yMax;
+            bool visible = rect.gameObject.activeInHierarchy;
+            if (visible && row.tile == null)
+            {
+                float top = viewport.InverseTransformPoint(rect.position).y;
+                visible = top > viewport.rect.yMin && top - rect.rect.height < viewport.rect.yMax;
+            }
             if (visible && !row.prepared)
             {
                 row.prepared = true;
                 row.pivot = CreateModel(row.prefab);
+                if (row.pivot == null && row.tile != null) row.tile.ShowFallback();
             }
             if (row.pivot == null) continue;
             row.image.enabled = visible;
@@ -134,15 +127,15 @@ internal sealed class ItemPortraits : MonoBehaviour
                 changed = true;
             }
             if (!visible) continue;
-            int x = slot % Columns, y = slot / Columns;
-            float step = 1f / Columns;
+            int x = slot % columns, y = slot / columns;
+            float step = 1f / columns;
             var uv = new Rect(x * step, y * step, step, step);
             if (row.image.uvRect != uv)
             {
                 row.image.uvRect = uv;
                 changed = true;
             }
-            row.pivot.localPosition = new Vector3((x - 1.5f) * Cell, (y - 1.5f) * Cell, 2f);
+            row.pivot.localPosition = new Vector3((x - center) * Cell, (y - center) * Cell, 2f);
             row.pivot.localRotation = rotation;
             slot++;
         }
@@ -155,6 +148,7 @@ internal sealed class ItemPortraits : MonoBehaviour
 
     private void Initialize(int columns, int resolution = 512)
     {
+        this.columns = columns;
         transform.position = Vector3.up * 8000;
         studio = gameObject.AddComponent<Camera>();
         studio.enabled = false;

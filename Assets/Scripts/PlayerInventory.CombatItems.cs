@@ -15,9 +15,8 @@ public sealed partial class PlayerInventory
     private Q3Movement.Q3PlayerController movement;
 
     private float DoveMultiplier(int stacks) => 1f + doveBonus * stacks;
-    internal float DoveTurretMultiplier(CarController car, int previewStacks = -1)
+    internal float DoveTurretMultiplier(CarController car)
     {
-        if (previewStacks >= 0) return DoveMultiplier(doves + previewStacks);
         return doves > 0 && car != null && car.IsAirborneFor(doveCarAirtime) ? DoveMultiplier(doves) : 1f;
     }
     internal float ActiveGunMultiplier =>
@@ -41,20 +40,21 @@ public sealed partial class PlayerInventory
 
     [Header("RC Helicopter")]
     [SerializeField, Min(1)] private int helicopterKillInterval = 150;
-    [SerializeField, Min(1f)] private float helicopterDuration = 20f;
+    [SerializeField, Min(1f)] private float helicopterBuddySeconds = 30f;
     private int helicopterStacks, helicopterKills;
 
     [Header("Close quarters")]
     [SerializeField, Min(0f)] private float bonklerCritPoints = 25f;
     [SerializeField, Min(.1f)] private float maceInterval = 2f;
+    [SerializeField, Min(.01f)] private float maceRepeatDelay = .15f;
     [SerializeField, Min(0f)] private float maceRadius = 5f;
     [SerializeField] private AudioClip maceImpact;
     [SerializeField, Range(0, 1)] private float maceVolume = .11f;
     private readonly List<Vector3> maceHits = new List<Vector3>();
     private int bonklerStacks;
     private int maceStacks;
-    private bool hasMace;
-    private float maceElapsed;
+    private int maceRepeats;
+    private float maceElapsed, nextMaceRepeat;
     private readonly List<(HordeEnemy enemy, uint generation)> maceTargets =
         new List<(HordeEnemy, uint)>();
 
@@ -71,8 +71,7 @@ public sealed partial class PlayerInventory
         helicopterStacks = GetStacksByName("RC Helicopter");
         // The bat and mace can be renamed independently of their effects.
         bonklerStacks = ownedItems.Find(item => item.definition.unlockId == "34cabb6e52f94572901f747348665310")?.stackCount ?? 0;
-        hasMace = ownedItems.Exists(item => item.definition.unlockId == "9172ccb18f034d8a8e7c7b9d23bb8a4c");
-        maceStacks = ownedItems.Find(item => item.definition.unlockId == "9172ccb18f034d8a8e7c7b9d23bb8a4c")?.stackCount ?? 0;
+        maceStacks = ownedItems.Find(item => item.definition.unlockId == InventoryItemPool.MaceId)?.stackCount ?? 0;
         BowlingTransfers = HasItemByName("Bowling Ball") ? bowlingTransfers : 0;
         NapalmStacks = GetStacksByName("Napalm");
     }
@@ -83,7 +82,7 @@ public sealed partial class PlayerInventory
         helicopterKills = 0;
         var manager = HordeManager.Instance;
         if (manager != null)
-            manager.DeployTemporaryBuddies(transform.position, helicopterStacks, helicopterDuration);
+            manager.DeployTemporaryBuddies(transform.position, helicopterStacks, helicopterBuddySeconds);
     }
 
     private bool InKnifeRange(Component target)
@@ -99,16 +98,32 @@ public sealed partial class PlayerInventory
 
     private void TickMace()
     {
-        if (!hasMace || Time.deltaTime <= 0f) return;
+        if (Time.deltaTime <= 0f) return;
         var manager = HordeManager.Instance;
-        if (itemHealth == null || !itemHealth.AliveOnFoot || manager == null || !manager.IsRunning)
+        if (maceStacks == 0 || itemHealth == null || !itemHealth.AliveOnFoot || manager == null || !manager.IsRunning)
         {
             maceElapsed = 0f;
+            maceRepeats = 0;
             return;
         }
         maceElapsed += Time.deltaTime;
-        if (maceElapsed < maceInterval) return;
-        maceElapsed %= maceInterval;
+        if (maceElapsed >= maceInterval)
+        {
+            maceElapsed %= maceInterval;
+            maceRepeats = maceStacks - 1;
+            nextMaceRepeat = maceRepeatDelay;
+            PulseMace(manager);
+        }
+        while (maceRepeats > 0 && maceElapsed >= nextMaceRepeat)
+        {
+            maceRepeats--;
+            nextMaceRepeat += maceRepeatDelay;
+            PulseMace(manager);
+        }
+    }
+
+    private void PulseMace(HordeManager manager)
+    {
         float damage = itemHealth.thornsDamage;
         if (damage <= 0f) return;
 

@@ -3,6 +3,8 @@ using UnityEngine;
 public sealed partial class PlayerInventory
 {
     [Header("Ram items")]
+    [SerializeField, Range(0, 1)] private float bumperReductionPerStack = .15f;
+    private float bumperDamageMultiplier = 1f;
     [SerializeField, Min(1f)] private float metalsDurabilityStep = 30f;
     [SerializeField, Min(0f)] private float metalsDamagePerStep = 5f;
     [SerializeField, Min(1)] private int oilDrumKills = 10;
@@ -20,7 +22,7 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(0f)] private float chairGainPerSecond = .15f;
     [SerializeField, Min(0f)] private float chairCapPerStack = 1.5f;
     [SerializeField, Min(0f)] private float chairDrainPerSecond = .5f;
-    [SerializeField, Range(0, 1)] private float cableTransfer = .2f;
+    [SerializeField, Range(0, 1)] private float cableTransferPerStack = .5f;
     [SerializeField, Min(1f)] private float slowZoneRadius = 10f;
     [SerializeField, Range(0, 1)] private float rationFraction = .25f;
     // Keep these mechanics bound to the permanent pool entries across display name edits.
@@ -46,6 +48,8 @@ public sealed partial class PlayerInventory
 
     private void RefreshVehicleItems()
     {
+        int bumpers = ownedItems.Find(item => item.definition.unlockId == InventoryItemPool.BumperId)?.stackCount ?? 0;
+        bumperDamageMultiplier = Mathf.Pow(1f - bumperReductionPerStack, bumpers);
         metals = ownedItems.Find(item => item.definition.unlockId == MetalsId)?.stackCount ?? 0;
         drums = GetStacksByName("Oil Drum");
         train = HasItemByName("Model Train");
@@ -68,13 +72,12 @@ public sealed partial class PlayerInventory
 
     internal float BoostRam(float damage)
     {
-        // The flat Bumper bonus is already in both endpoints of the car's damage curve.
         float streak = Time.time < comboUntil ? pins * pinDamageBonus * combo : 0f;
         return (damage + MetalsRamDamage(carStats)) * (1f + streak);
     }
 
     internal float RamDamageTaken(float speedKmh) =>
-        train && speedKmh > trainSpeedKmh ? 1f - trainReduction : 1f;
+        bumperDamageMultiplier * (train && speedKmh > trainSpeedKmh ? 1f - trainReduction : 1f);
 
     internal void OnRamKill()
     {
@@ -121,13 +124,13 @@ public sealed partial class PlayerInventory
     internal void ShareHealing(float amount, bool feedback)
     {
         if (cables > 0 && itemCar != null)
-            itemCar.RestoreVehicleHealth(amount * cables * cableTransfer, feedback, share: false);
+            itemCar.RestoreVehicleHealth(amount * cables * cableTransferPerStack, feedback, share: false);
     }
 
     internal void ShareRepair(float amount, bool feedback)
     {
         if (cables > 0 && itemHealth != null)
-            itemHealth.Heal(amount * cables * cableTransfer, feedback, share: false);
+            itemHealth.Heal(amount * cables * cableTransferPerStack, feedback, share: false);
     }
 
     internal void OnCarWrecked()

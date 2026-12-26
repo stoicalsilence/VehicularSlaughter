@@ -86,12 +86,9 @@ public sealed class CarStats : MonoBehaviour
         }
     }
 
-    public int StartingTurretPellets { get; private set; } = 1;
-
     private void Awake()
     {
         ClampSerializedValues();
-        StartingTurretPellets = turretPelletsPerShot;
     }
 
     private void OnValidate()

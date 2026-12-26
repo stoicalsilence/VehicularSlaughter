@@ -186,6 +186,9 @@ public sealed class ItemDefinition
     [Min(0)]
     public int maxStacks;
 
+    internal bool AtStackLimit(int count) =>
+        (!allowDuplicates && count > 0) || (maxStacks > 0 && count >= maxStacks);
+
     [Header("3D Preview")]
     public GameObject previewPrefab;
 
@@ -769,24 +772,11 @@ public sealed partial class PlayerInventory : MonoBehaviour
     // ITEM ELIGIBILITY
     // ==================================================
 
-    private bool CanAcquire(ItemDefinition item)
-    {
-        if (item == null || !item.Unlocked || !RunChallenge.Allows(item) || banishedItems.Contains(item))
-            return false;
+    internal bool IsAvailableInRun(ItemDefinition item) =>
+        item != null && item.Unlocked && RunChallenge.Allows(item) && !banishedItems.Contains(item);
 
-        int currentStacks = GetStackCount(item);
-
-        if (!item.allowDuplicates && currentStacks > 0)
-            return false;
-
-        if (item.maxStacks > 0 &&
-            currentStacks >= item.maxStacks)
-        {
-            return false;
-        }
-
-        return true;
-    }
+    private bool CanAcquire(ItemDefinition item) =>
+        IsAvailableInRun(item) && !item.AtStackLimit(GetStackCount(item));
 
     private ItemStack FindStack(ItemDefinition item)
     {
@@ -1696,7 +1686,6 @@ public sealed partial class PlayerInventory : MonoBehaviour
         var text = new System.Text.StringBuilder(description);
         // Preview the offered condition as active, keeping other bonuses in their current state.
         bool chairCard = item.displayName == "Chair of Power";
-        bool doveCard = item.displayName == "Dove";
         bool angerCard = item.displayName == "Angerjuice Injection";
         float PreviewHit(float damage, float soda, int crits = 0, int added = 0)
         {
@@ -1707,26 +1696,17 @@ public sealed partial class PlayerInventory : MonoBehaviour
             damage += chairCard ? ChairDamage((chairs + added) * chairCapPerStack) : ActiveChairDamage;
             return PlayerGun.StandardHitDamage(damage, playerStats.gunCriticalDamageMultiplier,
                 crits, eye, anger + (angerCard ? added : 0), soda,
-                chairCard ? 1f :
-                doveCard ? DoveMultiplier(doves + added) : ActiveGunMultiplier);
+                chairCard ? 1f : ActiveGunMultiplier);
         }
-        if ((angerCard || chairCard || doveCard) && playerStats != null)
+        if ((angerCard || chairCard) && playerStats != null)
         {
             float damage = playerStats.gunDamagePerPellet;
             float soda = GunSodaDamage;
             string Preview(int crits) => RewardNumbers.Change(
                 PreviewHit(damage, soda, crits), PreviewHit(damage, soda, crits, 1), "", "75EFBE");
-            string condition = chairCard ? "Fully charged" : doveCard ? "Gun" : "Low HP";
+            string condition = chairCard ? "Fully charged" : "Low HP";
             text.Append("<line-height=140%>\n</line-height>").Append(condition).Append(" damage  ").Append(Preview(0));
             text.Append("\n").Append(condition).Append(" critical damage  ").Append(Preview(1));
-            if (doveCard && itemCar != null && itemCar.VehicleTurret != null)
-            {
-                var turret = itemCar.VehicleTurret;
-                string TurretPreview(int crits) => RewardNumbers.Change(turret.StandardHitDamage(0f, crits, 0),
-                    turret.StandardHitDamage(0f, crits, 1), "", "75EFBE");
-                text.Append("\nTurret damage  ").Append(TurretPreview(0));
-                text.Append("\nTurret critical damage  ").Append(TurretPreview(1));
-            }
         }
         else if (item.displayName == SodaName && playerStats != null && playerStats.MaxHealth >= SodaHealthStep)
         {
