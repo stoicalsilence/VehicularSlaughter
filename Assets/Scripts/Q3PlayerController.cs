@@ -137,6 +137,7 @@ namespace Q3Movement
         // The player remains unparented. Store the feet in the support body's
         // physics frame, not the rotating gun turret or the visual roof mesh.
         private Rigidbody m_PlatformBody;
+        private MovingPlatform m_PlatformDriver;
         private Collider m_PlatformCollider;
         private Vector3 m_PlatformLocalFeet;
         private Vector3 m_PlatformLastPosition;
@@ -374,13 +375,16 @@ namespace Q3Movement
                                               descendingOrTouching;
 
                         m_IsGrounded = controllerGrounded || probeCanGround;
-                        // A platform must be a real walkable contact, not just a
-                        // Rigidbody somewhere under the player within probe range.
-                        if (m_IsGrounded && m_JumpGroundLockTimer <= 0f &&
+                        // A raised deck can catch a descending jump before the take-off
+                        // lock expires. Require actual foot contact for that early landing.
+                        if (m_IsGrounded && (m_JumpGroundLockTimer <= 0f || (controllerGrounded && almostTouching)) &&
                             m_PlatformReattachTimer <= 0f &&
                             slopeAngle <= Mathf.Min(m_MaxPlatformSlope, m_Character.slopeLimit) &&
                             gap <= Mathf.Max(m_GroundSnapDistance, m_Character.skinWidth * 1.5f))
+                        {
                             platformSupport = TryAttachPlatform(hit.collider);
+                            if (platformSupport) m_JumpGroundLockTimer = 0f;
+                        }
                     }
                 }
                 else
@@ -508,18 +512,21 @@ namespace Q3Movement
             {
                 ClearPlatformState();
                 m_PlatformBody = body;
+                m_PlatformDriver = body.GetComponent<MovingPlatform>();
                 // Forgiving landing: remove excessive world-space approach momentum
                 // and settle onto the roof. Keep normal input-driven relative motion.
                 Vector3 wish = Vector3.ProjectOnPlane(GetHorizontalWishDirection(), m_GroundNormal);
                 float speed = Mathf.Min(Vector3.ProjectOnPlane(m_PlayerVelocity, m_GroundNormal).magnitude,
                     groundMoveSpeed * m_MoveInput.magnitude);
                 m_PlayerVelocity = wish.sqrMagnitude > 0.0001f ? wish.normalized * speed : Vector3.zero;
-                m_PlatformPointVelocity = body.GetPointVelocity(PlatformFeet());
             }
             m_PlatformCollider = col;
             RefreshPlatformAnchor();
             return true;
         }
+
+        private Vector3 PlatformVelocity(Vector3 point) => m_PlatformDriver != null
+            ? m_PlatformDriver.GetPointVelocity(point) : m_PlatformBody.GetPointVelocity(point);
 
         private void RefreshPlatformAnchor()
         {
@@ -529,7 +536,7 @@ namespace Q3Movement
             m_PlatformLocalFeet = Quaternion.Inverse(m_PlatformLastRotation) *
                 (PlatformFeet() - m_PlatformLastPosition);
             m_PlatformLastPlayerPosition = m_Tran.position;
-            m_PlatformPointVelocity = m_PlatformBody.GetPointVelocity(PlatformFeet());
+            m_PlatformPointVelocity = PlatformVelocity(PlatformFeet());
         }
 
         private void FinishPlatformMove()
@@ -561,7 +568,7 @@ namespace Q3Movement
             // Transfer momentum only into the air, not onto a nearby static floor.
             if (!nearbyWalkable)
             {
-                m_PlatformPointVelocity = m_PlatformBody.GetPointVelocity(PlatformFeet());
+                m_PlatformPointVelocity = PlatformVelocity(PlatformFeet());
                 InheritPlatformVelocity();
             }
             ClearPlatformState();
@@ -581,6 +588,10 @@ namespace Q3Movement
             if (!TryResolvePlatform(m_PlatformCollider, out Rigidbody resolved) ||
                 resolved != body)
             {
+                // A destructible roof can disappear while its chassis keeps moving.
+                if (m_PlatformDriver != null && m_PlatformDriver.isActiveAndEnabled &&
+                    (m_PlatformCollider == null || !m_PlatformCollider.enabled || !m_PlatformCollider.gameObject.activeInHierarchy))
+                    InheritPlatformVelocity();
                 DetachMovingPlatform();
                 return;
             }
@@ -601,7 +612,7 @@ namespace Q3Movement
             }
 
             Vector3 targetFeet = position + rotation * m_PlatformLocalFeet;
-            m_PlatformPointVelocity = body.GetPointVelocity(targetFeet);
+            m_PlatformPointVelocity = PlatformVelocity(targetFeet);
             Vector3 newUp = rotation * Vector3.up;
             // Do not glue the rider onto an overturned chassis. Ground probing below
             // also applies the actual collider normal / walkable slope requirement.
@@ -646,6 +657,7 @@ namespace Q3Movement
         private void ClearPlatformState()
         {
             m_PlatformBody = null;
+            m_PlatformDriver = null;
             m_PlatformCollider = null;
             m_PlatformPointVelocity = Vector3.zero;
         }

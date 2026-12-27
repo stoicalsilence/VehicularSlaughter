@@ -735,7 +735,8 @@ MonoBehaviour:
   - displayName: Ultraboots
     requires: 0
     description: 'On foot: Jump higher and send out a shockwave upon landing, dealing
-      damage and knockback based on distance fallen.'
+      damage and knockback based on distance fallen. Additional stacks increase shockwave
+      range and damage.'
     rarity: 2
     allowDuplicates: 1
     maxStacks: 3
@@ -958,7 +959,7 @@ MonoBehaviour:
   - displayName: The Big Spiky Bonkler
     requires: 0
     description: 'On foot: Every 2 seconds, deal your thorns damage to all enemies
-      within 5m.'
+      within 5m. Additional stacks increase range and add an additional damage pulse.'
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5

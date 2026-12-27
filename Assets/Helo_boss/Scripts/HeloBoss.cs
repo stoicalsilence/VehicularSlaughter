@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Terrain-aware final encounter. The ordinary structure child owns damage and marking;
 /// the separate visual rig survives that child's destruction for the crash animation.</summary>
 [DisallowMultipleComponent]
-public sealed class HeloBoss : RunBoss
+public sealed class HeloBoss : ArmedRunBoss
 {
     private enum State { Intro, HighAttack, Descend, GunWindup, Strafe, Recovery, Climb, Crash, Finished }
     [Header("Model (root +Z forward; visual rig contains model AND damage target)")]
@@ -53,9 +53,9 @@ public sealed class HeloBoss : RunBoss
     [SerializeField] private Vector2 rocketScatter=new Vector2(2.5f,4.5f);
     [SerializeField, Min(.5f)] private float rocketLockTime = 1.15f;
     [SerializeField, Min(0f)] private float rocketSteeringSpeed = 4f, rocketCorrectionLimit = 3.5f;
-    internal float RocketLockTime => rocketLockTime;
-    internal float RocketSteeringSpeed => rocketSteeringSpeed;
-    internal float RocketCorrectionLimit => rocketCorrectionLimit;
+    internal override float RocketLockTime => rocketLockTime;
+    internal override float RocketSteeringSpeed => rocketSteeringSpeed;
+    internal override float RocketCorrectionLimit => rocketCorrectionLimit;
     [SerializeField, Min(.1f)] private float rocketRadius=5f, rocketVerticalReach=5f;
     [SerializeField, Min(0f)] private float rocketPlayerDamage=22f, rocketVehicleDamage=18f, rocketHordeDamage=100f;
     [SerializeField, Range(0f,1f)] private float rocketEdgeDamage=.5f;
@@ -169,13 +169,13 @@ public sealed class HeloBoss : RunBoss
         initialized=true;Enter(State.Intro);return true;
     }
     private CarController OccupiedCar => interactor!=null && interactor.IsInVehicle?interactor.currentCarController:null;
-    internal Vector3 RocketAim(float remaining)
+    internal override Vector3 RocketAim(float remaining)
     {
         float lead = OccupiedCar != null ? remaining * Mathf.Clamp01(rocketVehicleLeadFraction) : Mathf.Min(remaining, rocketOnFootLead);
         return LivePosition() + Vector3.ClampMagnitude(TargetVelocity() * lead, rocketMaxLead);
     }
 
-    internal void DamageTarget(float amount)
+    internal override void DamageTarget(float amount)
     {
         var car = OccupiedCar;
         float thorns = car != null ? car.VehicleThornsDamage : player.thornsDamage;
@@ -190,7 +190,7 @@ public sealed class HeloBoss : RunBoss
         knockbackVelocity = Vector3.ClampMagnitude(knockbackVelocity + away.normalized * (force * .65f), 7f);
     }
 
-    internal void GroundStrike(Vector3 point, Vector3 normal)
+    internal override void GroundStrike(Vector3 point, Vector3 normal)
     {
         if (groundStrikes == null) return;
         var puff = new ParticleSystem.EmitParams { position = point + normal * .08f };

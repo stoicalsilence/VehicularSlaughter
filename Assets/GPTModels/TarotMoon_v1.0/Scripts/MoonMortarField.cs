@@ -23,7 +23,9 @@ internal struct MoonMortarShot
     public float LaunchVolume, IncomingVolume, ImpactVolume, LaunchRange, IncomingRange, ImpactRange, IncomingLead;
     // Opt-in boss rocket features. Default(struct) preserves all Moon shell behavior.
     public bool Powered, Interceptable;
-    public HeloBoss Pilot;
+    public float VerticalStart;
+    public bool FixedAim;
+    public ArmedRunBoss Pilot;
     public Vector3 SalvoOffset;
     public float InterceptHealth, InterceptRadius, InterceptFXScale;
     public int InterceptLayer;
@@ -95,7 +97,14 @@ internal sealed class MoonMortarField
         // Authored parabola rather than gravity integration: always reaches the telegraphed landing point.
         if (!s.Powered) return Vector3.Lerp(s.Start, s.Landing, t) + Vector3.up * (4f * s.Height * t * (1f - t));
         // A powered rocket leaves nearly horizontally, then pitches down toward its marker.
-        Vector3 p = Vector3.Lerp(s.Start, s.Landing, t);
+        float travel = t;
+        if (s.VerticalStart > 0f)
+        {
+            // Launch tubes eject vertically. Ease into horizontal guidance without a velocity jump.
+            float u = Mathf.InverseLerp(s.VerticalStart, 1f, t);
+            travel = u * u * (2f - u);
+        }
+        Vector3 p = Vector3.Lerp(s.Start, s.Landing, travel);
         p.y = Mathf.Lerp(s.Start.y, s.Landing.y, Mathf.Pow(t, 1.65f)) + 4f * s.Height * t * (1f - t);
         if (terrain != null) p.y = Mathf.Max(p.y, GroundHeight(p) + .55f * Mathf.Clamp01((1f-t)*12f));
         return p;
@@ -169,7 +178,7 @@ internal sealed class MoonMortarField
             if (remaining <= s.Warning)
             {
                 f.Warning.SetVisible(true);
-                bool locked = s.Pilot != null && remaining <= s.Pilot.RocketLockTime;
+                bool locked = s.Pilot != null && !s.FixedAim && remaining <= s.Pilot.RocketLockTime;
                 Color tint = locked ? Color.Lerp(s.WarningColor, new Color(1f,.88f,.47f,s.WarningColor.a), .7f) : s.WarningColor;
                 f.Warning.Update(Mathf.Clamp01(1f - remaining / s.Warning), tint,locked ? Mathf.Max(.23f,s.WarningFill) : s.WarningFill,false);
             }
@@ -185,10 +194,11 @@ internal sealed class MoonMortarField
     }
     private void GuideRocket(Flight f)
     {
-        HeloBoss pilot = f.Shot.Pilot;
+        ArmedRunBoss pilot = f.Shot.Pilot;
         float remaining = f.Shot.Flight - f.Age;
         float elapsed = f.Age - f.LastGuidance;
-        if (pilot == null || remaining <= pilot.RocketLockTime || elapsed < .08f) return;
+        if (pilot == null || f.Shot.FixedAim || f.Age < f.Shot.VerticalStart * f.Shot.Flight ||
+            remaining <= pilot.RocketLockTime || elapsed < .08f) return;
         f.LastGuidance = f.Age;
         Vector3 wanted = pilot.RocketAim(remaining) + f.Shot.SalvoOffset;
         Vector3 offset = Vector3.ProjectOnPlane(wanted - f.OriginalLanding, Vector3.up);

@@ -13,7 +13,8 @@ public sealed partial class HordeManager
     [Tooltip("Optional existing gameplay Canvas. When empty, use Run Timer's Canvas or create a screen overlay.")]
     [SerializeField] private Canvas bossHudCanvas;
     [SerializeField] private Vector2 bossHudOffset = new Vector2(0f,-120f);
-    [SerializeField] private Vector2 bossHudSize = new Vector2(440f,46f);
+    [Tooltip("Optional minimum size. The Boss Health prefab sets the base dimensions for both states.")]
+    [SerializeField] private Vector2 bossHudSize = new Vector2(440f,70f);
     [Tooltip("Invoked once after the boss destruction animation, at the start of the last stand.")]
     [SerializeField] private UnityEvent onBossDefeated = new UnityEvent();
     // Immediate kill registration, and a separate presentation-complete hook.
@@ -137,10 +138,9 @@ public sealed partial class HordeManager
         fountainPending = false;
         startupTarotPending = false;
         bossHud = CreateBossHud(activeBoss);
-        // Leave space for the final bar's taller Last Stand state if both bosses are alive.
-        if (summonedBossHud != null)
+        if (summonedBossHud != null && bossHud != null)
             ((RectTransform)summonedBossHud.transform).anchoredPosition =
-                bossHudOffset + Vector2.down * (Mathf.Max(72f, bossHudSize.y) + 10f);
+                bossHudOffset + Vector2.down * (((RectTransform)bossHud.transform).rect.height + 10f);
         Debug.Log("Final boss encounter: " + activeBoss.DisplayName,this);
         return true;
     }
@@ -159,7 +159,8 @@ public sealed partial class HordeManager
             ? RunLoadout.MaxPercent * .01f : PlayerDifficulty;
         var candidates = new List<RunBoss>();
         if (bossPool != null) foreach (var prefab in bossPool)
-            if (IsUsableBoss(prefab) && !candidates.Contains(prefab)) candidates.Add(prefab);
+            if (IsUsableBoss(prefab) && !candidates.Contains(prefab) &&
+                !(prefab is LocoBoss && summonedBoss is LocoBoss)) candidates.Add(prefab);
         while (candidates.Count > 0)
         {
             int index = Random.Range(0,candidates.Count);
@@ -205,7 +206,7 @@ public sealed partial class HordeManager
         lastStandPower = lastStandSpeed = 1f;
         ClearXPCrystals();
         ResetDirectedSpawning();
-        if (bossHud != null) bossHud.BeginLastStand(this, runTimerText != null ? runTimerText.font : null);
+        if (bossHud != null) bossHud.BeginLastStand(this);
         try { BossDefeated?.Invoke(boss); }
         catch (Exception ex) { Debug.LogException(ex,this); }
         try { onBossDefeated?.Invoke(); }

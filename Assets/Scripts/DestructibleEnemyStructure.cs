@@ -7,6 +7,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
 {
     [Header("Durability")]
     [SerializeField, Min(1f)] private float maxHealth = 600f;
+    [SerializeField, Min(0f)] private float directDamageMultiplier = 1f;
     [SerializeField] private bool scaleHealthWithThreat = true;
     [SerializeField, Min(0f)] private float xpReward = 150f;
     [SerializeField] private GameObject rewardCratePrefab;
@@ -47,6 +48,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     public bool IsTargetable => !dead && isActiveAndEnabled && gameObject.activeInHierarchy;
     public event Action<DestructibleEnemyStructure> TargetInvalidated;
     public event Action<DestructibleEnemyStructure> DestroyedByDamage;
+    public event Action<float> HealthLost;
     public event Action<Vector3, float> KnockbackReceived;
     public Vector3 MarkPosition => markPoint != null ? markPoint.position : GetTopPosition(markPadding);
     public Vector3 HealthBarPosition => GetHealthBarPosition(.35f);
@@ -130,14 +132,20 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         if (IsTargetable && knockbackForce > 0f)
             KnockbackReceived?.Invoke(impactPosition, knockbackForce);
     }
-    private void ApplyDamage(float damage, Vector3 point, int criticalHits)
+    // Linked parts already showed a hit number and must not inherit the core's weak spot bonus.
+    internal void TransferDamage(float damage) => ApplyDamage(damage, transform.position, 0, true);
+
+    private void ApplyDamage(float damage, Vector3 point, int criticalHits, bool transferred = false)
     {
+        if (!transferred) damage *= directDamageMultiplier;
         if (!IsTargetable || damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
+        float lost = Mathf.Min(currentHealth, damage);
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         bool lethal = currentHealth <= 0f;
-        if (showDamageNumbers) DamageNumberPool.ShowDamage(GetDamageNumberPosition(point), damage, MaxHealth, lethal, criticalHits);
+        if (!transferred && showDamageNumbers) DamageNumberPool.ShowDamage(GetDamageNumberPosition(point), damage, MaxHealth, lethal, criticalHits);
+        HealthLost?.Invoke(lost);
         if (lethal) { Die(); return; }
-        if (hitSound != null && Time.time >= nextHitSound)
+        if (!transferred && hitSound != null && Time.time >= nextHitSound)
         {
             nextHitSound = Time.time + .12f;
             AudioManager.Play3D(hitSound, point, .7f, 1, 1, 80);

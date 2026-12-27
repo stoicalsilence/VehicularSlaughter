@@ -223,7 +223,7 @@ public sealed class BuddyBot : MonoBehaviour
         Vector3 origin=transform.position;
         // Priority for final boss within ordinary range, without auto-targeting collectibles.
         RunBoss boss=manager.ActiveBoss;
-        Transform bossTarget=boss!=null?boss.AutomaticTarget:null;
+        Transform bossTarget=boss!=null?boss.TargetFrom(origin,range):null;
         DestructibleEnemyStructure structure=bossTarget!=null?bossTarget.GetComponent<DestructibleEnemyStructure>():null;
         if (structure!=null && structure.IsTargetable && (structure.transform.position-origin).sqrMagnitude<=range*range &&
             ClearLine(structure,structure.GetAimPosition(origin),origin,out _)) { target=structure; return; }

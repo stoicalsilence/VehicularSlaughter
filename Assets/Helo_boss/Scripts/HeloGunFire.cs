@@ -9,14 +9,14 @@ internal sealed class HeloGunFire
     private readonly Stack<Bullet> free = new Stack<Bullet>(32);
     private readonly RaycastHit[] hits = new RaycastHit[48];
     private readonly GameObject root;
-    private readonly HeloBoss owner;
+    private readonly ArmedRunBoss owner;
     private readonly HordeManager horde;
     private readonly PlayerHealth player;
     private readonly PlayerVehicleInteractor interactor;
     private readonly Material material;
     private readonly bool ownsMaterial;
     private bool disposed;
-    public HeloGunFire(HeloBoss owner,HordeManager horde,PlayerHealth player,Material tracerMaterial)
+    public HeloGunFire(ArmedRunBoss owner,HordeManager horde,PlayerHealth player,Material tracerMaterial)
     {
         this.owner=owner;this.horde=horde;this.player=player; interactor=player.GetComponent<PlayerVehicleInteractor>();
         root=new GameObject("HELO gun projectiles");root.transform.SetParent(owner.transform,false);

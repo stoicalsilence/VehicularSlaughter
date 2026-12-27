@@ -726,7 +726,7 @@ public class TurretGun : MonoBehaviour
         if (prioritizeFinalBoss && HordeManager.Instance != null)
         {
             RunBoss boss = HordeManager.Instance.ActiveBoss;
-            Transform candidate = boss != null ? boss.AutomaticTarget : null;
+            Transform candidate = boss != null ? boss.TargetFrom(transform.position, normalRange) : null;
             if (candidate != null && candidate.gameObject.activeInHierarchy &&
                 (enemyLayers.value & (1 << candidate.gameObject.layer)) != 0 && HasRequiredTag(candidate) &&
                 (candidate.position - transform.position).sqrMagnitude <= normalRangeSqr)

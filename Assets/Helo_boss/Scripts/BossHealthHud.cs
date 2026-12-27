@@ -1,38 +1,30 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>The boss health bar becomes the Last Stand enemy scaling display.</summary>
 [DisallowMultipleComponent]
 public sealed class BossHealthHud : MonoBehaviour
 {
+    [SerializeField] private CanvasGroup group;
+
+    [Header("Boss")]
+    [SerializeField] private GameObject bossPanel;
+    [SerializeField] private Image bossIcon;
+    [SerializeField] private TextMeshProUGUI caption, percentage;
+    [SerializeField] private HUDProgressBar healthBar;
+
+    [Header("Last Stand")]
+    [SerializeField] private GameObject lastStand, heading, victory;
+    [SerializeField] private TextMeshProUGUI reward, strength;
+    [SerializeField, Min(0f)] private float victorySeconds = 4.4f;
+
     private RunBoss boss;
     private HordeManager run;
-    [SerializeField] private TextMeshProUGUI caption;
-    private string lastStandTitle;
-    private bool showingBonus;
-    private float displayedStrength = -1f;
-    [SerializeField] private RectTransform lastStand;
-    [SerializeField] private TextMeshProUGUI heading, strength;
-
-    internal void BeginLastStand(HordeManager manager, TMP_FontAsset font)
-    {
-        run = manager;
-        var root = (RectTransform)transform;
-        float width = Mathf.Max(440f, root.sizeDelta.x);
-        root.sizeDelta = new Vector2(width, 72f);
-        foreach (Transform child in root) child.gameObject.SetActive(false);
-        lastStand.gameObject.SetActive(true);
-        caption = heading;
-        lastStandTitle = heading.text;
-        showingBonus = true;
-        caption.text = $"BOSS DOWN   +{VSTokens.VictoryBonus + manager.ChallengeBonus} VS TOKENS";
-        if (font != null) caption.font = strength.font = font;
-    }
-
-    [SerializeField] private RectTransform fill, trail;
-    [SerializeField] private CanvasGroup group;
     private GameObject ownedCanvas;
-    private float shown, delayed;
+    private int displayedPercent = -1;
+    private float displayedStrength = -1f;
+
     public static BossHealthHud Create(RunBoss boss, Canvas canvas, Vector2 offset, Vector2 size)
     {
         GameObject own = null;
@@ -41,39 +33,70 @@ public sealed class BossHealthHud : MonoBehaviour
             canvas = Instantiate(HudWidgets.Current.bossCanvas);
             own = canvas.gameObject;
         }
+
         var hud = Instantiate(HudWidgets.Current.boss, canvas.transform, false);
         hud.boss = boss;
         hud.ownedCanvas = own;
         hud.caption.text = boss.DisplayName;
+        var marker = boss.GetComponentInChildren<HUDCompassMarker>();
+        if (marker != null && marker.icon != null)
+        {
+            hud.bossIcon.sprite = marker.icon;
+            hud.bossIcon.color = marker.tint;
+        }
+
         var rect = (RectTransform)hud.transform;
         rect.anchoredPosition = offset;
-        rect.sizeDelta = new Vector2(Mathf.Max(150f, size.x), Mathf.Max(40f, size.y));
-        hud.shown = hud.delayed = Mathf.Clamp01(boss.HealthFraction); hud.SetFraction(hud.fill,hud.shown); hud.SetFraction(hud.trail,hud.delayed);
+        rect.sizeDelta = Vector2.Max(rect.sizeDelta, size);
+        hud.UpdateHealth();
         return hud;
     }
-    private void SetFraction(RectTransform r,float value) { r.anchorMax = new Vector2(Mathf.Clamp01(value),1f); }
+
+    internal void BeginLastStand(HordeManager manager)
+    {
+        run = manager;
+        bossPanel.SetActive(false);
+        lastStand.SetActive(true);
+        reward.text = $"+{VSTokens.VictoryBonus + manager.ChallengeBonus} VS TOKENS";
+        heading.SetActive(false);
+        victory.SetActive(true);
+        UpdateLastStand();
+    }
+
     private void LateUpdate()
     {
-        if (run != null)
-        {
-            group.alpha = Time.timeScale > 0f ? 1f : 0f;
-            if (showingBonus && run.LastStandSeconds >= 4.4f)
-            {
-                showingBonus = false;
-                caption.text = lastStandTitle;
-            }
-            if (displayedStrength != run.EnemyDamageMultiplier)
-            {
-                displayedStrength = run.EnemyDamageMultiplier;
-                strength.text = $"ENEMY STRENGTH: {displayedStrength:0.00}x";
-            }
-            return;
-        }
-        if (boss == null) { Dispose(); return; }
-        group.alpha = Time.timeScale <= 0f ? 0f : 1f;
-        float dt = Time.deltaTime, value = Mathf.Clamp01(boss.HealthFraction);
-        shown = Mathf.Lerp(shown,value,1f-Mathf.Exp(-16f*dt)); delayed = Mathf.MoveTowards(delayed,shown,dt*.35f);
-        SetFraction(fill,shown); SetFraction(trail,Mathf.Max(shown,delayed));
+        group.alpha = Time.timeScale > 0f ? 1f : 0f;
+        if (run != null) UpdateLastStand();
+        else if (boss != null) UpdateHealth();
+        else Dispose();
     }
-    public void Dispose() { if (ownedCanvas != null) { ownedCanvas.SetActive(false); Destroy(ownedCanvas); } else { gameObject.SetActive(false); Destroy(gameObject); } }
+
+    private void UpdateHealth()
+    {
+        float fraction = Mathf.Clamp01(boss.HealthFraction);
+        healthBar.SetValue(fraction);
+        int percent = Mathf.CeilToInt(fraction * 100f);
+        if (percent == displayedPercent) return;
+        displayedPercent = percent;
+        percentage.text = $"{percent}%";
+    }
+
+    private void UpdateLastStand()
+    {
+        if (victory.activeSelf && run.LastStandSeconds >= victorySeconds)
+        {
+            victory.SetActive(false);
+            heading.SetActive(true);
+        }
+        if (displayedStrength == run.EnemyDamageMultiplier) return;
+        displayedStrength = run.EnemyDamageMultiplier;
+        strength.text = $"{displayedStrength:0.00}x";
+    }
+
+    public void Dispose()
+    {
+        var root = ownedCanvas != null ? ownedCanvas : gameObject;
+        root.SetActive(false);
+        Destroy(root);
+    }
 }

@@ -1,0 +1,299 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3119321881268552491
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 265798677684805980}
+  - component: {fileID: 5687798416397490347}
+  m_Layer: 0
+  m_Name: Traction motors
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &265798677684805980
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3119321881268552491}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 246395728955222017}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &5687798416397490347
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3119321881268552491}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 8300000, guid: 449bad2d51c61864089617e568e02303, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 0.55
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0.35
+  MinDistance: 5
+  MaxDistance: 108
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!1 &8801340678267302716
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 246395728955222017}
+  - component: {fileID: 8454014044174743038}
+  - component: {fileID: 323369100455684693}
+  m_Layer: 0
+  m_Name: LOCO
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &246395728955222017
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8801340678267302716}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 265798677684805980}
+  m_Father: {fileID: 0}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8454014044174743038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8801340678267302716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 247d19a08e7795e45bb3bd935828bfe5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  borderInset: 25
+  inletDepth: 0.43
+  inletWidth: 0.26
+  clearance: 3.6
+  scenery:
+    serializedVersion: 2
+    m_Bits: 1153
+  maximumBend: 26
+  rail: {fileID: 2100000, guid: ad8a3cae88f902140976fc75de847825, type: 2}
+  sleeper: {fileID: 2100000, guid: df217c7d87145d8448fd6131a441467a, type: 2}
+  gauge: 2.45
+  sleeperSpacing: 1.24
+  railHeight: 0.26
+  sampleSpacing: 1
+--- !u!114 &323369100455684693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8801340678267302716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60314f5e2fc7b8b4dbaf427ac1ea37c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  simultaneousAttacks: 2
+  attackInterval: 2.1
+  firstAttackDelay: 1.2
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  tracer: {fileID: 2100000, guid: 67702841169792c4eb191d2871f30e1c, type: 2}
+  marker: {fileID: 2100000, guid: 74df9fa503b505b44a0aafbea48a47a5, type: 2}
+  weaponVolume: 0.72
+  burstLength: 18
+  shotSpacing: 0.105
+  burstWindup: 0.78
+  gunRange: 112
+  bulletSpeed: 95
+  gunDamage: 5
+  gunCarDamage: 4
+  gunSpread: 1.25
+  gunLead: 0.35
+  gunCharge: {fileID: 8300000, guid: c92f7884d19d72343b8d24b73f295838, type: 3}
+  gunShot: {fileID: 8300000, guid: 39791d8983448444a8af2195f8c9af5c, type: 3}
+  muzzleFlash: {fileID: 2774734965503972087, guid: b6b78d458f99bea44bd1c2fd114e76e7, type: 3}
+  rocket: {fileID: 4974082281691119028, guid: 7f6ceeeef5af3f446822370904bf3a67, type: 3}
+  launchFX: {fileID: 2774734965503972087, guid: b6b78d458f99bea44bd1c2fd114e76e7, type: 3}
+  interceptFX: {fileID: 8915757389626323761, guid: e379901326208b24b8ec4d95ab60e4d6, type: 3}
+  launchSound: {fileID: 8300000, guid: 2e0c83aa71a51c948a31b35eed4706b1, type: 3}
+  incoming: {fileID: 8300000, guid: c14a77f7533dce747811b4b4838883f4, type: 3}
+  interceptSound: {fileID: 8300000, guid: eeaf41c14064dcc4b80312a5ce895483, type: 3}
+  detonation: {fileID: 8300000, guid: 81f92c127e5ac28409d89153a2786c36, type: 3}
+  salvo: 2
+  salvoInterval: 1
+  rocketFlight: 3.1
+  rocketLoft: 32
+  rocketRadius: 4
+  interceptHP: 8
+  verticalFraction: 0.16
+  steeringSpeed: 9
+  correction: 9
+  lockSeconds: 1.15
+  scatter: 3.2
+  rocketDamage: 18
+  rocketCarDamage: 15
+  maximumLead: 46
+  rocketLaunch: {x: 6, y: 2, z: 0.4}
+  shell: {fileID: 3507108808199962418, guid: a130488da5dd65648ad60cb24eb0b9a9, type: 3}
+  cannonImpact: {fileID: 7298096415473676817, guid: 1d72a599f06319841b006ba438371efc, type: 3}
+  chargeSound: {fileID: 8300000, guid: d267354e235679d46bc23d16575a171d, type: 3}
+  cannonSound: {fileID: 8300000, guid: b646448d6bc37674fa73206ed27ec0f4, type: 3}
+  cannonImpactSound: {fileID: 8300000, guid: 81f92c127e5ac28409d89153a2786c36, type: 3}
+  cannonRange: 245
+  shellSpeed: 185
+  cannonRadius: 9
+  telegraphSeconds: 1
+  cannonLead: 1.25
+  cannonDamage: 32
+  cannonCarDamage: 28
+  carFling: {x: 19, y: 11, z: 3.8}
+  footFling: {x: 15, y: 9}
+  danger: {r: 1, g: 0.17, b: 0.035, a: 0.92}
+  edgeDamage: 0.35
+  friendlyDamage: 70
+  blastKnockback: 12
+  bossName: LOCO
+  locomotive: {fileID: 7191014668206913872, guid: 43e458d27bc94d94aaf33b145cd03f7e, type: 3}
+  wagons:
+  - {fileID: 2608584030835905391, guid: 194061e93ec544e47bfd117dac9cdb1a, type: 3}
+  - {fileID: 8386990796476996313, guid: 88c749dbf52c3814698bc54b9c3c35a3, type: 3}
+  - {fileID: 6415670019868241233, guid: 33e00c0a55fa47247867d2e8560080cd, type: 3}
+  - {fileID: 8386990796476996313, guid: 88c749dbf52c3814698bc54b9c3c35a3, type: 3}
+  - {fileID: 2608584030835905391, guid: 194061e93ec544e47bfd117dac9cdb1a, type: 3}
+  - {fileID: 8386990796476996313, guid: 88c749dbf52c3814698bc54b9c3c35a3, type: 3}
+  couplingDistance: 8.65
+  wagonDamageTransfer: 1
+  spawnClearance: 38
+  dropHeight: 68
+  dropSeconds: 1.65
+  dropStagger: 0.13
+  settleSeconds: 0.65
+  cruiseSpeed: 15
+  distantSpeed: 24
+  passSpeed: 10
+  acceleration: 6
+  passDistance: 48
+  ramDamage: 24
+  ramCooldown: 1.5
+  treeImpulse: 2100
+  ramLaunch: {x: 16, y: 7}
+  impactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  landingFX: {fileID: 9123034542478383337, guid: b4828b8cccad5ec4fb2b4a7530c034dc, type: 3}
+  explosionFX: {fileID: 7353706863668719885, guid: 6e0e13f5a138d1547ab8c6075c579809, type: 3}
+  impactDust: {fileID: 9123034542478383337, guid: b4828b8cccad5ec4fb2b4a7530c034dc, type: 3}
+  chainInterval: 0.23
+  arrivalHorn: {fileID: 8300000, guid: 9b0cf85f6e31ec84f814ebec8c124c45, type: 3}
+  landingSound: {fileID: 8300000, guid: 4829594bae8441c4998c2ee3d96068cb, type: 3}
+  breakSound: {fileID: 8300000, guid: d65e775f33cf5014786427e331f61f11, type: 3}
+  finaleSound: {fileID: 8300000, guid: 7674366697a6b52488c15b8051193b65, type: 3}
+  rolling: {fileID: 5687798416397490347}
+  machineryVolume: 0.8

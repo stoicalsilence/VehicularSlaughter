@@ -8,7 +8,10 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(0)] private float stompDamagePerMetre = 9f;
     [SerializeField] private AudioClip stompImpact, stompRush;
     [SerializeField, Range(0, 1)] private float stompVolume = .34f;
-    [SerializeField, Min(1)] private float maxStompRadius = 12f;
+    [Tooltip("Additive fractions of the base shockwave per extra pair of Ultraboots.")]
+    [SerializeField, Min(0)] private float stompRadiusPerExtraStack = .3f;
+    [SerializeField, Min(0)] private float stompDamagePerExtraStack = .4f;
+    [SerializeField, Min(0)] private float stompKnockbackPerExtraStack = .25f;
     [SerializeField, Min(0)] private float doveBonus = .5f;
     [SerializeField, Min(0)] private float doveCarAirtime = .15f;
     private int boots, doves;
@@ -32,9 +35,12 @@ public sealed partial class PlayerInventory
     internal void OnBootLanding(Vector3 feet, float drop, Vector3 velocity)
     {
         if (boots == 0 || drop < minimumStompHeight || itemHealth == null || !itemHealth.AliveOnFoot) return;
-        // Keep ordinary hops useful, but grow the area more slowly than the damage.
-        float radius = Mathf.Min(maxStompRadius, Mathf.Max(4f, 2.45f * Mathf.Sqrt(drop)));
-        float damage = stompDamagePerMetre * drop * boots;
+        int extraStacks = boots - 1;
+        // Impact speed grows with the square root of the fall distance.
+        float impact = Mathf.Sqrt(drop);
+        float radius = Mathf.Max(4f, 2.45f * impact) * (1f + stompRadiusPerExtraStack * extraStacks);
+        float damage = stompDamagePerMetre * drop * (1f + stompDamagePerExtraStack * extraStacks);
+        float knockback = playerStats.gunKnockbackForce * impact * (1f + stompKnockbackPerExtraStack * extraStacks);
         ItemImpactFX.Stomp(feet, radius, velocity);
         float weight = Mathf.InverseLerp(minimumStompHeight, 8f, drop);
         float volume = stompVolume * Mathf.Lerp(.55f, 1f, weight);
@@ -42,7 +48,7 @@ public sealed partial class PlayerInventory
             AudioManager.Play3D(stompImpact, feet, volume, Mathf.Lerp(1.2f, .94f, weight), 3f, 18f);
         if (stompRush != null)
             AudioManager.Play3D(stompRush, feet, volume * .72f, Mathf.Lerp(1.08f, .85f, weight), 3f, 18f);
-        ExplosionUtility.DamageEnemies(feet, radius, damage, playerStats.gunKnockbackForce, source: this);
+        ExplosionUtility.DamageEnemies(feet, radius, damage, knockback, source: this);
     }
 
     [Header("RC Helicopter")]
@@ -55,6 +61,7 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(.1f)] private float maceInterval = 2f;
     [SerializeField, Min(.01f)] private float maceRepeatDelay = .15f;
     [SerializeField, Min(0f)] private float maceRadius = 5f;
+    [SerializeField, Min(0f)] private float maceRadiusPerExtraStack = 1.5f;
     [SerializeField] private AudioClip maceImpact;
     [SerializeField, Range(0, 1)] private float maceVolume = .11f;
     private readonly List<Vector3> maceHits = new List<Vector3>();
@@ -142,6 +149,8 @@ public sealed partial class PlayerInventory
         float damage = itemHealth.thornsDamage;
         if (damage <= 0f) return;
 
+        float radius = maceRadius + (maceStacks - 1) * maceRadiusPerExtraStack;
+        float radiusSquared = radius * radius;
         // Kills can mutate the active list and recycle enemies during the pulse.
         var enemies = manager.ActiveEnemies;
         Vector3 centre = transform.position;
@@ -149,7 +158,7 @@ public sealed partial class PlayerInventory
         {
             var enemy = enemies[i];
             if (enemy != null && !enemy.IsDead &&
-                (enemy.transform.position - centre).sqrMagnitude <= maceRadius * maceRadius)
+                (enemy.transform.position - centre).sqrMagnitude <= radiusSquared)
                 maceTargets.Add((enemy, enemy.SpawnGeneration));
         }
         var controller = GetComponent<CharacterController>();
@@ -163,7 +172,7 @@ public sealed partial class PlayerInventory
             maceHits.Add(ItemImpactFX.SpikeBase(hit.enemy) - feet);
             hit.enemy.ReceiveThornsDamage(damage);
         }
-        ItemImpactFX.Bonk(feet, maceRadius, maceHits);
+        ItemImpactFX.Bonk(feet, radius, maceHits);
         if (maceHits.Count > 0 && maceImpact != null)
             AudioManager.Play3D(maceImpact, feet, maceVolume, 1.12f, 3f, 14f);
         maceHits.Clear();
