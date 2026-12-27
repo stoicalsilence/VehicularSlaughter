@@ -27,6 +27,9 @@ internal struct MoonMortarShot
     public bool FixedAim;
     public ArmedRunBoss Pilot;
     public Vector3 SalvoOffset;
+    // A deck lock stays on this point even if the player changes platforms.
+    public Transform LandingPlatform;
+    public Vector3 LocalLanding;
     public float InterceptHealth, InterceptRadius, InterceptFXScale;
     public int InterceptLayer;
     public GameObject InterceptFX;
@@ -145,7 +148,8 @@ internal sealed class MoonMortarField
                 f.Visual.AddComponent<MoonMortarPauseAudio>().Bind(f.Whistle);
             }
             // Construct warning immediately, but only display it during the configured warning window.
-            f.Warning = new GroundDisc(root.transform, terrain, s.Landing, s.Radius, s.WarningOffset, s.Marker, "Mortar impact warning");
+            f.Warning = new GroundDisc(root.transform, terrain, s.Landing, s.Radius, s.WarningOffset,
+                s.Marker, "Mortar impact warning", platform:s.LandingPlatform);
             f.Warning.Update(0f, s.WarningColor, s.WarningFill, false);
             f.Warning.SetVisible(s.Warning >= s.Flight - .001f);
             flights.Add(f);
@@ -194,6 +198,11 @@ internal sealed class MoonMortarField
     }
     private void GuideRocket(Flight f)
     {
+        if (f.Shot.LandingPlatform != null)
+        {
+            f.Shot.Landing = f.Shot.LandingPlatform.TransformPoint(f.Shot.LocalLanding);
+            return;
+        }
         ArmedRunBoss pilot = f.Shot.Pilot;
         float remaining = f.Shot.Flight - f.Age;
         float elapsed = f.Age - f.LastGuidance;
@@ -378,10 +387,13 @@ internal sealed class MoonMortarField
         private readonly Vector2[] uv;
         private readonly float radius, offset;
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,string name, bool highContrast = false)
+        public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,
+            string name, bool highContrast = false, Transform platform = null)
         {
-            if (highContrast) block.SetFloat("_HighContrast", 1f);
-            go = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer)); go.transform.SetParent(parent,false); go.transform.position = p;
+            if (highContrast || platform) block.SetFloat("_HighContrast", 1f);
+            go = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
+            go.transform.SetParent(platform ? platform : parent,false);
+            go.transform.position = p;
             renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
             const int segments = 40, rings = 4;
@@ -394,10 +406,16 @@ internal sealed class MoonMortarField
             {
                 float a = j*Mathf.PI*2f/segments, frac = (float)r/rings;
                 Vector2 v = new Vector2(Mathf.Cos(a),Mathf.Sin(a))*frac;
-                Vector3 world = p + new Vector3(v.x*radius,0f,v.y*radius);
-                world.x = Mathf.Clamp(world.x,origin.x,origin.x+size.x); world.z = Mathf.Clamp(world.z,origin.z,origin.z+size.z);
-                world.y = terrain.SampleHeight(world)+origin.y+Mathf.Max(.01f,offset);
-                int index = 1+(r-1)*segments+j; vertices[index] = world-p; uv[index] = (v+Vector2.one)*.5f;
+                int index = 1+(r-1)*segments+j;
+                if (platform) vertices[index] = new Vector3(v.x*radius,this.offset,v.y*radius);
+                else
+                {
+                    Vector3 world = p + new Vector3(v.x*radius,0f,v.y*radius);
+                    world.x = Mathf.Clamp(world.x,origin.x,origin.x+size.x); world.z = Mathf.Clamp(world.z,origin.z,origin.z+size.z);
+                    world.y = terrain.SampleHeight(world)+origin.y+this.offset;
+                    vertices[index] = world-p;
+                }
+                uv[index] = (v+Vector2.one)*.5f;
                 int next = 1+(r-1)*segments+(j+1)%segments;
                 if (r == 1) { triangles[k++]=0; triangles[k++]=next; triangles[k++]=index; }
                 else { int inner=index-segments, innerNext=next-segments; triangles[k++]=inner; triangles[k++]=innerNext; triangles[k++]=index; triangles[k++]=index; triangles[k++]=innerNext; triangles[k++]=next; }

@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>Small, bounded, reusable ballistic tracer pool; swept hits, no rigidbodies.</summary>
 internal sealed class HeloGunFire
 {
-    private sealed class Bullet { public Vector3 position,direction; public float age; public LineRenderer line; }
+    private sealed class Bullet { public Vector3 position,direction; public float age; public LineRenderer line; public Transform ignoreRoot; }
     private readonly List<Bullet> active = new List<Bullet>(32);
     private readonly Stack<Bullet> free = new Stack<Bullet>(32);
     private readonly RaycastHit[] hits = new RaycastHit[48];
@@ -23,7 +23,7 @@ internal sealed class HeloGunFire
         if(tracerMaterial!=null) material=tracerMaterial;
         else { var shader=Shader.Find("Sprites/Default"); if(shader!=null){material=new Material(shader);ownsMaterial=true;} }
     }
-    public void Launch(Vector3 p,Vector3 direction)
+    public void Launch(Vector3 p,Vector3 direction,Transform ignoreRoot=null)
     {
         if(disposed || active.Count>=32 || direction.sqrMagnitude<.001f)return;
         Bullet b;
@@ -36,6 +36,7 @@ internal sealed class HeloGunFire
             line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;
             b=new Bullet{line=line};
         }
+        b.ignoreRoot=ignoreRoot ? ignoreRoot : owner.transform;
         b.position=p;b.direction=direction.normalized;b.age=0f;b.line.gameObject.SetActive(true);
         b.line.SetPosition(0,p);b.line.SetPosition(1,p-b.direction*.25f);active.Add(b);
     }
@@ -52,7 +53,7 @@ internal sealed class HeloGunFire
             Collider nearest=null;float best=float.PositiveInfinity;Vector3 point=Vector3.zero, hitNormal=Vector3.up;
             for(int j=0;j<n;j++)
             {
-                Collider c=list[j].collider;if(c==null || list[j].distance>=best || c.transform.IsChildOf(owner.transform))continue;
+                Collider c=list[j].collider;if(c==null || list[j].distance>=best || c.transform.IsChildOf(b.ignoreRoot))continue;
                 HordeEnemy e=c.GetComponentInParent<HordeEnemy>();if(e!=null && (!friendlyFire || e.IsDead))continue;
                 nearest=c;best=list[j].distance;point=list[j].point;hitNormal=list[j].normal;
             }

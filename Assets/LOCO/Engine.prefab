@@ -9912,7 +9912,7 @@ MeshRenderer:
   - {fileID: 2100000, guid: 8da687f447a3ba14ca8d66109bc5dccd, type: 2}
   - {fileID: 2100000, guid: ad8a3cae88f902140976fc75de847825, type: 2}
   - {fileID: 2100000, guid: 43b463f5f68cce7439a00bffe8b4210b, type: 2}
-  - {fileID: 2100000, guid: bcb5b0200112c074eb8405dac7e41854, type: 2}
+  - {fileID: 2100000, guid: 735b549953fe4def86a5246ef21fc523, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -10439,7 +10439,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startSizeY:
       serializedVersion: 2
-      minMaxState: 0
+      minMaxState: 3
       scalar: 1
       minScalar: 1
       maxCurve:
@@ -10492,7 +10492,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startSizeZ:
       serializedVersion: 2
-      minMaxState: 0
+      minMaxState: 3
       scalar: 1
       minScalar: 1
       maxCurve:
@@ -19910,9 +19910,9 @@ MeshRenderer:
   - {fileID: 2100000, guid: 4ebc10abf1a47434b95429697923b722, type: 2}
   - {fileID: 2100000, guid: 8da687f447a3ba14ca8d66109bc5dccd, type: 2}
   - {fileID: 2100000, guid: ad8a3cae88f902140976fc75de847825, type: 2}
-  - {fileID: 2100000, guid: bcb5b0200112c074eb8405dac7e41854, type: 2}
-  - {fileID: 2100000, guid: 8b769813adcde4549bc8969dc5027809, type: 2}
-  - {fileID: 2100000, guid: a342e5187ce30984c90dcc50969bd632, type: 2}
+  - {fileID: 2100000, guid: 735b549953fe4def86a5246ef21fc523, type: 2}
+  - {fileID: 2100000, guid: 669ccc7759fcbb84b9fe0da54ddbb270, type: 2}
+  - {fileID: 2100000, guid: 735b549953fe4def86a5246ef21fc523, type: 2}
   - {fileID: 2100000, guid: 43b463f5f68cce7439a00bffe8b4210b, type: 2}
   - {fileID: 2100000, guid: 9c8852dd3fee8814c9dcdaf993f9682a, type: 2}
   - {fileID: 2100000, guid: ab35a01eb3fb6d64ab21e8d809b9275f, type: 2}

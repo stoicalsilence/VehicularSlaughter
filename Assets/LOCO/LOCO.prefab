@@ -198,6 +198,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60314f5e2fc7b8b4dbaf427ac1ea37c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  boardingDelay: 6
+  dischargeWarning: 2
+  dischargeDamage: 15
+  dischargeLaunch: {x: 16, y: 9}
+  dischargeCharge: {fileID: 8300000, guid: d1c3cd9ec421801418139b99368edc57, type: 3}
+  dischargeZap: {fileID: 8300000, guid: 6de02a5572de6b44eaf62248a120ade7, type: 3}
+  dischargeVolume: 0.65
+  arcTint: {r: 2, g: 1.24, b: 0.025, a: 1}
   simultaneousAttacks: 2
   attackInterval: 2.1
   firstAttackDelay: 1.2
@@ -240,6 +248,7 @@ MonoBehaviour:
   rocketDamage: 18
   rocketCarDamage: 15
   maximumLead: 46
+  deckRocketRadius: 4.25
   rocketLaunch: {x: 6, y: 2, z: 0.4}
   shell: {fileID: 3507108808199962418, guid: a130488da5dd65648ad60cb24eb0b9a9, type: 3}
   cannonImpact: {fileID: 7298096415473676817, guid: 1d72a599f06319841b006ba438371efc, type: 3}

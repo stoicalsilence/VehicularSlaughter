@@ -283,6 +283,7 @@ public sealed partial class LocoBoss : ArmedRunBoss
 
     private void StopWeapons()
     {
+        StopCharge();
         rounds?.Dispose();bullets?.Dispose();
         if(cars!=null)foreach(var car in cars)if(car)car.Cancel();
     }

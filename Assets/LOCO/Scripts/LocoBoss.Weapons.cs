@@ -26,6 +26,8 @@ public sealed partial class LocoBoss
     [Range(.05f,.35f)] public float verticalFraction=.16f;
     [Min(0)] public float steeringSpeed=9, correction=9, lockSeconds=1.15f, scatter=3.2f;
     [Min(0)] public float rocketDamage=18, rocketCarDamage=15, maximumLead=46;
+    [Tooltip("Smaller blast on a locked wagon so a jump to the next one clears it.")]
+    [Min(1)] public float deckRocketRadius=4.25f;
     public Vector3 rocketLaunch=new Vector3(6,2,.4f);
     [Header("Siege cannon")]
     public GameObject shell, cannonImpact;
@@ -52,6 +54,8 @@ public sealed partial class LocoBoss
 
     private void TickWeapons(float dt)
     {
+        TickBoarding(dt);
+        if(aborted || defeated)return;
         rounds.Tick(dt);
         if(aborted || defeated)return;
         bullets.Tick(dt,bulletSpeed,gunRange/bulletSpeed+.3f,gunDamage,gunCarDamage,true,gunDamage*3,hitLayers);
@@ -62,6 +66,10 @@ public sealed partial class LocoBoss
             var car=cars[i];
             if(!car.Armed)continue;
             if(car.Busy)TickOrder(car,dt);
+            else if(car.weapon==Weapon.Burst && riddenWagon)
+            {
+                if(car!=riddenWagon)car.Aim(RiderAim(car.GunOrigin),dt,true);
+            }
             else car.Aim(Target+Vector3.up,dt);
             if(car.Busy)active++;
         }
@@ -96,12 +104,26 @@ public sealed partial class LocoBoss
         }
         else if(car.weapon==Weapon.Burst)
         {
-            if(range>gunRange || Mathf.Abs(Vector3.Dot(car.transform.forward,(Target-from).normalized))>.85f ||
+            if(range>gunRange)return false;
+            if(riddenWagon)
+            {
+                if(car==riddenWagon || !ClearShot(car,car.GunOrigin))return false;
+            }
+            else if(Mathf.Abs(Vector3.Dot(car.transform.forward,(Target-from).normalized))>.85f ||
                Physics.Linecast(from,Target+Vector3.up,1,QueryTriggerInteraction.Ignore))return false;
             car.TimeLeft=burstWindup;
             Play(gunCharge,from,weaponVolume,gunRange*1.25f);
         }
-        else car.TimeLeft=.3f;
+        else
+        {
+            car.TimeLeft=.3f;
+            // Commit the entire salvo to one spot. Jumping away cannot drag the later rockets along.
+            if(riddenWagon)
+            {
+                car.SalvoPlatform=riddenWagon.transform;
+                car.LockedPoint=RiderFeet(riddenWagon);
+            }
+        }
         car.Busy=true;
         return true;
     }
@@ -111,8 +133,10 @@ public sealed partial class LocoBoss
         car.TimeLeft-=dt;
         car.NextRound-=dt;
         bool siege=car.weapon==Weapon.Cannon;
-        Vector3 aim=siege?car.LockedPoint:Target+Vector3.up+Velocity*gunLead;
-        car.Aim(aim,dt);
+        bool deckGun=car.weapon==Weapon.Burst && riddenWagon;
+        if(deckGun && car==riddenWagon){car.Cancel();return;}
+        Vector3 aim=siege?car.LockedPoint:deckGun?RiderAim(car.GunOrigin):Target+Vector3.up+Velocity*gunLead;
+        car.Aim(aim,dt,deckGun);
         Transform barrel=car.muzzles[car.Rounds%car.muzzles.Length];
         Vector3 from=barrel.position;
         if(siege)
@@ -132,9 +156,11 @@ public sealed partial class LocoBoss
         if(car.TimeLeft>0 || car.NextRound>0)return;
         if(car.weapon==Weapon.Burst)
         {
-            Vector3 direction=(aim-from).normalized;
+            if(deckGun && !ClearShot(car,from)){car.Cancel();return;}
+            Vector3 direction=((deckGun?RiderAim(from):aim)-from).normalized;
             if(Vector3.Dot(barrel.forward,direction)<.92f){car.Cancel();return;}
-            bullets.Launch(from,direction+Random.insideUnitSphere*Mathf.Tan(gunSpread*Mathf.Deg2Rad));
+            bullets.Launch(from,direction+Random.insideUnitSphere*Mathf.Tan(gunSpread*Mathf.Deg2Rad),
+                deckGun?car.transform:null);
             Spawn(muzzleFlash,from,barrel.rotation,.85f,.55f);
             Play(gunShot,from,weaponVolume*.68f,gunRange*1.15f);
             car.FireRecoil();
@@ -148,8 +174,9 @@ public sealed partial class LocoBoss
         Vector2 jitter=Random.insideUnitCircle*scatter;
         Vector3 offset=new Vector3(jitter.x,0,jitter.y);
         Vector3 landing=aim;
-        if(!siege && !rounds.TryGround(predicted+offset,1,out landing)){car.Cancel();return;}
-        float radius=siege?cannonRadius:rocketRadius;
+        if(car.SalvoPlatform)landing=car.SalvoPlatform.TransformPoint(car.LockedPoint);
+        else if(!siege && !rounds.TryGround(predicted+offset,1,out landing)){car.Cancel();return;}
+        float radius=siege?cannonRadius:car.SalvoPlatform?deckRocketRadius:rocketRadius;
         // The cannon arcs over the next car and intervening hills before landing on the lock.
         float loft=rocketLoft;
         if(siege)
@@ -167,6 +194,7 @@ public sealed partial class LocoBoss
         var shot=new MoonMortarShot
         {
             Pilot=this,Owner=car.health,Start=from,Landing=landing,SalvoOffset=offset,
+            LandingPlatform=car.SalvoPlatform,LocalLanding=car.LockedPoint,
             Flight=flight,Height=loft,Powered=!siege,FixedAim=siege,
             VerticalStart=siege?0:verticalFraction,Warning=flight,WarningOffset=.13f,
             WarningFill=siege?.4f:.16f,WarningColor=danger,Marker=marker,Radius=radius,VerticalReach=radius,
@@ -175,7 +203,7 @@ public sealed partial class LocoBoss
             HordeDamage=friendlyDamage,Knockback=blastKnockback,Falloff=true,Edge=edgeDamage,Layers=hitLayers,
             Shell=siege?shell:rocket,ShellScale=1,Launch=siege?muzzleFlash:launchFX,LaunchScale=siege?3:1.3f,
             LaunchLifetime=1,Impact=siege?cannonImpact:explosionFX,ImpactScale=siege?1:1.85f,ImpactLifetime=6,Tail=1,
-            Scorch=true,ScorchRadius=radius*.7f,ScorchLifetime=30,ScorchFade=6,ScorchOpacity=.75f,
+            Scorch=!car.SalvoPlatform,ScorchRadius=radius*.7f,ScorchLifetime=30,ScorchFade=6,ScorchOpacity=.75f,
             LaunchAudio=siege?cannonSound:launchSound,LaunchVolume=weaponVolume,LaunchRange=siege?320:170,
             IncomingAudio=siege?null:incoming,IncomingLead=1.9f,IncomingVolume=weaponVolume*.7f,IncomingRange=125,
             ImpactAudio=siege?cannonImpactSound:detonation,ImpactVolume=weaponVolume,ImpactRange=155,

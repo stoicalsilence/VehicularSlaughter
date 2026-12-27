@@ -24,9 +24,11 @@ public sealed class LocoCar : MonoBehaviour
     [Min(.01f)] public float recovery = .36f;
 
     internal bool Busy { get; set; }
+    internal Vector3 GunOrigin => pitch ? pitch.position : muzzles[0].position;
     internal float TimeLeft, NextRound;
     internal int Rounds;
     internal Vector3 LockedPoint;
+    internal Transform SalvoPlatform;
     internal MoonMortarField.GroundDisc Warning;
     internal bool Landed { get; private set; }
     internal bool Armed => health && health.IsTargetable && Landed;
@@ -80,7 +82,7 @@ public sealed class LocoCar : MonoBehaviour
         }
     }
 
-    internal void Aim(Vector3 target,float dt)
+    internal void Aim(Vector3 target,float dt,bool aimingAtRider=false)
     {
         if(!turret)return;
         Vector3 flat=Vector3.ProjectOnPlane(target-turret.position,transform.up);
@@ -91,7 +93,7 @@ public sealed class LocoCar : MonoBehaviour
         float angle=-Mathf.Atan2(local.y,new Vector2(local.x,local.z).magnitude)*Mathf.Rad2Deg;
         float along=Mathf.Abs(Vector3.Dot(turret.forward,transform.forward));
         float lift=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,.91f,along));
-        angle=Mathf.Lerp(angle,Mathf.Min(angle,-roofElevation),lift);
+        if(!aimingAtRider)angle=Mathf.Lerp(angle,Mathf.Min(angle,-roofElevation),lift);
         pitch.localRotation=Quaternion.RotateTowards(pitch.localRotation,Quaternion.Euler(Mathf.Clamp(angle,-55,23),0,0),turnRate*dt);
     }
 
@@ -99,6 +101,7 @@ public sealed class LocoCar : MonoBehaviour
     internal void Cancel()
     {
         Busy=false;
+        SalvoPlatform=null;
         if(sight)sight.enabled=false;
         Warning?.Dispose();
         Warning=null;

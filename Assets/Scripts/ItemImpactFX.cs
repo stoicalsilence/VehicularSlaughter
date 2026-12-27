@@ -50,9 +50,12 @@ internal sealed class ItemImpactFX : MonoBehaviour
 
     private const int ArcSteps = 12;
 
-    internal static void Discharge(Vector3 origin, Vector3[] offsets, int count)
+    internal static void Discharge(Vector3 origin, Vector3[] offsets, int count,
+        Transform parent = null, Color? tint = null)
     {
         var fx = Create(origin, Kind.Discharge, .26f);
+        if (parent) fx.transform.SetParent(parent, true);
+        fx.trail = tint ?? new Color(.03f, .74f, 1.65f);
         fx.hits = new Vector3[count];
         System.Array.Copy(offsets, fx.hits, count);
         // Keep the bends stable as the current fades, independent of frame rate.
@@ -190,8 +193,8 @@ internal sealed class ItemImpactFX : MonoBehaviour
 
     private void ElectricArcs(float t)
     {
-        Color cyan = new Color(.03f, .74f, 1.65f);
-        Color white = new Color(1.35f, 1.8f, 2f);
+        Color glow = trail;
+        Color white = glow.r > glow.b ? new Color(2f,1.9f,.85f) : new Color(1.35f, 1.8f, 2f);
         float fade = Decay(t, .12f);
         for (int i = 0; i < hits.Length; ++i)
         {
@@ -205,13 +208,13 @@ internal sealed class ItemImpactFX : MonoBehaviour
                 // Taper at the player. Let the tail die away before the impact.
                 float pulse = fade * Mathf.Clamp01(1.8f + u - t * 3f);
                 float width = scale * (.024f + .094f * u) * (1f - .6f * t);
-                BoltSegment(a, b, width, Fade(cyan, pulse * .85f), Fade(white, pulse));
+                BoltSegment(a, b, width, Fade(glow, pulse * .85f), Fade(white, pulse));
                 if (k == 6 || k == 9)
                 {
                     Vector3 branch = (b - a) * .85f;
                     Vector3 turn = Vector3.Cross(branch, Up).normalized * (i % 2 == 0 ? .31f : -.31f);
                     Vector3 bend = b + branch * .55f + turn * scale;
-                    Color fork = Fade(cyan, pulse * .7f);
+                    Color fork = Fade(glow, pulse * .7f);
                     BoltSegment(b, bend, width * .52f, fork, fork);
                     BoltSegment(bend, bend + branch * .6f + Up * (.23f * scale), width * .25f, fork, fork);
                 }
@@ -225,7 +228,7 @@ internal sealed class ItemImpactFX : MonoBehaviour
                 Vector3 ray = new Vector3(Mathf.Cos(angle), .9f - 1.45f * Noise(seed), Mathf.Sin(angle));
                 Vector3 tip = end + ray * ((.18f + t * (1.05f - .35f * t)) * scale) - Up * (.36f * t * t);
                 Vector3 w = Vector3.Cross(ray, Up) * (.038f * fade);
-                Tri(tip - w, tip + w, tip - ray * (.32f * fade), Fade(white, fade), Fade(cyan, 0));
+                Tri(tip - w, tip + w, tip - ray * (.32f * fade), Fade(white, fade), Fade(glow, 0));
             }
         }
     }
