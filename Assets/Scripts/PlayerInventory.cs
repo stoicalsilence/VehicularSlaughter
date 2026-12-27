@@ -460,7 +460,9 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     [Header("Kill Tracking")]
     [SerializeField, Min(1)] private int cauldronKillsPerHealth = 50;
+    [SerializeField, Min(0f)] private float vampireBatHealPerStack = 1f;
 
+    private int vampireBatStacks;
     private int totalEnemiesKilled;
     private int cauldronEnemiesKilled;
     private int cauldronBonusHealthGranted;
@@ -500,6 +502,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
         RefreshCombatItems();
         RefreshOrdnanceItems();
         RefreshVehicleItems();
+        vampireBatStacks = GetStacksByName("Vampire Bat");
         solarPanelStacks = GetStacksByName("Solar Panel");
         shanklerStacks = GetStacksByName("The Shankler");
         stablerStacks = GetStacksByName("The Stabler");
@@ -2106,6 +2109,9 @@ public sealed partial class PlayerInventory : MonoBehaviour
         totalEnemiesKilled++;
         CountHelicopterKill();
         CountKitchenKill();
+
+        if (vampireBatStacks > 0 && itemHealth != null)
+            itemHealth.Heal(vampireBatHealPerStack * vampireBatStacks);
 
         if (GetStacksByName("Cauldron") > 0)
         {

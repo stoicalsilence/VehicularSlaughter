@@ -8,6 +8,7 @@ public sealed class InventoryItemPool : ScriptableObject
 
     internal const string BumperId = "85eb8c8aa1cf4405b286954112776acb";
     internal const string MaceId = "9172ccb18f034d8a8e7c7b9d23bb8a4c";
+    internal const string KineticBatteryId = "a589c6aaebf0418681473a50823460d2";
 
     private void OnEnable()
     {
@@ -34,6 +35,50 @@ public sealed class InventoryItemPool : ScriptableObject
     }
 
 #if UNITY_EDITOR
+    // Migrate the shared pool once. Subsequent edits and removals belong to the Inspector.
+    [SerializeField, HideInInspector] private int poolVersion;
+
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void SchedulePoolUpgrade()
+    {
+        UnityEditor.EditorApplication.delayCall += UpgradeSharedPool;
+    }
+
+    private static void UpgradeSharedPool()
+    {
+        var pool = UnityEditor.AssetDatabase.LoadAssetAtPath<InventoryItemPool>("Assets/Loadout/Item Pool.asset");
+        if (pool == null || pool.poolVersion >= 3) return;
+        if (pool.poolVersion < 1 && !pool.AddPreviewItem("c7d08ca6b64048d9976f438fe6139525",
+            "Vampire Bat", "Killing an enemy heals 1 Player HP", ItemRarity.Legendary, 5)) return;
+        if (pool.poolVersion < 2 && !pool.AddPreviewItem(KineticBatteryId, "Kinetic Battery",
+            "Every 30m on foot, zap up to 3 enemies within 15m for 20 damage per stack.",
+            ItemRarity.Epic, 5)) return;
+
+        pool.UpdateDescription(KineticBatteryId, "45 damage per stack", "20 damage per stack");
+        pool.poolVersion = 3;
+        UnityEditor.EditorUtility.SetDirty(pool);
+        UnityEditor.AssetDatabase.SaveAssetIfDirty(pool);
+    }
+
+    private bool AddPreviewItem(string id, string title, string text, ItemRarity rarity, int limit)
+    {
+        if (items.Exists(item => item != null && (item.unlockId == id || item.displayName == title))) return true;
+        var preview = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Previews/" + title + ".prefab");
+        if (preview == null) return false;
+        items.Add(new ItemDefinition
+        {
+            unlockId = id,
+            displayName = title,
+            description = text,
+            rarity = rarity,
+            allowDuplicates = true,
+            maxStacks = limit,
+            unlockedByDefault = true,
+            previewPrefab = preview
+        });
+        return true;
+    }
+
     private void OnValidate()
     {
         // Unity duplicates the final list entry when the Inspector adds a row.

@@ -13,6 +13,13 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(0)] private float doveCarAirtime = .15f;
     private int boots, doves;
     private Q3Movement.Q3PlayerController movement;
+    private KineticBattery battery;
+
+    internal void OnFootMove(CharacterController controller, float dt)
+    {
+        if (battery != null && battery.Stacks > 0 && itemHealth != null && itemHealth.AliveOnFoot)
+            battery.OnFootMove(controller, dt);
+    }
 
     private float DoveMultiplier(int stacks) => 1f + doveBonus * stacks;
     internal float DoveTurretMultiplier(CarController car)
@@ -69,6 +76,14 @@ public sealed partial class PlayerInventory
         boots = GetStacksByName("Ultraboots");
         doves = GetStacksByName("Dove");
         helicopterStacks = GetStacksByName("RC Helicopter");
+        int cells = ownedItems.Find(item => item.definition.unlockId == InventoryItemPool.KineticBatteryId)?.stackCount ?? 0;
+        if (cells > 0 && battery == null)
+        {
+            var prefab = Resources.Load<GameObject>("KineticDischarge");
+            if (prefab != null) battery = Instantiate(prefab, transform, false).GetComponent<KineticBattery>();
+            if (battery == null) Debug.LogError("KineticDischarge prefab is missing its KineticBattery.", this);
+        }
+        if (battery != null) battery.Stacks = cells;
         // The bat and mace can be renamed independently of their effects.
         bonklerStacks = ownedItems.Find(item => item.definition.unlockId == "34cabb6e52f94572901f747348665310")?.stackCount ?? 0;
         maceStacks = ownedItems.Find(item => item.definition.unlockId == InventoryItemPool.MaceId)?.stackCount ?? 0;

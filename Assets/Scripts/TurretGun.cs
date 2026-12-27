@@ -989,7 +989,7 @@ public class TurretGun : MonoBehaviour
             if (target != null && !hitTargets.Add(target)) continue;
             tracerEnd = hit.point;
 
-            int criticalHits = RollCriticalHits(25f * luckyStacks);
+            int criticalHits = RollCriticalHits(75f * luckyStacks);
 
             float finalDamage = StandardHitDamage(hit.distance, criticalHits);
 

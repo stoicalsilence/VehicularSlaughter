@@ -232,16 +232,6 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
-  - displayName: Measuring Tape
-    requires: 2
-    description: Bullets deal +10% damage per stack for every 5m they travel.
-    rarity: 2
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 5237931153046091273, guid: 86b587996765f7f41a943070559eeb53, type: 3}
-    unlockedByDefault: 1
-    unlockId: bda957b3c1d14109984b224cb0784364
-    statModifiers: []
   - displayName: Bunny Ears
     requires: 0
     description: Improves Player Bunnyhopping
@@ -341,7 +331,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Lucky Bullet
     requires: 2
-    description: The first shot of each magazine has +25% Crit Chance per stack
+    description: The first shot of each magazine has +75% Crit Chance per stack
     rarity: 1
     allowDuplicates: 1
     maxStacks: 15
@@ -396,7 +386,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Chair of Power
     requires: 2
-    description: While standing still, gain +15% Gun Damage every second, up to +150%
+    description: While standing still, gain +10% Gun Damage every second, up to +50%
       per stack.
     rarity: 1
     allowDuplicates: 1
@@ -493,7 +483,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Set of Armor
     requires: 0
-    description: Reduces incoming damage and gain thorns damage.
+    description: Reduces incoming damage
     rarity: 1
     allowDuplicates: 1
     maxStacks: 9
@@ -501,20 +491,6 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: f484495582bb465f8e05b26dcd5eb628
     statModifiers:
-    - target: 0
-      playerStat: 5
-      carStat: 0
-      flatPerStack: 5
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 1
-    - target: 1
-      playerStat: 0
-      carStat: 19
-      flatPerStack: 5
-      percentPerStack: 0
-      stackingMode: 0
-      showOnCard: 1
     - target: 0
       playerStat: 46
       carStat: 0
@@ -758,15 +734,22 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Ultraboots
     requires: 0
-    description: 'On foot: Landing on the ground sends out a shockwave which deals
-      damage and knockback. Scales by distance fallen.'
+    description: 'On foot: Jump higher and send out a shockwave upon landing, dealing
+      damage and knockback based on distance fallen.'
     rarity: 2
     allowDuplicates: 1
     maxStacks: 3
     previewPrefab: {fileID: 3681287823610359659, guid: bfcabdb43ea74524cb8ec313f444d147, type: 3}
     unlockedByDefault: 1
     unlockId: bc832c96f92944d8942afc862f83c475
-    statModifiers: []
+    statModifiers:
+    - target: 0
+      playerStat: 18
+      carStat: 0
+      flatPerStack: 1.5
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
   - displayName: Dove
     requires: 2
     description: While airborne, deal +50% Bullet Damage per stack.
@@ -811,14 +794,29 @@ MonoBehaviour:
     statModifiers: []
   - displayName: Bowling Ball
     requires: 0
-    description: Knockbacked enemies knockback other enemies they collide with
+    description: Increase knockback and cause knocked enemies to knock back others
+      they collide with.
     rarity: 2
     allowDuplicates: 0
     maxStacks: 1
     previewPrefab: {fileID: 7470417991498086000, guid: 0535d395d090243489691e731921d36d, type: 3}
     unlockedByDefault: 1
     unlockId: 87b0cca1c0c74664bc7689833aead909
-    statModifiers: []
+    statModifiers:
+    - target: 0
+      playerStat: 22
+      carStat: 0
+      flatPerStack: 2
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
+    - target: 1
+      playerStat: 0
+      carStat: 23
+      flatPerStack: 2
+      percentPerStack: 0
+      stackingMode: 0
+      showOnCard: 1
   - displayName: Model Train
     requires: 1
     description: Take 75% less damage from ramming enemies when driving above 50
@@ -919,6 +917,16 @@ MonoBehaviour:
     unlockedByDefault: 0
     unlockId: 3e48f3fdd9b943d19c1e780af0f88b39
     statModifiers: []
+  - displayName: Measuring Tape
+    requires: 2
+    description: Bullets deal +10% damage per stack for every 5m they travel.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 5237931153046091273, guid: 86b587996765f7f41a943070559eeb53, type: 3}
+    unlockedByDefault: 1
+    unlockId: bda957b3c1d14109984b224cb0784364
+    statModifiers: []
   - displayName: Cauldron
     requires: 0
     description: Gain 4 Max HP for every 50 Kills
@@ -936,6 +944,28 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: Kinetic Battery
+    requires: 0
+    description: For every 30m travelled on foot, zap up to 3 enemies within 15m
+      for 20 damage per stack.
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 4541022878268821120, guid: 7bd92783ee8844c191d7119c87a3612a, type: 3}
+    unlockedByDefault: 1
+    unlockId: a589c6aaebf0418681473a50823460d2
+    statModifiers: []
+  - displayName: The Big Spiky Bonkler
+    requires: 0
+    description: 'On foot: Every 2 seconds, deal your thorns damage to all enemies
+      within 5m.'
+    rarity: 2
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 5225491883015819157, guid: 8494a5e648c73bb4a9562e69739800d6, type: 3}
+    unlockedByDefault: 1
+    unlockId: 9172ccb18f034d8a8e7c7b9d23bb8a4c
+    statModifiers: []
   - displayName: An Actual Rabbit
     requires: 0
     description: Automatic Perfect Bunnyhop (Hold down Jump) & Better Bunnyhop
@@ -1042,7 +1072,7 @@ MonoBehaviour:
   - displayName: Bootleg Nitro
     requires: 1
     description: The car leaves a trail of fire that burns enemies. Driving fast
-      widens the spread. Stacks increase damage and size.
+      widens the spread. Stacks increase damage and size. Also increases Launch Acceleration.
     rarity: 3
     allowDuplicates: 1
     maxStacks: 15
@@ -1050,10 +1080,10 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: c47706fc5bbf4d51914148171743b6e6
     statModifiers:
-    - target: 0
+    - target: 1
       playerStat: 0
-      carStat: 0
-      flatPerStack: 1
+      carStat: 34
+      flatPerStack: 4
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
@@ -1177,7 +1207,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Slow Zone
     requires: 1
-    description: With the parking brake on, slow enemies within 10m of your car by
+    description: With the parking brake on, slow enemies within 20m of your car by
       50%.
     rarity: 3
     allowDuplicates: 0
@@ -1185,17 +1215,6 @@ MonoBehaviour:
     previewPrefab: {fileID: 4654702503161196845, guid: 02d528a0ec6333a46b41ae6f09a339e1, type: 3}
     unlockedByDefault: 0
     unlockId: ad6706d8f17a401a95a376b9b428afcc
-    statModifiers: []
-  - displayName: The Big Spiky Bonkler
-    requires: 0
-    description: 'On foot: Every 2 seconds, deal your thorns damage to all enemies
-      within 5m.'
-    rarity: 3
-    allowDuplicates: 1
-    maxStacks: 5
-    previewPrefab: {fileID: 5225491883015819157, guid: 8494a5e648c73bb4a9562e69739800d6, type: 3}
-    unlockedByDefault: 1
-    unlockId: 9172ccb18f034d8a8e7c7b9d23bb8a4c
     statModifiers: []
   - displayName: Nesting Puteys
     requires: 0
@@ -1210,7 +1229,7 @@ MonoBehaviour:
     statModifiers: []
   - displayName: Weather Balloon
     requires: 1
-    description: Every 10 seconds, lightning strikes the farthest enemy in Turret
+    description: Every 5 seconds, lightning strikes the farthest enemy in Turret
       Detection Range for 200 damage. One strike per stack
     rarity: 3
     allowDuplicates: 1
@@ -1219,3 +1238,14 @@ MonoBehaviour:
     unlockedByDefault: 1
     unlockId: b450cdacd10e44319ca884444a9e1449
     statModifiers: []
+  - displayName: Vampire Bat
+    requires: 0
+    description: Killing an enemy heals 1 Player HP
+    rarity: 3
+    allowDuplicates: 1
+    maxStacks: 5
+    previewPrefab: {fileID: 4551939168205713072, guid: 1b03c44583e04744a797dbce49ffc0fa, type: 3}
+    unlockedByDefault: 1
+    unlockId: c7d08ca6b64048d9976f438fe6139525
+    statModifiers: []
+  poolVersion: 3

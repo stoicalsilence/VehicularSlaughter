@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 // One animated world mesh per impact. Damage remains instantaneous at the real hit positions.
 internal sealed class ItemImpactFX : MonoBehaviour
 {
-    private enum Kind { Stomp, Bonk, Shrapnel }
+    private enum Kind { Stomp, Bonk, Shrapnel, Discharge }
     private const int Sides = 48;
     private static readonly Vector3 Up = Vector3.up;
     private static Material material;
@@ -45,6 +45,29 @@ internal sealed class ItemImpactFX : MonoBehaviour
         var fx = Create(origin, Kind.Shrapnel, .32f);
         fx.directions = rays;
         fx.trail = tint;
+        fx.Draw(0);
+    }
+
+    private const int ArcSteps = 12;
+
+    internal static void Discharge(Vector3 origin, Vector3[] offsets, int count)
+    {
+        var fx = Create(origin, Kind.Discharge, .26f);
+        fx.hits = new Vector3[count];
+        System.Array.Copy(offsets, fx.hits, count);
+        // Keep the bends stable as the current fades, independent of frame rate.
+        fx.directions = new Vector3[count * ArcSteps];
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 end = offsets[i];
+            float spread = Mathf.Min(.38f, end.magnitude * .055f);
+            for (int k = 1; k < ArcSteps; k++)
+            {
+                float u = k / (float)ArcSteps;
+                fx.directions[i * ArcSteps + k] = end * u +
+                    Random.insideUnitSphere * (spread * Mathf.Sin(u * Mathf.PI));
+            }
+        }
         fx.Draw(0);
     }
 
@@ -117,6 +140,7 @@ internal sealed class ItemImpactFX : MonoBehaviour
             case Kind.Stomp: PressureWave(t); break;
             case Kind.Bonk: SpikeRing(t); break;
             case Kind.Shrapnel: FragmentFan(t); break;
+            case Kind.Discharge: ElectricArcs(t); break;
         }
         // Every animation has constant topology.
         bool first = mesh.vertexCount == 0;
@@ -147,6 +171,64 @@ internal sealed class ItemImpactFX : MonoBehaviour
     private static float Noise(int i) => Mathf.Repeat(i * .618034f, 1f);
     private static float Decay(float t, float start) =>
         1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, 1f, t));
+
+    private static void BoltSegment(Vector3 a, Vector3 b, float width, Color glow, Color core)
+    {
+        // Crossed ribbons stay readable from the ground and from above.
+        Vector3 axis = (b - a).normalized;
+        Vector3 side = Vector3.Cross(axis, Mathf.Abs(axis.y) > .95f ? Vector3.right : Up).normalized;
+        for (int i = 0; i < 2; i++)
+        {
+            Vector3 w = side * width;
+            Band(a, b, b + w, a + w, glow, Fade(glow, 0));
+            Band(a, b, b - w, a - w, glow, Fade(glow, 0));
+            w *= .22f;
+            Band(a - w, b - w, b + w, a + w, core, core);
+            side = Vector3.Cross(axis, side);
+        }
+    }
+
+    private void ElectricArcs(float t)
+    {
+        Color cyan = new Color(.03f, .74f, 1.65f);
+        Color white = new Color(1.35f, 1.8f, 2f);
+        float fade = Decay(t, .12f);
+        for (int i = 0; i < hits.Length; ++i)
+        {
+            Vector3 end = hits[i];
+            Vector3 a = Vector3.zero;
+            float scale = Mathf.Clamp(end.magnitude * .16f, .35f, 1f);
+            for (int k = 1; k <= ArcSteps; ++k)
+            {
+                Vector3 b = k == ArcSteps ? end : directions[i * ArcSteps + k];
+                float u = k / (float)ArcSteps;
+                // Taper at the player. Let the tail die away before the impact.
+                float pulse = fade * Mathf.Clamp01(1.8f + u - t * 3f);
+                float width = scale * (.024f + .094f * u) * (1f - .6f * t);
+                BoltSegment(a, b, width, Fade(cyan, pulse * .85f), Fade(white, pulse));
+                if (k == 6 || k == 9)
+                {
+                    Vector3 branch = (b - a) * .85f;
+                    Vector3 turn = Vector3.Cross(branch, Up).normalized * (i % 2 == 0 ? .31f : -.31f);
+                    Vector3 bend = b + branch * .55f + turn * scale;
+                    Color fork = Fade(cyan, pulse * .7f);
+                    BoltSegment(b, bend, width * .52f, fork, fork);
+                    BoltSegment(bend, bend + branch * .6f + Up * (.23f * scale), width * .25f, fork, fork);
+                }
+                a = b;
+            }
+            // A small spray at each contact replaces a point light or camera flash.
+            for (int s = 0; s < 7; s++)
+            {
+                int seed = i * 7 + s;
+                float angle = seed * 2.4f;
+                Vector3 ray = new Vector3(Mathf.Cos(angle), .9f - 1.45f * Noise(seed), Mathf.Sin(angle));
+                Vector3 tip = end + ray * ((.18f + t * (1.05f - .35f * t)) * scale) - Up * (.36f * t * t);
+                Vector3 w = Vector3.Cross(ray, Up) * (.038f * fade);
+                Tri(tip - w, tip + w, tip - ray * (.32f * fade), Fade(white, fade), Fade(cyan, 0));
+            }
+        }
+    }
 
     private void PressureWave(float t)
     {

@@ -958,7 +958,7 @@ public sealed partial class PlayerGun : MonoBehaviour
                 continue;
 
             float closeCrit = playerInventory != null ? playerInventory.BonklerCrit(targetComponent) : 0f;
-            int criticalHits = RollCriticalHits(25f * luckyBulletStacks + closeCrit);
+            int criticalHits = RollCriticalHits(75f * luckyBulletStacks + closeCrit);
 
             switch (criticalHits)
             {
