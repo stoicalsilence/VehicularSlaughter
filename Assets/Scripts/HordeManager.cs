@@ -1434,7 +1434,11 @@ public sealed partial class HordeManager : MonoBehaviour
         if (ActiveFountain != null)
         {
             XPFountain xpFountainScript = ActiveFountain.GetComponent<XPFountain>();
-            xpFountainScript.Leave();
+            // Stopping a debug encounter can unload the scene with a live fountain.
+            // Don't start its animation or create a temporary audio object on teardown.
+            if (IsRunning && xpFountainScript && xpFountainScript.isActiveAndEnabled)
+                xpFountainScript.Leave();
+            else Destroy(ActiveFountain);
         }
         ActiveFountain = null;
         fountainDisplay = null;

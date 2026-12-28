@@ -1275,7 +1275,7 @@ MonoBehaviour:
     localCenter: {x: 0, y: 0, z: 0}
     localSize: {x: 1, y: 0.21, z: 0.1}
     damageMultiplier: 2
-    detectionMode: 2
+    detectionMode: 1
     maximumFrontHitAngle: 80
   - label: Rear visor
     enabled: 1
@@ -1283,7 +1283,7 @@ MonoBehaviour:
     localCenter: {x: 0, y: 0, z: 0}
     localSize: {x: 1, y: 0.21, z: 0.1}
     damageMultiplier: 2
-    detectionMode: 2
+    detectionMode: 1
     maximumFrontHitAngle: 80
   includeAdditionalHits: 1
   gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}

@@ -3,7 +3,11 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Tarot/Effects/Emperor", fileName = "Effect_Emperor")]
 public sealed class TarotEmperorEffect : TarotEffect
 {
-    [SerializeField, Range(.01f, 1f)] private float healthMultiplier = .5f;
+    [Header("Boss health by tarot pick (%)")]
+    [SerializeField, Range(1, 100)] private int firstPick = 30;
+    [SerializeField, Range(1, 100)] private int secondPick = 45;
+    [SerializeField, Range(1, 100)] private int thirdPick = 60;
+    [SerializeField, Range(1, 100)] private int fourthPick = 75;
 
     public override TarotLifetime Lifetime => TarotLifetime.Encounter;
     public override string Label(TarotEffectContext context) => "BOSS ENCOUNTER";
@@ -12,7 +16,11 @@ public sealed class TarotEmperorEffect : TarotEffect
 
     public override ITarotEffectRuntime Activate(TarotEffectContext context)
     {
-        RunBoss boss = context.Horde.SummonBoss(TarotGameplayUtility.FindHealth(context), healthMultiplier);
+        // The director records this pick only after activation succeeds.
+        int previousPicks = context.Director ? context.Director.SelectedCardCount : 0;
+        int percent = previousPicks == 0 ? firstPick : previousPicks == 1 ? secondPick :
+            previousPicks == 2 ? thirdPick : fourthPick;
+        RunBoss boss = context.Horde.SummonBoss(TarotGameplayUtility.FindHealth(context), percent / 100f);
         if (boss == null) throw new System.InvalidOperationException("The Emperor could not summon a boss.");
         return new Runtime(context.Horde, boss);
     }

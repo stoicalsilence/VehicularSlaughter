@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Terrain-aware final encounter. The ordinary structure child owns damage and marking;
 /// the separate visual rig survives that child's destruction for the crash animation.</summary>
 [DisallowMultipleComponent]
-public sealed class HeloBoss : ArmedRunBoss
+public sealed class HeloBoss : MultipartBoss
 {
     private enum State { Intro, HighAttack, Descend, GunWindup, Strafe, Recovery, Climb, Crash, Finished }
     [Header("Model (root +Z forward; visual rig contains model AND damage target)")]
@@ -122,7 +122,7 @@ public sealed class HeloBoss : ArmedRunBoss
     private bool initialized, aborted, defeated, finished;
     private Quaternion rigRest;
     public override string DisplayName => bossName;
-    public override float HealthFraction => defeated || health==null?0f:Mathf.Clamp01(health.CurrentHealth/Mathf.Max(1f,health.MaxHealth));
+    internal override DestructibleEnemyStructure HealthPool => health;
     public override bool IsDefeated => defeated;
     public override bool IsFinished => finished;
     public override Transform AutomaticTarget => !defeated && health!=null && health.IsTargetable ? health.transform : null;
@@ -153,7 +153,7 @@ public sealed class HeloBoss : ArmedRunBoss
         orbitAngle=Mathf.Atan2(p.x-live.x,p.z-live.z)*Mathf.Rad2Deg;
         p=AtAltitude(p,highAltitude+7f);transform.SetPositionAndRotation(p,LookHorizontal(live-p));
         attackMultiplier = damageMultiplier;
-        health.Initialize(horde, healthMultiplier, applyThreat: false);
+        health.InitializeBossPart(this, horde, healthMultiplier, primary: true);
         health.DestroyedByDamage+=OnDestroyedByDamage;
         health.KnockbackReceived += OnKnockback;
         rockets=new MoonMortarField(horde,player,maximumAirborneRockets,24);

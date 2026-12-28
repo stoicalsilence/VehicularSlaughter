@@ -19844,8 +19844,9 @@ MonoBehaviour:
     localCenter: {x: 0, y: 2.94, z: 3.8}
     localSize: {x: 1.63, y: 1.63, z: 0.78}
     damageMultiplier: 1.4
-    detectionMode: 2
+    detectionMode: 1
     maximumFrontHitAngle: 80
+  includeAdditionalHits: 0
   gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &4787004882895273806
 GameObject:

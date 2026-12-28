@@ -67,7 +67,7 @@ MonoBehaviour:
   bossPanel: {fileID: 1713816231954343843}
   bossIcon: {fileID: 3799009819863166131}
   caption: {fileID: 5970815320424396746}
-  percentage: {fileID: 10000000000000113}
+  healthText: {fileID: 10000000000000113}
   healthBar: {fileID: 6455042430095797170}
   lastStand: {fileID: 8283335023708228605}
   heading: {fileID: 6869162089443670253}
@@ -263,8 +263,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -5, y: 13}
-  m_SizeDelta: {x: -170, y: 32}
+  m_AnchoredPosition: {x: -80, y: 13}
+  m_SizeDelta: {x: -320, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2461154081084091388
 CanvasRenderer:
@@ -375,7 +375,7 @@ GameObject:
   - component: {fileID: 10000000000000112}
   - component: {fileID: 10000000000000113}
   m_Layer: 5
-  m_Name: Percentage
+  m_Name: Health Text
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -397,8 +397,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -64, y: 13}
-  m_SizeDelta: {x: 84, y: 32}
+  m_AnchoredPosition: {x: -126, y: 13}
+  m_SizeDelta: {x: 208, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &10000000000000112
 CanvasRenderer:
@@ -428,7 +428,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 68%
+  m_text: 10,200 / 15,000
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
   m_sharedMaterial: {fileID: 7027509903271924915, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
@@ -967,7 +967,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: BOSS DOWN
+  m_text: BOSS DEFEATED
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}
   m_sharedMaterial: {fileID: 7027509903271924915, guid: 52a571ef062d64d4f8e66a6ad5328601, type: 2}

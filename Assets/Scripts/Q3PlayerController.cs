@@ -375,6 +375,9 @@ namespace Q3Movement
                                               descendingOrTouching;
 
                         m_IsGrounded = controllerGrounded || probeCanGround;
+                        // Ground snapping can support a landing without Move reporting a hit.
+                        if (m_IsGrounded && descendingOrTouching && gap <= m_GroundSnapDistance)
+                            TryCollectCrate(hit.collider);
                         // A raised deck can catch a descending jump before the take-off
                         // lock expires. Require actual foot contact for that early landing.
                         if (m_IsGrounded && (m_JumpGroundLockTimer <= 0f || (controllerGrounded && almostTouching)) &&
@@ -1007,14 +1010,19 @@ namespace Q3Movement
             m_MouseLook.Init(m_Tran, m_CamTran);
         }
 
+        private bool TryCollectCrate(Collider contact)
+        {
+            if (!contact.TryGetComponent(out ItemCrate crate) &&
+                !(contact.attachedRigidbody && contact.attachedRigidbody.TryGetComponent(out crate)))
+                return false;
+            crate.TryCollect(playerInventory);
+            return true;
+        }
+
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (hit.gameObject.TryGetComponent<ItemCrate>(out ItemCrate crate))
-            {
-                playerInventory.TryOpenCrate(crate);
-            }
-            else
-            if (hit.gameObject.TryGetComponent<StatTradePickup>(out StatTradePickup corruptedCrate))
+            if (!TryCollectCrate(hit.collider) &&
+                hit.gameObject.TryGetComponent<StatTradePickup>(out StatTradePickup corruptedCrate))
             {
                 statTradeSys.TryOpen(corruptedCrate);
             }

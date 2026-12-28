@@ -46,7 +46,7 @@ public sealed class LocoCar : MonoBehaviour
         foreach(var c in hitboxes)c.enabled=false;
         if(slide)rest=slide.localPosition;
         if(pitch)pitch.localRotation=Quaternion.Euler(-roofElevation,0,0);
-        health.Initialize(manager,scale,false);
+        health.InitializeBossPart(boss, manager, scale, weapon == Armament.Engine);
         health.DestroyedByDamage+=Break;
         if(weapon!=Armament.Engine)health.HealthLost+=boss.ShareDamage;
     }

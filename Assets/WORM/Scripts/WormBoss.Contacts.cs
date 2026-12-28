@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed partial class WormBoss
+{
+    private readonly Collider[] contacts = new Collider[96];
+    private readonly HashSet<HordeEnemy> crushed = new HashSet<HordeEnemy>();
+    private Vector3 previousTip;
+    private Collider[] chassis;
+
+    // Launch through the existing knockback path instead of letting an animated
+    // kinematic collider bulldoze a driver or pin a walker beneath the ground.
+    // Upper body surfaces remain rideable when approached from above.
+    internal void FilterContact(Collider shell, Vector3 p, float radius, bool cutter)
+    {
+        if (walker && walker.enabled && (walker.transform.position - p).sqrMagnitude < 144)
+        {
+            bool ignore = cutter || phase == Phase.Fall || walker.bounds.min.y < p.y + radius * .4f;
+            if (Physics.GetIgnoreCollision(shell, walker) != ignore)
+                Physics.IgnoreCollision(shell, walker, ignore);
+        }
+        if (!vehicle || (vehicle.position - p).sqrMagnitude > 400) return;
+        foreach (var c in chassis)
+            if (c && c.enabled && !c.isTrigger && c.gameObject.activeInHierarchy && !Physics.GetIgnoreCollision(shell, c))
+                Physics.IgnoreCollision(shell, c);
+    }
+
+    private bool ClearSite(Vector3 p)
+    {
+        int count = Physics.OverlapSphereNonAlloc(p + Vector3.up * 2, 5, contacts,
+            impactLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = contacts[i];
+            if (c is TerrainCollider || c.transform.IsChildOf(transform) ||
+                c.GetComponentInParent<SceneryImpact>() || c.GetComponentInParent<HordeEnemy>() ||
+                c.GetComponentInParent<PlayerHealth>() || c.GetComponentInParent<CarController>()) continue;
+            return false;
+        }
+        return true;
+    }
+
+    // Physics contact with the moving shell is deliberately filtered. Sweep the
+    // descending cutter on every motion step so a fast plunge can't skip a car.
+    private void DiveContact(Vector3 from, Vector3 to)
+    {
+        Vector3 travel = to - from;
+        float sq = travel.sqrMagnitude;
+        if (sq < .000001f) return;
+        Vector3 nearest = from + travel * Mathf.Clamp01(Vector3.Dot(Centre - from, travel) / sq);
+        float radius = links[0].radius + (Occupied ? 1.8f : .65f);
+        if (!diveHit && age >= nextHit && (Centre - nearest).sqrMagnitude <= radius * radius)
+        {
+            diveHit = true;
+            if (Occupied) diveHitParked = true;
+            Launch(Direction(Centre - nearest, Direction(travel, heading)), diveDamage, diveLaunch);
+        }
+        if (defeated || aborted || diveHitParked || Occupied || !vehicle || age < nextParked) return;
+        Vector3 car = vehicle.worldCenterOfMass;
+        nearest = from + travel * Mathf.Clamp01(Vector3.Dot(car - from, travel) / sq);
+        radius = links[0].radius + 1.8f;
+        if ((car - nearest).sqrMagnitude > radius * radius) return;
+        diveHitParked = true;
+        nextParked = age + hitCooldown;
+        Vector3 dir = Direction(car - nearest, heading);
+        horde.TarotVehicle.TryApplyChunkyLaunch(dir * diveLaunch.x + Vector3.up * diveLaunch.y,
+            Vector3.Cross(dir, Vector3.up) * 2.4f);
+        horde.TarotVehicle.TakeVehicleDamage(diveDamage * damageScale);
+    }
+
+    private void TickContacts()
+    {
+        if (phase == Phase.Chase && age >= nextHit)
+        {
+            Vector3 nose = spine.Tip + heading * 3;
+            Vector3 delta = Centre - nose;
+            float radius = links[0].radius + (Occupied ? 1.8f : .65f);
+            if (delta.sqrMagnitude < radius * radius || !Occupied && links[0].Riding(movement))
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, heading);
+                if (Vector3.Dot(side, delta) < 0) side = -side;
+                Launch((side + heading * .36f).normalized, biteDamage, biteLaunch);
+            }
+            if (defeated || aborted) return;
+            if (!Occupied && vehicle && age >= nextParked && (vehicle.position - nose).sqrMagnitude < 36)
+            {
+                nextParked = age + hitCooldown;
+                horde.TarotVehicle.TryApplyChunkyLaunch(heading * biteLaunch.x + Vector3.up * biteLaunch.y, heading * 2);
+                horde.TarotVehicle.TakeVehicleDamage(biteDamage * damageScale);
+            }
+        }
+        if (age < nextCrush) return;
+        nextCrush = age + .09f;
+        Vector3 p = spine.Tip;
+        if (previousTip == default || (previousTip - p).sqrMagnitude > 100) previousTip = p;
+        if (p.y > Ground(p).y - 4)
+            Sweep(previousTip, p, links[0].radius, crushDamage);
+        previousTip = p;
+        // Only query the section passing through the ground. A folded underground
+        // tail shouldn't kill enemies or uproot trees above its tunnel.
+        for (int i = 1; i < links.Length; i++)
+        {
+            var link = links[i];
+            if (!link.Target) continue;
+            Vector3 centre = link.transform.position;
+            if (centre.y > Ground(centre).y + 6) continue;
+            Sweep(centre, centre, link.radius, crushDamage);
+            if (aborted || defeated) return;
+        }
+    }
+
+    private void Sweep(Vector3 from, Vector3 to, float radius, float damage)
+    {
+        int count = Physics.OverlapCapsuleNonAlloc(from, to, radius, contacts, impactLayers, QueryTriggerInteraction.Ignore);
+        crushed.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            var c = contacts[i];
+            if (!c || c is TerrainCollider || c.transform.IsChildOf(transform)) continue;
+            var tree = c.GetComponentInParent<SceneryImpact>();
+            if (tree && !tree.IsActivated)
+            {
+                Vector3 dir = Direction(tree.transform.position - to, heading);
+                tree.ActivatePhysics(tree.transform.position + Vector3.up * 1.5f, (dir + Vector3.up * .55f) * treeImpulse);
+                continue;
+            }
+            var enemy = c.GetComponentInParent<HordeEnemy>();
+            if (enemy && !enemy.IsDead && crushed.Add(enemy))
+                enemy.TakeDamage(damage, to, 14, 0);
+            if (aborted || defeated) return;
+        }
+    }
+
+    private void Blast(Vector3 p, float radius, float amount, Vector2 impulse)
+    {
+        if (Flat(Target - p).magnitude > radius + (Occupied ? 1.25f : .15f) ||
+            Centre.y > p.y + radius + 1) return;
+        Launch(Direction(Target - p, heading), amount, impulse);
+    }
+
+    private void Launch(Vector3 direction, float damage, Vector2 impulse)
+    {
+        if (age < nextHit) return;
+        nextHit = age + hitCooldown;
+        if (phase == Phase.Chase) Shake(Target, biteShake);
+        if (!horde.TarotTerrain.IsInsidePlayableArea(Target + direction * 7, 2))
+        {
+            Vector3 center = terrain.transform.position + terrain.terrainData.size * .5f;
+            direction = Direction(center - Target, -direction);
+        }
+        Vector3 velocity = direction * impulse.x + Vector3.up * impulse.y;
+        if (Occupied) Occupied.TryApplyChunkyLaunch(velocity, Vector3.Cross(direction, Vector3.up) * 2.4f);
+        else player.TryApplyChunkyLaunch(velocity);
+        DamageTarget(damage);
+    }
+}

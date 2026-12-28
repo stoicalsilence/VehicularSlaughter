@@ -11,7 +11,7 @@ public sealed class BossHealthHud : MonoBehaviour
     [Header("Boss")]
     [SerializeField] private GameObject bossPanel;
     [SerializeField] private Image bossIcon;
-    [SerializeField] private TextMeshProUGUI caption, percentage;
+    [SerializeField] private TextMeshProUGUI caption, healthText;
     [SerializeField] private HUDProgressBar healthBar;
 
     [Header("Last Stand")]
@@ -22,7 +22,8 @@ public sealed class BossHealthHud : MonoBehaviour
     private RunBoss boss;
     private HordeManager run;
     private GameObject ownedCanvas;
-    private int displayedPercent = -1;
+    private int displayedHealth = -1;
+    private string maximumText;
     private float displayedStrength = -1f;
 
     public static BossHealthHud Create(RunBoss boss, Canvas canvas, Vector2 offset, Vector2 size)
@@ -38,6 +39,8 @@ public sealed class BossHealthHud : MonoBehaviour
         hud.boss = boss;
         hud.ownedCanvas = own;
         hud.caption.text = boss.DisplayName;
+        // The hull can be destroyed before the crash animation ends.
+        hud.maximumText = FormatHealth(Mathf.CeilToInt(boss.HealthPool.MaxHealth));
         var marker = boss.GetComponentInChildren<HUDCompassMarker>();
         if (marker != null && marker.icon != null)
         {
@@ -73,13 +76,15 @@ public sealed class BossHealthHud : MonoBehaviour
 
     private void UpdateHealth()
     {
-        float fraction = Mathf.Clamp01(boss.HealthFraction);
-        healthBar.SetValue(fraction);
-        int percent = Mathf.CeilToInt(fraction * 100f);
-        if (percent == displayedPercent) return;
-        displayedPercent = percent;
-        percentage.text = $"{percent}%";
+        healthBar.SetValue(boss.HealthFraction);
+        var pool = boss.HealthPool;
+        int current = boss.IsDefeated || !pool ? 0 : Mathf.CeilToInt(pool.CurrentHealth);
+        if (current == displayedHealth) return;
+        displayedHealth = current;
+        healthText.text = $"{FormatHealth(current)} / {maximumText}";
     }
+
+    private static string FormatHealth(int hp) => hp.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
     private void UpdateLastStand()
     {

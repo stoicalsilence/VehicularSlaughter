@@ -198,6 +198,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60314f5e2fc7b8b4dbaf427ac1ea37c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  maxHealth: 24000
+  primaryDamageMultiplier: 1.75
+  damageTakenSound: {fileID: 8300000, guid: a8e8431d4aa85ae4a972c957e4e3d4f5, type: 3}
+  hitSoundVolume: 0.7
+  hitSoundInterval: 0.12
+  hitSoundRange: 80
   boardingDelay: 6
   dischargeWarning: 2
   dischargeDamage: 15

@@ -36,6 +36,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
 
     private Collider[] solidColliders;
     private float currentHealth, effectiveHealth, nextHitSound;
+    private float hitVolume = .7f, hitInterval = .12f, hitRange = 80f;
     private bool dead, initialized;
     private HordeManager horde;
     private StructureHealthBar healthBar;
@@ -69,6 +70,20 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
         effectiveHealth = Mathf.Max(1f, maxHealth);
         currentHealth = effectiveHealth;
     }
+    internal void InitializeBossPart(MultipartBoss boss, HordeManager manager, float scale, bool primary = false)
+    {
+        if (primary)
+        {
+            maxHealth = boss.maxHealth;
+            directDamageMultiplier = boss.primaryDamageMultiplier;
+        }
+        hitSound = boss.damageTakenSound;
+        hitVolume = boss.hitSoundVolume;
+        hitInterval = boss.hitSoundInterval;
+        hitRange = boss.hitSoundRange;
+        Initialize(manager, scale, false);
+    }
+
     // Called immediately after runtime terrain placement, before the next Update.
     public void Initialize(HordeManager manager, float healthMultiplier = 1f, bool applyThreat = true)
     {
@@ -138,17 +153,20 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     private void ApplyDamage(float damage, Vector3 point, int criticalHits, bool transferred = false)
     {
         if (!transferred) damage *= directDamageMultiplier;
-        if (!IsTargetable || damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
+        // A submerged head drops turret locks by disabling this component. Its
+        // exposed segments can still transfer damage until the whole boss dies.
+        if (dead || !gameObject.activeInHierarchy || (!transferred && !enabled) ||
+            damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         float lost = Mathf.Min(currentHealth, damage);
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         bool lethal = currentHealth <= 0f;
         if (!transferred && showDamageNumbers) DamageNumberPool.ShowDamage(GetDamageNumberPosition(point), damage, MaxHealth, lethal, criticalHits);
         HealthLost?.Invoke(lost);
         if (lethal) { Die(); return; }
-        if (!transferred && hitSound != null && Time.time >= nextHitSound)
+        if (!transferred && hitSound != null && hitVolume > 0 && Time.time >= nextHitSound)
         {
-            nextHitSound = Time.time + .12f;
-            AudioManager.Play3D(hitSound, point, .7f, 1, 1, 80);
+            nextHitSound = Time.time + hitInterval;
+            AudioManager.Play3D(hitSound, point, hitVolume, 1, 1, hitRange);
         }
     }
     private Vector3 GetDamageNumberPosition(Vector3 impact)

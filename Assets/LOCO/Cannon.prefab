@@ -11256,7 +11256,7 @@ MonoBehaviour:
     localCenter: {x: 0, y: 0, z: 0}
     localSize: {x: 1.08, y: 0.28, z: 0.12}
     damageMultiplier: 2
-    detectionMode: 2
+    detectionMode: 1
     maximumFrontHitAngle: 80
   includeAdditionalHits: 1
   gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}

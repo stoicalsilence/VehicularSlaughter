@@ -30,6 +30,7 @@ public sealed class DroneStation : MonoBehaviour
     [SerializeField] private AudioClip activationSound;
     [SerializeField] private AudioClip milestoneSound;
     [SerializeField] private AudioClip deploymentSound;
+    internal AudioClip DeploymentSound => deploymentSound;
     [SerializeField, Min(1f)] private float deploymentFullVolumeRange = 24f;
     [SerializeField, Min(1f)] private float deploymentMaxRange = 200f;
     [Header("Appearance")]

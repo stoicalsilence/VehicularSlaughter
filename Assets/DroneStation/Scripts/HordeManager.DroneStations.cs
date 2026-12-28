@@ -17,6 +17,8 @@ public sealed partial class HordeManager
     [SerializeField, Min(0)] private int maxFriendlyDrones = 3;
     [Tooltip("Optional stats override. Otherwise uses the inventory's current car stats or the persistent car turret.")]
     [SerializeField] private CarStats buddyCarStatsOverride;
+    [Tooltip("One deployment cue per group from RC Helicopter or Fragile Ornament.")]
+    [SerializeField, Range(0, 1)] private float itemBuddyVolume = .8f;
 
     [Header("Fragile Ornament")]
     [SerializeField, Min(1f)] private float ornamentBuddySeconds = 30f;
@@ -117,6 +119,8 @@ public sealed partial class HordeManager
             Vector3 offset = Quaternion.Euler(0f, i * 360f / stacks, 0f) * Vector3.forward;
             DeployBuddy(prefab, centre + Vector3.up * 1.5f + offset, Quaternion.identity, duration);
         }
+        if (droneStationPrefab && droneStationPrefab.DeploymentSound && itemBuddyVolume > 0)
+            AudioManager.Play2D(droneStationPrefab.DeploymentSound, itemBuddyVolume, priority: 64);
     }
 
     private void DeployBuddy(BuddyBot prefab, Vector3 position, Quaternion rotation, float duration)

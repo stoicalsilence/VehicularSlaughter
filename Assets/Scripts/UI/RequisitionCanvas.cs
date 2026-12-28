@@ -28,6 +28,7 @@ public sealed class RequisitionCanvas : MenuCanvas
     private PlayerLevelSystem levels;
     private System.Action finish;
     private float readyAt;
+    private SalvageMenuButton lastCard;
 
     internal void Open(SalvageMenuLayout ui, RequisitionTerminal source, PlayerInventory items,
         PlayerLevelSystem bank, System.Action onClaim)
@@ -37,6 +38,7 @@ public sealed class RequisitionCanvas : MenuCanvas
         inventory = items;
         levels = bank;
         finish = onClaim;
+        lastCard = cards[0].button;
         for (int i = 0; i < cards.Length; i++)
         {
             int index = i;
@@ -91,9 +93,9 @@ public sealed class RequisitionCanvas : MenuCanvas
                 selectOnDown = reroll.interactable ? reroll : null
             };
         }
-        reroll.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = cards[offers.Length / 2].button };
+        reroll.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = lastCard };
         if (EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(GamepadInput.Active ? cards[0].button.gameObject : null);
+            EventSystem.current.SetSelectedGameObject(GamepadInput.Active ? lastCard.gameObject : null);
         if (sound != null) AudioManager.Play2D(sound, .35f);
         var cue = tier == ItemRarity.Legendary ? legendarySound : tier == ItemRarity.Epic ? epicSound :
             tier == ItemRarity.Rare ? rareSound : null;
@@ -107,7 +109,20 @@ public sealed class RequisitionCanvas : MenuCanvas
         else if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null &&
             (GamepadInput.Active || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow) ||
              Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
-            cards[0].button.Select();
+            lastCard.Select();
+
+        // Remember the column so moving down to Restock and back up doesn't jump sideways.
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        if (selected == null || selected == lastCard.gameObject || selected == reroll.gameObject) return;
+        for (int i = 0; i < terminal.Offers.Length; i++)
+        {
+            if (selected != cards[i].button.gameObject) continue;
+            lastCard = cards[i].button;
+            var navigation = reroll.navigation;
+            navigation.selectOnUp = lastCard;
+            reroll.navigation = navigation;
+            break;
+        }
     }
 
     private void Reroll()

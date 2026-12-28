@@ -19,7 +19,21 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; UNITY_FOG_COORDS(1) };
             float4 _Tint; float _Progress,_Fill,_Scorch,_Core,_Wave,_HighContrast;
-            v2f vert(appdata v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.uv=v.uv*2-1; UNITY_TRANSFER_FOG(o,o.pos); return o; }
+            float waveFront() { return lerp(.12, 1, 1-(1-_Wave)*(1-_Wave)); }
+            v2f vert(appdata v)
+            {
+                v2f o;
+                o.uv = v.uv*2-1;
+                if (_Wave >= 0)
+                {
+                    // In wave mode _Core carries the jump clearance in metres.
+                    float crest = 1-smoothstep(.01,.085,abs(length(o.uv)-waveFront()));
+                    v.vertex.y += crest * _Core;
+                }
+                o.pos = UnityObjectToClipPos(v.vertex);
+                UNITY_TRANSFER_FOG(o,o.pos);
+                return o;
+            }
             fixed4 frag(v2f i):SV_Target
             {
                 float r=length(i.uv);
@@ -27,8 +41,19 @@ Shader "Custom/VehicularSlaughter/MoonMortarGround"
                 float4 c=_Tint;
                 if (_Wave >= 0)
                 {
-                    float waveRadius = lerp(.12, 1, 1-(1-_Wave)*(1-_Wave));
-                    c.a *= edge * (1-smoothstep(.01,.13,abs(r-waveRadius)));
+                    // A bright leading lip, dark soil and a broken wake. Keep the
+                    // lip on the collision radius even when the terrain slopes.
+                    float d = waveFront() - r;
+                    float aa = clamp(fwidth(r), .002, .025);
+                    float lip = 1-smoothstep(.012,.018+aa,abs(d));
+                    float grain = .5+.5*sin(i.uv.x*94+sin(i.uv.y*51))*sin(i.uv.y*73);
+                    float band = 1-smoothstep(.018,.056+aa,abs(d-.012*grain));
+                    float wake = (1-smoothstep(.05,.18,d))*smoothstep(.02,.05,d);
+                    float ripple = 1-smoothstep(.005,.016+aa,abs(d-.085-.016*grain));
+                    c.rgb = lerp(c.rgb,float3(.28,.047,.01),band*(.8-.42*grain));
+                    c.rgb = lerp(c.rgb,lerp(_Tint.rgb,float3(1,.97,.74),.86),lip);
+                    c.a *= saturate(band + wake*(.13+.44*grain) + ripple*.43)
+                        * (1-smoothstep(.94,1,_Wave));
                 }
                 else if (_Scorch>.5)
                 {

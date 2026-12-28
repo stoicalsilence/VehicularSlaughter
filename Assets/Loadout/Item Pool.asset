@@ -198,14 +198,14 @@ MonoBehaviour:
       playerStat: 20
       carStat: 0
       flatPerStack: 0
-      percentPerStack: 0.5
+      percentPerStack: 0.3
       stackingMode: 0
       showOnCard: 1
     - target: 1
       playerStat: 0
       carStat: 22
       flatPerStack: 0
-      percentPerStack: 0.5
+      percentPerStack: 0.3
       stackingMode: 0
       showOnCard: 1
   - displayName: Spicy Slice
@@ -616,7 +616,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: RC Helicopter
     requires: 0
-    description: For every 150 kills, deploy 1 BuddyBot per stack for 30 seconds.
+    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 3
@@ -920,7 +920,7 @@ MonoBehaviour:
     statModifiers: []
   - displayName: Measuring Tape
     requires: 2
-    description: Bullets deal +10% damage per stack for every 5m they travel.
+    description: Bullets deal +10% bonus damage for every 5 meters they travel
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5

@@ -6697,6 +6697,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHealth: 15000
+  directDamageMultiplier: 1
   scaleHealthWithThreat: 0
   xpReward: 500
   rewardCratePrefab: {fileID: 6543534515570788339, guid: fcdae842353adc847af12a2d34941d4c, type: 3}
@@ -6753,6 +6754,7 @@ MonoBehaviour:
     damageMultiplier: 2.5
     detectionMode: 1
     maximumFrontHitAngle: 80
+  includeAdditionalHits: 0
   gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &985180943832282707
 GameObject:
@@ -33344,6 +33346,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88f81b82ef0561d43adf82c5cd419a30, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  maxHealth: 24000
+  primaryDamageMultiplier: 1
+  damageTakenSound: {fileID: 8300000, guid: a8e8431d4aa85ae4a972c957e4e3d4f5, type: 3}
+  hitSoundVolume: 0.7
+  hitSoundInterval: 0.12
+  hitSoundRange: 80
   bossName: HELO
   health: {fileID: 5120963924900947944}
   visualRig: {fileID: 2897290571926277018}

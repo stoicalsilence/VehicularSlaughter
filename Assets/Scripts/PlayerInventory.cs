@@ -669,9 +669,10 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     internal ItemDefinition[] RollRequisition(ItemDefinition[] previous, out bool canReroll)
     {
-        const int slots = 3;
+        // Only the first draw flips the coin. Restocks keep this terminal's actual size.
+        int slots = previous == null ? UnityEngine.Random.Range(2, 4) : previous.Length;
         var pool = RollRarityPool(slots, out canReroll);
-        if (pool == null) return null;
+        if (pool == null || pool.Count < 2 || (previous != null && pool.Count < slots)) return null;
 
         var offers = new ItemDefinition[Mathf.Min(slots, pool.Count)];
         // Draw without replacement. Only bring back old choices if the tier runs short.

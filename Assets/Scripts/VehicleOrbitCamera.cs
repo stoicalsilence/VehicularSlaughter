@@ -63,6 +63,12 @@ public class VehicleOrbitCamera : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float runOverKickScale = 1f;
     private float runOverKick;
     private float runOverSide;
+    private float groundShock;
+    public void AddGroundShock(float strength)
+    {
+        if (isActiveAndEnabled && !RunOptions.ReducedMotion)
+            groundShock = Mathf.Max(groundShock, Mathf.Clamp01(strength));
+    }
     private Quaternion appliedKick = Quaternion.identity;
     private void Awake() { GameplayCameraOptions.Attach(GetComponent<Camera>(), true); }
     private void OnEnable() { snapOnEntry = true; }
@@ -198,6 +204,14 @@ public class VehicleOrbitCamera : MonoBehaviour
         if (RunOptions.ReducedMotion) runOverKick = 0f;
         float kick = runOverKick * runOverKick * runOverKickScale;
         appliedKick = Quaternion.Euler(-1.5f * kick, 0f, runOverSide * 1.1f * kick);
+        if (RunOptions.ReducedMotion) groundShock = 0;
+        if (groundShock > 0)
+        {
+            float t = Time.time * 25;
+            appliedKick *= Quaternion.Euler((Mathf.PerlinNoise(0, t) - .5f) * 9 * groundShock,
+                0, (Mathf.PerlinNoise(2, t) - .5f) * 6 * groundShock);
+            groundShock = Mathf.MoveTowards(groundShock, 0, Time.deltaTime);
+        }
         transform.rotation *= appliedKick;
     }
 
@@ -257,6 +271,7 @@ public class VehicleOrbitCamera : MonoBehaviour
         transform.rotation *= Quaternion.Inverse(appliedKick);
         appliedKick = Quaternion.identity;
         runOverKick = 0f;
+        groundShock = 0f;
         // Avoid leaving the cursor hidden if this component is disabled at runtime.
         if (lockCursor)
             SetCursorLocked(false);

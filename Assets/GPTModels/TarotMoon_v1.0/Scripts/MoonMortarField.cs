@@ -453,7 +453,7 @@ internal sealed class MoonMortarField
         private readonly float radius, offset;
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         public GroundDisc(Transform parent, Terrain terrain, Vector3 p, float radius, float offset, Material material,
-            string name, bool highContrast = false, Transform platform = null)
+            string name, bool highContrast = false, Transform platform = null, bool detailed = false)
         {
             if (highContrast || platform) block.SetFloat("_HighContrast", 1f);
             go = new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
@@ -461,7 +461,10 @@ internal sealed class MoonMortarField
             go.transform.position = p;
             renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
-            const int segments = 40, rings = 4;
+            // A large shockwave needs more samples than a small shell marker,
+            // otherwise the expanding rim disappears under rolling terrain.
+            int rings = detailed ? Mathf.Clamp(Mathf.CeilToInt(radius / 1.8f), 4, 28) : 4;
+            int segments = Mathf.Max(40, rings * 5);
             this.terrain = terrain; this.radius = radius; this.offset = Mathf.Max(.01f,offset);
             vertices = new Vector3[1+segments*rings]; uv = new Vector2[vertices.Length];
             var triangles = new int[segments*3 + (rings-1)*segments*6]; int k = 0;

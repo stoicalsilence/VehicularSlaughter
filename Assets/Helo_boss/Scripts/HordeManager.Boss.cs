@@ -117,7 +117,7 @@ public sealed partial class HordeManager
         Destroy(boss.gameObject);
     }
 
-    private bool TryStartBoss()
+    private bool TryStartBoss(Type forced = null)
     {
         if (!IsRunning || bossAttempted || BossEncounterStarted || !enableFinalBoss) return false;
         bossAttempted = true;
@@ -125,10 +125,11 @@ public sealed partial class HordeManager
         if (health == null && player != null) health = player.GetComponentInChildren<PlayerHealth>();
         if (health == null || health.CurrentHealth <= 0f || terrainGenerator == null || terrainGenerator.terrain == null)
         { Debug.LogWarning("Final boss: missing living player or generated Terrain. Continuing the original run.",this); return false; }
-        activeBoss = CreateBoss(health, 1f);
+        activeBoss = CreateBoss(health, 1f, forced);
         if (activeBoss == null)
         {
-            Debug.LogWarning("Final boss pool has no usable prefabs. Assign the generated HELO prefab; continuing the original run.",this);
+            Debug.LogWarning(forced == null ? "Final boss pool has no usable prefabs." :
+                "Could not start " + forced.Name + ". Check the boss pool and active summons.", this);
             return false;
         }
         BossEncounterStarted = true;
@@ -152,7 +153,7 @@ public sealed partial class HordeManager
         catch (Exception ex) { Debug.LogException(ex, this); return null; }
     }
 
-    private RunBoss CreateBoss(PlayerHealth health, float healthMultiplier)
+    private RunBoss CreateBoss(PlayerHealth health, float healthMultiplier, Type forced = null)
     {
         // Snapshot difficulty at spawn, independent of the horde's time ramp and Last Stand.
         float difficulty = RunChallenge.Active == ChallengeId.Long
@@ -160,7 +161,9 @@ public sealed partial class HordeManager
         var candidates = new List<RunBoss>();
         if (bossPool != null) foreach (var prefab in bossPool)
             if (IsUsableBoss(prefab) && !candidates.Contains(prefab) &&
-                !(prefab is LocoBoss && summonedBoss is LocoBoss)) candidates.Add(prefab);
+                (forced == null || forced.IsInstanceOfType(prefab)) &&
+                !(prefab is LocoBoss && summonedBoss is LocoBoss) &&
+                !(prefab is WormBoss && summonedBoss is WormBoss)) candidates.Add(prefab);
         while (candidates.Count > 0)
         {
             int index = Random.Range(0,candidates.Count);
@@ -220,10 +223,20 @@ public sealed partial class HordeManager
         if (boss != null) { boss.Abort(); Destroy(boss.gameObject); }
     }
     [ContextMenu("Debug/Spawn Final Boss Now (Play Mode)")]
-    private void DebugSpawnFinalBoss()
+    private void DebugSpawnFinalBoss() => DebugStartBoss(null);
+    [ContextMenu("Debug/Force HELO (Play Mode)")]
+    private void DebugHelo() => DebugStartBoss(typeof(HeloBoss));
+    [ContextMenu("Debug/Force LOCO (Play Mode)")]
+    private void DebugLoco() => DebugStartBoss(typeof(LocoBoss));
+    [ContextMenu("Debug/Force WORM (Play Mode)")]
+    private void DebugWorm() => DebugStartBoss(typeof(WormBoss));
+
+    public void DebugStartBoss(Type forced)
     {
         if (!Application.isPlaying || !IsRunning || BossEncounterStarted || Time.timeScale <= 0f) return;
+        bool previous = bossAttempted;
         bossAttempted = false;
-        if (TryStartBoss()) { ElapsedSeconds = Mathf.Max(ElapsedSeconds,runDuration); CalculateThreat(); RefreshHUD(); }
+        if (TryStartBoss(forced)) { ElapsedSeconds = Mathf.Max(ElapsedSeconds,runDuration); CalculateThreat(); RefreshHUD(); }
+        else bossAttempted = previous;
     }
 }

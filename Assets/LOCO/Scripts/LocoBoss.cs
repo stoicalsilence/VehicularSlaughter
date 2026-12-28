@@ -2,11 +2,11 @@ using UnityEngine;
 
 /// <summary>One encounter clock drives the entire formation. Wagons never schedule their own attacks.</summary>
 [RequireComponent(typeof(LocoTrack))]
-public sealed partial class LocoBoss : ArmedRunBoss
+public sealed partial class LocoBoss : MultipartBoss
 {
     [Header("Train formation")]
     [SerializeField] private string bossName="LOCO";
-    [Tooltip("Set boss HP and the direct damage multiplier on the engine prefab's Damage target.")]
+    [Tooltip("The engine carries the shared boss health pool.")]
     public LocoCar locomotive;
     [Tooltip("Front to back. Each prefab defines its own health, armament and hardpoints.")]
     public LocoCar[] wagons;
@@ -49,7 +49,7 @@ public sealed partial class LocoBoss : ArmedRunBoss
     public override bool IsDefeated=>defeated;
     public override bool IsFinished=>finished;
     private DestructibleEnemyStructure Engine=>cars!=null && cars[0]?cars[0].health:null;
-    public override float HealthFraction=>defeated || !Engine ? 0 : Engine.CurrentHealth/Engine.MaxHealth;
+    internal override DestructibleEnemyStructure HealthPool => Engine;
     public override Transform AutomaticTarget=>!defeated && Engine && cars[0].Armed ? Engine.transform:null;
     private CarController Occupied=>interactor && interactor.IsInVehicle ? interactor.currentCarController:null;
     private Vector3 Target=>Occupied?Occupied.transform.position:player.transform.position;

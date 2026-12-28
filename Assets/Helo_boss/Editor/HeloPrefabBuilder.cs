@@ -318,7 +318,8 @@ public static class HeloPrefabBuilder
             Solid(damage.gameObject,new Vector3(1.98f,-.34f,.25f),new Vector3(1.02f,1.02f,1.84f));
             var structure=damage.gameObject.AddComponent<DestructibleEnemyStructure>();
             Transform aim=Node("Turret aim",damage,new Vector3(0,0,.15f)), mark=Node("Mark above rotor",damage,new Vector3(0,2.35f,-.35f));
-            var hs=new SerializedObject(structure);Float(hs,"maxHealth",2000f);Bool(hs,"scaleHealthWithThreat",false);Float(hs,"xpReward",0f);Float(hs,"crateChance",0f);Bool(hs,"showWorldHealthBar",false);Ref(hs,"aimPoint",aim);Ref(hs,"markPoint",mark);Ref(hs,"compassIcon",icon);hs.ApplyModifiedPropertiesWithoutUndo();
+            helo.damageTakenSound = Audio("ricochetextra2");
+            var hs=new SerializedObject(structure);Float(hs,"maxHealth",helo.maxHealth);Bool(hs,"scaleHealthWithThreat",false);Float(hs,"xpReward",0f);Float(hs,"crateChance",0f);Bool(hs,"showWorldHealthBar",false);Ref(hs,"aimPoint",aim);Ref(hs,"markPoint",mark);Ref(hs,"compassIcon",icon);hs.ApplyModifiedPropertiesWithoutUndo();
             var weak=damage.gameObject.AddComponent<WeakpointZones>();var ws=new SerializedObject(weak);var zs=Property(ws,"zones");zs.arraySize=3;
             var sensorAnchor=Node("Sensor weakpoint",damage,new Vector3(0,.21f,2.19f));var coreAnchor=Node("Cooling weakpoint",damage,new Vector3(0,-.65f,.17f));var recovery=Node("Recovery weakpoint",damage,new Vector3(0,-.65f,.17f));
             Zone(zs,0,"Sensor cluster",sensorAnchor,new Vector3(1.55f,.7f,.95f),2f);Zone(zs,1,"Cooling core",coreAnchor,new Vector3(1.54f,.64f,1.45f),2f);Zone(zs,2,"Exposed recovery core",recovery,new Vector3(1.54f,.7f,1.45f),2.5f);ws.ApplyModifiedPropertiesWithoutUndo();recovery.gameObject.SetActive(false);
