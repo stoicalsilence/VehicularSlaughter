@@ -166,7 +166,7 @@ MonoBehaviour:
       flatPerStack: 0.7
       percentPerStack: 0
       stackingMode: 0
-      showOnCard: 1
+      showOnCard: 0
   - displayName: Putey (Happy)
     requires: 0
     description: Increases your car's maximum durability

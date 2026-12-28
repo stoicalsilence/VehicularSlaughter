@@ -21,6 +21,11 @@ public sealed class HudWidgets : ScriptableObject
     public HUDCorruptionAtmosphere corruption;
     public HUDRewardAtmosphere progression;
 
+    [Header("Kitchen Timer")]
+    public TextMeshProUGUI grenadeReduction;
+    public AudioClip kitchenTimerSound;
+    [Range(0f, 1f)] public float kitchenTimerVolume = .65f;
+
     private static HudWidgets current;
     public static HudWidgets Current
     {

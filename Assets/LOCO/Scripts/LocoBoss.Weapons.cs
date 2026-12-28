@@ -32,6 +32,8 @@ public sealed partial class LocoBoss
     [Header("Siege cannon")]
     public GameObject shell, cannonImpact;
     public AudioClip chargeSound, cannonSound, cannonImpactSound;
+    [Tooltip("Solid cover that stops the cannon and shields targets from its blast. Triggers, characters and LOCO are ignored.")]
+    public LayerMask cannonCover = 1 | (1 << 7) | (1 << 10);
     [Min(1)] public float cannonRange=245, shellSpeed=185, cannonRadius=9;
     [Min(.4f)] public float telegraphSeconds=2.25f;
     [Min(0)] public float cannonLead=1.25f, cannonDamage=32, cannonCarDamage=28;
@@ -97,7 +99,7 @@ public sealed partial class LocoBoss
             if(range>cannonRange || range<10 || !rounds.TryGround(Target+
                 Vector3.ClampMagnitude(Velocity*cannonLead,maximumLead),1,out car.LockedPoint))return false;
             car.TimeLeft=telegraphSeconds;
-            car.Warning=new MoonMortarField.GroundDisc(transform,horde.TarotTerrain.terrain,car.LockedPoint,
+            car.Warning=new MoonMortarField.GroundDisc(transform,horde.TarotTerrain.terrain,CannonEndpoint(from,car.LockedPoint),
                 cannonRadius,.13f,marker,"LOCO cannon lock",true);
             car.Warning.Update(0,danger,.18f,false);
             if(chargeSound)AudioManager.Play2D(chargeSound,weaponVolume*.73f);
@@ -128,6 +130,11 @@ public sealed partial class LocoBoss
         return true;
     }
 
+    private Vector3 CannonEndpoint(Vector3 from,Vector3 target)
+    {
+        return rounds.TraceCover(from,target,cannonCover,this,out RaycastHit hit) ? hit.point : target;
+    }
+
     private void TickOrder(LocoCar car,float dt)
     {
         car.TimeLeft-=dt;
@@ -141,6 +148,10 @@ public sealed partial class LocoBoss
         Vector3 from=barrel.position;
         if(siege)
         {
+            // The muzzle moves with the train during windup. Keep the original aim
+            // point so cover can enter or leave the line before the shot fires.
+            Vector3 endpoint=CannonEndpoint(from,aim);
+            car.Warning.FollowImpact(endpoint);
             float t=1-Mathf.Clamp01(car.TimeLeft/telegraphSeconds);
             Color tint=Color.Lerp(danger,new Color(1,.86f,.36f,.96f),t*t*t);
             car.Warning.Update(t,tint,.16f+.28f*t,false);
@@ -148,7 +159,7 @@ public sealed partial class LocoBoss
             {
                 car.sight.enabled=true;
                 car.sight.SetPosition(0,from);
-                car.sight.SetPosition(1,aim+Vector3.up*.15f);
+                car.sight.SetPosition(1,endpoint);
                 car.sight.startColor=car.sight.endColor=tint;
                 car.sight.widthMultiplier=.045f+.12f*t*t;
             }
@@ -169,33 +180,23 @@ public sealed partial class LocoBoss
             return;
         }
         if(!rounds.HasCapacity){car.Cancel();return;}
-        float flight=siege?Mathf.Max(.22f,Vector3.Distance(from,aim)/shellSpeed):rocketFlight;
-        Vector3 predicted=RocketAim(flight);
-        Vector2 jitter=Random.insideUnitCircle*scatter;
-        Vector3 offset=new Vector3(jitter.x,0,jitter.y);
+        float flight=siege?Mathf.Max(.01f,Vector3.Distance(from,aim)/shellSpeed):rocketFlight;
+        Vector3 offset=Vector3.zero;
         Vector3 landing=aim;
         if(car.SalvoPlatform)landing=car.SalvoPlatform.TransformPoint(car.LockedPoint);
-        else if(!siege && !rounds.TryGround(predicted+offset,1,out landing)){car.Cancel();return;}
-        float radius=siege?cannonRadius:car.SalvoPlatform?deckRocketRadius:rocketRadius;
-        // The cannon arcs over the next car and intervening hills before landing on the lock.
-        float loft=rocketLoft;
-        if(siege)
+        else if(!siege)
         {
-            var terrain=horde.TarotTerrain.terrain;
-            loft=Mathf.Max(1.2f,Vector3.Distance(from,landing)*Mathf.Max(0,barrel.forward.y)*.25f);
-            for(int i=1;i<20;i++)
-            {
-                float t=i*.05f;
-                Vector3 p=Vector3.Lerp(from,landing,t);
-                float height=terrain.SampleHeight(p)+terrain.transform.position.y+.45f;
-                loft=Mathf.Max(loft,(height-p.y)/(4*t*(1-t)));
-            }
+            Vector2 jitter=Random.insideUnitCircle*scatter;
+            offset=new Vector3(jitter.x,0,jitter.y);
+            if(!rounds.TryGround(RocketAim(flight)+offset,1,out landing)){car.Cancel();return;}
         }
+        float radius=siege?cannonRadius:car.SalvoPlatform?deckRocketRadius:rocketRadius;
         var shot=new MoonMortarShot
         {
             Pilot=this,Owner=car.health,Start=from,Landing=landing,SalvoOffset=offset,
             LandingPlatform=car.SalvoPlatform,LocalLanding=car.LockedPoint,
-            Flight=flight,Height=loft,Powered=!siege,FixedAim=siege,
+            Flight=flight,Height=siege?0f:rocketLoft,Powered=!siege,FixedAim=siege,
+            CoverLayers=siege?cannonCover.value:0,
             VerticalStart=siege?0:verticalFraction,Warning=flight,WarningOffset=.13f,
             WarningFill=siege?.4f:.16f,WarningColor=danger,Marker=marker,Radius=radius,VerticalReach=radius,
             PlayerDamage=siege?cannonDamage:rocketDamage,VehicleDamage=siege?cannonCarDamage:rocketCarDamage,

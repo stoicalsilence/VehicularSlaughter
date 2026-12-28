@@ -57,8 +57,7 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     {
         ResetEffects(); tier=item.rarity; rarityColor=GetColor(tier);
         if(heading!=null){heading.text="ITEM DISCOVERED";heading.color=new Color32(218,231,237,255);}
-        if(rarityLabel!=null){rarityLabel.text=tier.ToString().ToUpperInvariant();rarityLabel.color=rarityColor;}
-        if(rarityFrame!=null){rarityFrame.borderColor=rarityColor;rarityFrame.fillColor=Color.Lerp(new Color(.10f,.15f,.19f,.96f),rarityColor,.10f);rarityFrame.Refresh();}
+        StyleRarityChip(rarityFrame, rarityLabel, tier, rarityColor);
         if(stackLabel!=null) {stackLabel.text=stacks==0?"NEW ITEM":$"STACKS   {stacks} -> <color=#75EFBE>{(long)stacks+1}</color>";stackLabel.color=stacks==0?new Color32(117,239,190,255):new Color32(180,194,204,255);}
         if(banishCount!=null) banishCount.text=remaining.ToString();
         if(frame!=null){frame.fillColor=new Color(.085f,.13f,.17f,.96f);frame.borderColor=Color.Lerp(new Color(.48f,.57f,.62f),rarityColor,.6f);frame.accentColor=rarityColor;frame.Refresh();}
@@ -237,6 +236,19 @@ public sealed class HUDItemDiscovery : MonoBehaviour
     }
     private void Emit(HUDParticleBurst emitter,Color tint)
     {if(emitter==null||burstSource==null)return;emitter.color=tint;emitter.Emit(burstSource,true);}
+    internal static void StyleRarityChip(HUDPanel chip, TMP_Text label, ItemRarity rarity, Color tint)
+    {
+        if (label != null)
+        {
+            label.text = rarity.ToString().ToUpperInvariant();
+            label.color = tint;
+        }
+        if (chip == null) return;
+        chip.borderColor = tint;
+        chip.fillColor = Color.Lerp(new Color(.10f, .15f, .19f, .96f), tint, .10f);
+        chip.Refresh();
+    }
+
     private Color GetColor(ItemRarity rarity) => rarity==ItemRarity.Legendary?legendary:rarity==ItemRarity.Epic?epic:rarity==ItemRarity.Rare?rare:common;
     private void ClearBursts(){if(revealParticles!=null)revealParticles.Clear();if(rareParticles!=null)rareParticles.Clear();if(epicParticles!=null)epicParticles.Clear();if(legendaryParticles!=null)legendaryParticles.Clear();if(confirmParticles!=null)confirmParticles.Clear();if(banishParticles!=null)banishParticles.Clear();}
     private void ResetEffects(){fx?.Kill();fx=null;ClearBursts();if(rays!=null)rays.Clear();if(shine!=null)shine.Clear();if(previewMount!=null)previewMount.localScale=Vector3.one;if(previewImage!=null)previewImage.color=Color.white;}

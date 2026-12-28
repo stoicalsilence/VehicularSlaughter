@@ -31,6 +31,8 @@ public sealed class WeakpointZones : MonoBehaviour
     }
 
     [SerializeField] private Zone[] zones = { new Zone() };
+    [Tooltip("Include other colliders hit on this target before an obstruction. Useful for raised optics above the main hull.")]
+    public bool includeAdditionalHits;
     [SerializeField] private Color gizmoColor = new Color(1f, .65f, .12f, .85f);
 
     // Legacy point-only API: directional zones require a known shot direction.

@@ -663,6 +663,35 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     private ItemDefinition RollItem()
     {
+        var pool = RollRarityPool(1, out _);
+        return pool == null ? null : pool[UnityEngine.Random.Range(0, pool.Count)];
+    }
+
+    internal ItemDefinition[] RollRequisition(ItemDefinition[] previous, out bool canReroll)
+    {
+        const int slots = 3;
+        var pool = RollRarityPool(slots, out canReroll);
+        if (pool == null) return null;
+
+        var offers = new ItemDefinition[Mathf.Min(slots, pool.Count)];
+        // Draw without replacement. Only bring back old choices if the tier runs short.
+        var repeats = new List<ItemDefinition>();
+        if (previous != null)
+            foreach (var item in previous)
+                if (pool.Remove(item)) repeats.Add(item);
+
+        for (int i = 0; i < offers.Length; i++)
+        {
+            var source = pool.Count > 0 ? pool : repeats;
+            int index = UnityEngine.Random.Range(0, source.Count);
+            offers[i] = source[index];
+            source.RemoveAt(index);
+        }
+        return offers;
+    }
+
+    private List<ItemDefinition> RollRarityPool(int requested, out bool hasAlternatives)
+    {
         // One candidate list per rarity.
         List<ItemDefinition>[] candidatesByRarity =
             new List<ItemDefinition>[5];
@@ -678,6 +707,14 @@ public sealed partial class PlayerInventory : MonoBehaviour
                 candidatesByRarity[(int)item.rarity].Add(item);
         }
 
+        // Prefer complete sets. If a challenge leaves no full tier, offer as many
+        // distinct items as possible without breaking the shared rarity.
+        int required = 1;
+        if (requested > 1)
+            for (int i = 0; i < candidatesByRarity.Length; i++)
+                if (GetRarityWeight((ItemRarity)i) > 0f)
+                    required = Mathf.Max(required, Mathf.Min(requested, candidatesByRarity[i].Count));
+
         float luck = playerStats != null
             ? Mathf.Max(0f, playerStats.itemLuck)
             : 0f;
@@ -685,11 +722,11 @@ public sealed partial class PlayerInventory : MonoBehaviour
         // Calculate the available rarity weights.
         float totalWeight = 0f;
         float[] availableWeights = new float[5];
+        int availableItems = 0;
 
         for (int i = 0; i < 5; i++)
         {
-            // A rarity without eligible items cannot be selected.
-            if (candidatesByRarity[i].Count == 0)
+            if (candidatesByRarity[i].Count < required)
                 continue;
 
             ItemRarity rarity = (ItemRarity)i;
@@ -704,8 +741,10 @@ public sealed partial class PlayerInventory : MonoBehaviour
             availableWeights[i] = Mathf.Max(0f, weight);
 
             totalWeight += availableWeights[i];
+            if (availableWeights[i] > 0f) availableItems += candidatesByRarity[i].Count;
         }
 
+        hasAlternatives = availableItems > required;
         if (totalWeight <= 0f)
             return null;
 
@@ -737,18 +776,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
             }
         }
 
-        if (selectedRarity < 0)
-            return null;
-
-        // STAGE 2: Uniformly select an item of that rarity.
-        List<ItemDefinition> selectedPool =
-            candidatesByRarity[selectedRarity];
-
-        int selectedIndex = UnityEngine.Random.Range(
-            0,
-            selectedPool.Count);
-
-        return selectedPool[selectedIndex];
+        return selectedRarity < 0 ? null : candidatesByRarity[selectedRarity];
     }
 
     private float GetRarityWeight(ItemRarity rarity)
@@ -1684,6 +1712,42 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     // Evaluate the same stack calculation on a copy. Looking at a crate must never
     // consume a fractional round, advance a reload bonus or trigger a one-shot item.
+    internal string OfferDescription(ItemDefinition item)
+    {
+        string description = item.description;
+
+        if (item.displayName == "Coin of Quaternius" &&
+            playerStats != null)
+        {
+            float currentLuck = playerStats.itemLuck;
+            float futureLuck = currentLuck + 3f;
+
+            if (TryGetRarityDropChance(
+                    ItemRarity.Epic, currentLuck, out float epicBefore) &&
+                TryGetRarityDropChance(
+                    ItemRarity.Epic, futureLuck, out float epicAfter))
+            {
+                description +=
+                    "<color=#BFA0FF>Epic Drops:</color> " +
+                    $"{epicBefore:0.0}% -> " +
+                    $"<color=#7DFF91>{epicAfter:0.0}%</color>";
+            }
+
+            if (TryGetRarityDropChance(
+                    ItemRarity.Legendary, currentLuck, out float legendaryBefore) &&
+                TryGetRarityDropChance(
+                    ItemRarity.Legendary, futureLuck, out float legendaryAfter))
+            {
+                description +=
+                    "\n<color=#FFCA55>Legendary Drops:</color> " +
+                    $"{legendaryBefore:0.0}% -> " +
+                    $"<color=#7DFF91>{legendaryAfter:0.0}%</color>";
+            }
+        }
+
+        return WithStatComparisons(item, description);
+    }
+
     private string WithStatComparisons(ItemDefinition item, string description)
     {
         var text = new System.Text.StringBuilder(description);
@@ -1866,39 +1930,8 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
         if (descriptionText != null)
         {
-            string description = offeredItem.description;
-
-            if (offeredItem.displayName == "Coin of Quaternius" &&
-                playerStats != null)
-            {
-                float currentLuck = playerStats.itemLuck;
-                float futureLuck = currentLuck + 3f;
-
-                if (TryGetRarityDropChance(
-                        ItemRarity.Epic, currentLuck, out float epicBefore) &&
-                    TryGetRarityDropChance(
-                        ItemRarity.Epic, futureLuck, out float epicAfter))
-                {
-                    description +=
-                        "<color=#BFA0FF>Epic Drops:</color> " +
-                        $"{epicBefore:0.0}% -> " +
-                        $"<color=#7DFF91>{epicAfter:0.0}%</color>";
-                }
-
-                if (TryGetRarityDropChance(
-                        ItemRarity.Legendary, currentLuck, out float legendaryBefore) &&
-                    TryGetRarityDropChance(
-                        ItemRarity.Legendary, futureLuck, out float legendaryAfter))
-                {
-                    description +=
-                        "\n<color=#FFCA55>Legendary Drops:</color> " +
-                        $"{legendaryBefore:0.0}% -> " +
-                        $"<color=#7DFF91>{legendaryAfter:0.0}%</color>";
-                }
-            }
-
             descriptionText.richText = true;
-            descriptionText.text = WithStatComparisons(offeredItem, description);
+            descriptionText.text = OfferDescription(offeredItem);
         }
 
         if (banishCountText != null)

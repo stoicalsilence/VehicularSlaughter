@@ -1027,7 +1027,12 @@ public sealed partial class PlayerGun : MonoBehaviour
                         Collider other = hits[j].collider;
                         if (!BossRocketTarget.IsWeaponHit(other)) continue;
                         var otherOwner = other.GetComponentInParent<ITurretDamageable>() as Component;
-                        if (otherOwner == targetComponent) continue;
+                        if (otherOwner == targetComponent)
+                        {
+                            // A raised visor may sit beyond the first hull collider.
+                            if (zones.includeAdditionalHits) hitBounds.Encapsulate(other.bounds);
+                            continue;
+                        }
                         depth = Mathf.Max(0f, gap - .0001f);
                         break;
                     }

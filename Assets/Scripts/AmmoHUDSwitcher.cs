@@ -76,14 +76,15 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
         hasMode = true;
 
         bool hasEye = !inVehicle && playerGun != null && playerGun.EvilEyeBonusDamage >= 0;
-        bool hasBeacon = radio != null && radio.HasBeacon;
-        if (hasBeacon)
+        float beaconRemaining = radio != null ? radio.BeaconCooldownRemaining : 0f;
+        bool showBeacon = beaconRemaining > 0f && radio.HasBeacon;
+        if (showBeacon)
         {
             if (beaconBadge == null)
                 beaconBadge = Instantiate(HudWidgets.Current.beacon, show.transform, false);
             else if (beaconBadge.transform.parent != show.transform)
                 beaconBadge.transform.SetParent(show.transform, false);
-            beaconBadge.Present(radio.BeaconCooldownRemaining, hasEye);
+            beaconBadge.Present(beaconRemaining, hasEye);
         }
         else if (beaconBadge != null && beaconBadge.gameObject.activeSelf)
             beaconBadge.gameObject.SetActive(false);
@@ -92,7 +93,7 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
         {
             if (chairBadge == null)
                 chairBadge = Instantiate(HudWidgets.Current.chair, playerAmmoRoot.transform, false);
-            chairBadge.Present(inventory.ChairPercent, inventory.ChairFull, hasEye, hasBeacon);
+            chairBadge.Present(inventory.ChairPercent, inventory.ChairFull, hasEye, showBeacon);
         }
         else if (chairBadge != null && chairBadge.gameObject.activeSelf)
             chairBadge.gameObject.SetActive(false);

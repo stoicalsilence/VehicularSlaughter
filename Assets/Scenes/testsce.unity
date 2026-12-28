@@ -184170,6 +184170,11 @@ MonoBehaviour:
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+  - label: Requisition Terminal
+    prefab: {fileID: 809064706777270698, guid: 6c5dfca6991a7b0428944b06115116e5, type: 3}
+    amount: 3
+    alignToTerrain: 1
+    randomYaw: 1
   - label: Barrier
     prefab: {fileID: 8763940308813794617, guid: af7dbd0631f976e4aa21555c17f9676b, type: 3}
     amount: 3

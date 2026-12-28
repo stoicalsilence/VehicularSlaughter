@@ -20,6 +20,7 @@
 ## Working in this repository
 
 - When modeling, reuse the project's ambientCG materials unless the model needs a new material.
+- Avoid decorative diagonal stripes, slashes, and rows of slanted bars on models.
 - Implement new features in a way it's simple for a human to take over and iterate over it once you are done with a task. Reuse existing data and expose settings in the Inspector.
 - Check `git status` first. Preserve existing user edits, especially scene, prefab, terrain, and generated asset changes.
 - Put editor-only code under `Assets/Editor` or guard it with `#if UNITY_EDITOR`. Keep runtime code compatible with the project's Unity version and installed packages (`Packages/manifest.json`).

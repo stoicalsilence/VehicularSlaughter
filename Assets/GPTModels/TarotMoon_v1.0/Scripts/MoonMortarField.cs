@@ -13,6 +13,9 @@ internal struct MoonMortarShot
     public Vector3 VehicleLaunch;
     public bool Parked, Structures, Falloff;
     public LayerMask Layers;
+    // Opt-in straight shots. Other artillery retains its existing ballistic path and splash.
+    public int CoverLayers;
+    public Vector3 ImpactNormal;
     public DestructibleEnemyStructure Owner;
     public GameObject Shell, Launch, Impact;
     public Material Marker;
@@ -67,6 +70,7 @@ internal sealed class MoonMortarField
     private readonly List<Flight> flights = new List<Flight>(16);
     private readonly List<Scorch> scorches = new List<Scorch>(24);
     private readonly Collider[] overlap = new Collider[128];
+    private readonly RaycastHit[] coverHits = new RaycastHit[32];
     private readonly Dictionary<HordeEnemy, EnemyHit> enemies = new Dictionary<HordeEnemy, EnemyHit>(128);
     private readonly Dictionary<DestructibleEnemyStructure, float> structures = new Dictionary<DestructibleEnemyStructure, float>();
     private bool disposed;
@@ -81,6 +85,35 @@ internal sealed class MoonMortarField
     }
     private bool Running => !disposed && horde != null && horde.IsRunning && player != null && player.CurrentHealth > 0f;
     private float GroundHeight(Vector3 p) => terrain.SampleHeight(p) + terrain.transform.position.y;
+
+    // Use the same nearest obstruction for the sight, moving shell and blast occlusion.
+    public bool TraceCover(Vector3 from, Vector3 to, int layers, ArmedRunBoss pilot, out RaycastHit hit)
+    {
+        hit = default;
+        Vector3 delta = to - from;
+        float distance = delta.magnitude;
+        if (layers == 0 || distance < .001f) return false;
+        Vector3 direction = delta / distance;
+        RaycastHit[] hits = coverHits;
+        int count = Physics.RaycastNonAlloc(from, direction, hits, distance, layers, QueryTriggerInteraction.Ignore);
+        if (count == hits.Length)
+        {
+            hits = Physics.RaycastAll(from, direction, distance, layers, QueryTriggerInteraction.Ignore);
+            count = hits.Length;
+        }
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            if (hits[i].distance >= nearest) continue;
+            Collider c = hits[i].collider;
+            if ((pilot && c.transform.IsChildOf(pilot.transform)) || c.GetComponentInParent<HordeEnemy>() ||
+                c.GetComponentInParent<PlayerHealth>() || c.GetComponentInParent<CarController>()) continue;
+            hit = hits[i];
+            nearest = hit.distance;
+        }
+        return hit.collider != null;
+    }
+
     public bool TryGround(Vector3 p, float padding, out Vector3 ground)
     {
         ground = p;
@@ -148,7 +181,9 @@ internal sealed class MoonMortarField
                 f.Visual.AddComponent<MoonMortarPauseAudio>().Bind(f.Whistle);
             }
             // Construct warning immediately, but only display it during the configured warning window.
-            f.Warning = new GroundDisc(root.transform, terrain, s.Landing, s.Radius, s.WarningOffset,
+            Vector3 impact = TraceCover(s.Start, s.Landing, s.CoverLayers, s.Pilot, out var cover)
+                ? cover.point : s.Landing;
+            f.Warning = new GroundDisc(root.transform, terrain, impact, s.Radius, s.WarningOffset,
                 s.Marker, "Mortar impact warning", platform:s.LandingPlatform);
             f.Warning.Update(0f, s.WarningColor, s.WarningFill, false);
             f.Warning.SetVisible(s.Warning >= s.Flight - .001f);
@@ -173,12 +208,34 @@ internal sealed class MoonMortarField
         // Remove the flight before any damage callback can synchronously end this run.
         for (int i = flights.Count - 1; i >= 0 && Running; --i)
         {
-            var f = flights[i]; f.Age += dt;
+            var f = flights[i];
+            float previousAge = f.Age;
+            f.Age += dt;
             GuideRocket(f);
             var s = f.Shot;
             float t = Mathf.Clamp01(f.Age / s.Flight);
-            if (f.Visual != null) { f.Visual.transform.SetPositionAndRotation(Position(s,t),Rotation(s,t)); }
             float remaining = s.Flight - f.Age;
+            if (s.CoverLayers != 0)
+            {
+                // Sweep from the PREVIOUS position to avoid tunnelling. Re-evaluate the
+                // remaining line so moving or destroyed scenery can still change the hit.
+                Vector3 from = Position(s, previousAge / s.Flight);
+                if (TraceCover(from, s.Landing, s.CoverLayers, s.Pilot, out var cover))
+                {
+                    float speed = Vector3.Distance(s.Start, s.Landing) / s.Flight;
+                    remaining = cover.distance / Mathf.Max(.001f, speed) - dt;
+                    if (remaining <= 0f)
+                    {
+                        s.Landing = cover.point;
+                        s.ImpactNormal = cover.normal;
+                        s.Scorch = s.Scorch && cover.collider is TerrainCollider;
+                        t = 1f;
+                    }
+                    else f.Warning.FollowImpact(cover.point);
+                }
+                else f.Warning.FollowImpact(s.Landing);
+            }
+            if (f.Visual != null) { f.Visual.transform.SetPositionAndRotation(Position(s,t),Rotation(s,t)); }
             if (remaining <= s.Warning)
             {
                 f.Warning.SetVisible(true);
@@ -270,12 +327,20 @@ internal sealed class MoonMortarField
         if (c is BoxCollider || c is SphereCollider || c is CapsuleCollider || (mesh != null && mesh.convex)) return c.ClosestPoint(p);
         return c.bounds.ClosestPoint(p);
     }
-    private static float HitFraction(Collider c, MoonMortarShot s)
+    private float HitFraction(Collider c, MoonMortarShot s)
     {
         Vector3 d = Closest(c,s.Landing + Vector3.up*.2f) - s.Landing;
         if (Mathf.Abs(d.y) > s.VerticalReach) return -1f;
         d.y = 0f; float dist = d.magnitude;
         if (dist > s.Radius) return -1f;
+        if (s.CoverLayers != 0)
+        {
+            // Start just outside the struck face, so the very wall we hit can
+            // shield a player standing immediately behind it from force and damage.
+            Vector3 normal = s.ImpactNormal == Vector3.zero ? Vector3.up : s.ImpactNormal;
+            if (TraceCover(s.Landing + normal * .06f, c.bounds.center, s.CoverLayers, s.Pilot, out _))
+                return -1f;
+        }
         return s.Falloff ? Mathf.Lerp(1f,Mathf.Clamp01(s.Edge),dist/s.Radius) : 1f;
     }
     private static Vector3 BlastDirection(Vector3 target, Vector3 landing)
@@ -401,7 +466,8 @@ internal sealed class MoonMortarField
             vertices = new Vector3[1+segments*rings]; uv = new Vector2[vertices.Length];
             var triangles = new int[segments*3 + (rings-1)*segments*6]; int k = 0;
             Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
-            vertices[0] = Vector3.up * Mathf.Max(.01f,offset); uv[0] = Vector2.one*.5f;
+            vertices[0] = Vector3.up * (this.offset + (platform ? 0f : terrain.SampleHeight(p) + origin.y - p.y));
+            uv[0] = Vector2.one*.5f;
             for (int r = 1; r <= rings; r++) for (int j = 0; j < segments; j++)
             {
                 float a = j*Mathf.PI*2f/segments, frac = (float)r/rings;
@@ -424,6 +490,11 @@ internal sealed class MoonMortarField
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
         }
         public void SetVisible(bool v) { if (renderer != null) renderer.enabled=v; }
+        public void FollowImpact(Vector3 p)
+        {
+            // Keep the splash footprint on the ground even for a hit partway up a wall.
+            if ((go.transform.position - p).sqrMagnitude > .01f) MoveTo(p);
+        }
         public void MoveTo(Vector3 p)
         {
             go.transform.position = p;

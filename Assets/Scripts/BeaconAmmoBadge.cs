@@ -7,7 +7,7 @@ public sealed class BeaconAmmoBadge : MaskableGraphic
     [SerializeField] private TextMeshProUGUI label;
     [SerializeField] private float eyeSpacing = 118f;
     private Vector2 home;
-    private int tenths = -1;
+    private int seconds = -1;
 
     protected override void Awake()
     {
@@ -19,12 +19,10 @@ public sealed class BeaconAmmoBadge : MaskableGraphic
     {
         if (!gameObject.activeSelf) gameObject.SetActive(true);
         rectTransform.anchoredPosition = home + (besideEye ? Vector2.left * eyeSpacing : Vector2.zero);
-        int next = Mathf.CeilToInt(remaining * 10f);
-        if (next == tenths) return;
-        bool ready = next == 0;
-        if (tenths < 0 || ready != (tenths == 0)) SetVerticesDirty();
-        tenths = next;
-        label.text = ready ? "READY" : RewardNumbers.Duration(tenths / 10f);
+        int next = Mathf.CeilToInt(remaining);
+        if (next == seconds) return;
+        seconds = next;
+        label.text = $"{seconds}s";
     }
 
     protected override void OnPopulateMesh(VertexHelper vh)
@@ -33,27 +31,22 @@ public sealed class BeaconAmmoBadge : MaskableGraphic
         Rect r = rectTransform.rect;
         Vector2 tip = new Vector2(r.xMin, r.center.y);
         Color32 dark = new Color32(25, 38, 45, 227);
-        Color32 signal = tenths == 0 ? new Color32(255, 191, 87, 255) : new Color32(169, 166, 157, 255);
         Quad(vh, tip, new Vector2(r.xMin+10, r.yMax), r.max, new Vector2(r.xMax, r.yMin), dark);
         Quad(vh, tip, new Vector2(r.xMax, r.yMin), new Vector2(r.xMin+10, r.yMin), tip, dark);
 
-        Vector2 center = tip + new Vector2(20, 2);
-        Quad(vh, center + new Vector2(-4,-10), center, center, center + new Vector2(4,-10), signal);
-        Quad(vh, center + Vector2.left*2.5f, center + Vector2.up*2.5f,
-            center + Vector2.right*2.5f, center + Vector2.down*2.5f, signal);
-        for (int side = -1; side <= 1; side += 2)
+        // Side profile of the beacon chip. Space the pins for readability at HUD scale.
+        Color32 metal = new Color32(220, 230, 233, 255);
+        void Strip(float x, float y, float width, float height, Color32 tint)
         {
-            Vector2 previous = new Vector2(side * Mathf.Cos(.8f), -Mathf.Sin(.8f));
-            for (int i = 1; i <= 8; i++)
-            {
-                float angle = -.8f + i * .2f;
-                Vector2 dir = new Vector2(side * Mathf.Cos(angle), Mathf.Sin(angle));
-                for (int radius = 5; radius <= 9; radius += 4)
-                    Quad(vh, center + previous * radius, center + dir * radius,
-                        center + dir * (radius + 1.6f), center + previous * (radius + 1.6f), signal);
-                previous = dir;
-            }
+            Vector2 p = tip + new Vector2(x, y);
+            Quad(vh, p, p + Vector2.up * height, p + new Vector2(width, height), p + Vector2.right * width, tint);
         }
+        Strip(12, -1, 32, 7, metal);
+        Strip(14, 6, 28, 1, metal);
+        Strip(14, 1, 28, 4, dark);
+        Strip(16, 2, 2, 2, metal);
+        for (int pin = 0; pin < 8; pin++)
+            Strip(13 + pin * 4, -7, 2, 6, metal);
     }
 
     private static void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 tint)

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Shared studio for build rows, unlocks and printer thumbnails.
+// Shared studio for build rows, unlocks and item offers.
 internal sealed class ItemPortraits : MonoBehaviour
 {
     private sealed class Row
@@ -68,6 +68,10 @@ internal sealed class ItemPortraits : MonoBehaviour
         return instance;
     }
 
+    internal static ItemPortraits StartOffers(RectTransform viewport, float speed) =>
+        StartAtlas("Requisition portraits", viewport, speed, 2, 640);
+
+    internal void BindOffer(RawImage image, ItemDefinition item) => AddRow(image, item.previewPrefab, null);
     internal void BindTile(PrinterTile tile) => AddRow(tile.artwork, tile.Item.previewPrefab, tile);
 
     internal static void Bind(RectTransform viewport, RawImage image, GameObject prefab, float speed)
@@ -177,7 +181,10 @@ internal sealed class ItemPortraits : MonoBehaviour
         if (prefab == null) return null;
         var pivot = new GameObject("Item turntable").transform;
         pivot.SetParent(transform, false);
+        // Disable gameplay colliders before the preview enters the physics world.
+        pivot.gameObject.SetActive(false);
         var model = ItemPreviewModel.Create(prefab, pivot, Layer);
+        pivot.gameObject.SetActive(true);
         if (!ItemPreviewModel.BoundsOf(model, out Bounds bounds))
         {
             Destroy(pivot.gameObject);

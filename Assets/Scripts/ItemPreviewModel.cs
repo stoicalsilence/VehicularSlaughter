@@ -25,7 +25,7 @@ internal sealed class ItemPreviewModel : MonoBehaviour
         // The decoy uses the actual car prefab. Its black rubber and body panels
         // rely on reflections that are absent from our diffuse-only studio.
         bool vehicle = GetComponentInChildren<WheelCollider>(true) != null;
-        foreach (var renderer in GetComponentsInChildren<MeshRenderer>())
+        foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
         {
             var slots = renderer.sharedMaterials;
             for (int i = 0; i < slots.Length; i++)

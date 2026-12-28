@@ -158,6 +158,7 @@ Transform:
   m_Children:
   - {fileID: 6454056986819673635}
   - {fileID: 4709199906073707195}
+  - {fileID: 6256403595812324892}
   m_Father: {fileID: 425711850973479511}
   m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -11091,6 +11092,7 @@ GameObject:
   - component: {fileID: 5479998109407903661}
   - component: {fileID: 1643071576718726920}
   - component: {fileID: 8782350986957900636}
+  - component: {fileID: 233576445702144307}
   m_Layer: 7
   m_Name: Damage target
   m_TagString: Untagged
@@ -11235,6 +11237,29 @@ BoxCollider:
   serializedVersion: 2
   m_Size: {x: 0.96, y: 0.2, z: 6.6}
   m_Center: {x: 2.21, y: 0.95, z: 0}
+--- !u!114 &233576445702144307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8389165449838074892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35f2c879eac074647a6e5db7223080f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  zones:
+  - label: Turret visor
+    enabled: 1
+    anchor: {fileID: 6256403595812324892}
+    localCenter: {x: 0, y: 0, z: 0}
+    localSize: {x: 1.08, y: 0.28, z: 0.12}
+    damageMultiplier: 2
+    detectionMode: 2
+    maximumFrontHitAngle: 80
+  includeAdditionalHits: 1
+  gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!1 &8807731041221682978
 GameObject:
   m_ObjectHideFlags: 0
@@ -11266,6 +11291,50 @@ Transform:
   m_Father: {fileID: 3507812102542733157}
   m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9045264930255093638
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6256403595812324892}
+  - component: {fileID: 8032632711382330754}
+  m_Layer: 7
+  m_Name: Turret visor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6256403595812324892
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9045264930255093638}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.92, z: 0.804}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1666801380550938588}
+  m_RootOrder: 2
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8032632711382330754
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9045264930255093638}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Size: {x: 1.08, y: 0.28, z: 0.12}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &9159679588071332353
 GameObject:
   m_ObjectHideFlags: 0

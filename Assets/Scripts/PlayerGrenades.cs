@@ -62,6 +62,7 @@ public sealed class PlayerGrenades : MonoBehaviour
 
     /// <summary>Fires whenever the stored count or maximum changes (current, maximum).</summary>
     public event Action<int, int> GrenadesChanged;
+    internal event Action<float> RechargeSkipped;
 
     private float rechargeElapsed;
     private float nextAllowedThrowTime;
@@ -121,8 +122,11 @@ public sealed class PlayerGrenades : MonoBehaviour
     internal void SkipRecharge(float seconds)
     {
         if (seconds <= 0f || CurrentGrenades >= MaxGrenades) return;
+        // A skip can carry into the next charge, but not beyond a full belt.
+        float remaining = (MaxGrenades - CurrentGrenades) * Mathf.Max(.01f, playerStats.grenadeRechargeSeconds) - rechargeElapsed;
         UpdateRecharge(seconds);
         RefreshHud();
+        if (remaining > 0f) RechargeSkipped?.Invoke(Mathf.Min(seconds, remaining));
     }
 
     internal void FillNewSlots(int previousCapacity)

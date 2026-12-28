@@ -13,6 +13,10 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
 
     private ItemPrinter printer;
     private PrinterCanvas view;
+    private RequisitionTerminal terminal;
+    private RequisitionCanvas requisition;
+    private bool showingTerminal;
+    private MenuCanvas Current => requisition != null ? (MenuCanvas)requisition : view;
     private SalvageMenuLayout layout;
     private float oldScale, readyAt;
     private CursorLockMode oldLock;
@@ -23,7 +27,10 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
     {
         if (layout != null)
         {
-            if (view == null || printer == null || !printer.isActiveAndEnabled || RunDeathSequence.Active)
+            bool missing = requisition != null
+                ? terminal == null || !terminal.isActiveAndEnabled
+                : view == null || printer == null || !printer.isActiveAndEnabled;
+            if (missing || RunDeathSequence.Active)
             {
                 Close();
                 return;
@@ -33,7 +40,8 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
             GameInput.SuppressThisFrame();
             if (closing) return;
             layout.Animate(Time.unscaledDeltaTime);
-            if (cancel) Decline();
+            if (requisition != null) requisition.Browse();
+            else if (cancel) Decline();
             else view.Browse();
             return;
         }
@@ -42,20 +50,30 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
         Vector3 position = vehicleInteractor.IsInVehicle && vehicleInteractor.currentCarController != null
             ? vehicleInteractor.currentCarController.transform.position : transform.position;
         printer = ItemPrinter.Closest(position, out float distance);
-        if (printer != null)
-            prompt.Offer(this, distance, GameInput.PrimaryKey(GameAction.WorldInteract));
+        terminal = RequisitionTerminal.Closest(position, out float terminalDistance);
+        if (distance <= terminalDistance) terminal = null;
+        if (printer != null || terminal != null)
+            prompt.Offer(this, Mathf.Min(distance, terminalDistance), GameInput.PrimaryKey(GameAction.WorldInteract));
     }
 
     public void PresentInteraction(WorldInteractionPrompt panel, bool newlySelected, bool pressed)
     {
-        if (printer == null || printer.Remaining == 0 || layout != null) return;
-        if (newlySelected)
+        if (layout != null || (terminal == null && (printer == null || printer.Remaining == 0))) return;
+        if (newlySelected || showingTerminal != (terminal != null))
         {
-            panel.Configure("3D Fabricator", "", SalvageMenuLayout.Cyan, "Duplicate an item",
+            showingTerminal = terminal != null;
+            panel.Configure(showingTerminal ? "Requisition Terminal" : "3D Fabricator", "", SalvageMenuLayout.Cyan,
+                showingTerminal ? "Choose an item" : "Duplicate an item",
                 GameInput.PrimaryKey(GameAction.WorldInteract), true);
             panel.Rows("", "", "", "");
         }
         if (!pressed || Time.timeScale <= 0f || inventory.IsOpen) return;
+        if (terminal != null && !terminal.TryOpen(inventory))
+        {
+            panel.Configure("Requisition Terminal", "", SalvageMenuLayout.Muted, "No items available",
+                GameInput.PrimaryKey(GameAction.WorldInteract), false);
+            return;
+        }
 
         layout = pauseMenu.CreateLayout();
         oldScale = Time.timeScale;
@@ -66,6 +84,12 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
+        if (terminal != null)
+        {
+            requisition = layout.Begin(layout.Screens.requisition);
+            requisition.Open(layout, terminal, inventory, levels, () => BeginClose(.32f));
+            return;
+        }
         view = layout.Begin(layout.Screens.printer);
         view.Open(layout, printer, inventory, levels, Confirm, Decline);
         readyAt = Time.unscaledTime + .2f;
@@ -89,8 +113,8 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
     private void BeginClose(float hold)
     {
         closing = true;
-        view.page.interactable = false;
-        view.page.DOFade(0f, .12f).SetDelay(hold).SetUpdate(true).OnComplete(Close);
+        Current.page.interactable = false;
+        Current.page.DOFade(0f, .12f).SetDelay(hold).SetUpdate(true).OnComplete(Close);
     }
 
     private void OnDisable() => Close();
@@ -98,10 +122,12 @@ public sealed class ItemPrinterInteractor : MonoBehaviour, IWorldInteraction
     private void Close()
     {
         if (layout == null) return;
-        if (view != null) view.page.DOKill();
+        if (Current != null) Current.page.DOKill();
+        if (requisition != null) ItemPortraits.StopReveal();
         layout.Dispose();
         layout = null;
         view = null;
+        requisition = null;
         closing = false;
         Time.timeScale = oldScale;
         Cursor.lockState = oldLock;

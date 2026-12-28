@@ -202,7 +202,7 @@ MonoBehaviour:
   dischargeWarning: 2
   dischargeDamage: 15
   dischargeLaunch: {x: 16, y: 9}
-  dischargeCharge: {fileID: 8300000, guid: d1c3cd9ec421801418139b99368edc57, type: 3}
+  dischargeCharge: {fileID: 8300000, guid: 2baa43b5596d5b4478c48f92d1016249, type: 3}
   dischargeZap: {fileID: 8300000, guid: 6de02a5572de6b44eaf62248a120ade7, type: 3}
   dischargeVolume: 0.65
   arcTint: {r: 2, g: 1.24, b: 0.025, a: 1}
@@ -255,6 +255,9 @@ MonoBehaviour:
   chargeSound: {fileID: 8300000, guid: d267354e235679d46bc23d16575a171d, type: 3}
   cannonSound: {fileID: 8300000, guid: b646448d6bc37674fa73206ed27ec0f4, type: 3}
   cannonImpactSound: {fileID: 8300000, guid: 81f92c127e5ac28409d89153a2786c36, type: 3}
+  cannonCover:
+    serializedVersion: 2
+    m_Bits: 1153
   cannonRange: 245
   shellSpeed: 185
   cannonRadius: 9

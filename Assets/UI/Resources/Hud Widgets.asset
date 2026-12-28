@@ -30,3 +30,6 @@ MonoBehaviour:
   tradeTint: {fileID: 152848739217310605, guid: b4a14f1bb41216a4d83fc46025d271f8, type: 3}
   corruption: {fileID: 3366359564192971543, guid: e1bab224cd44d9448af077c33ae64eb9, type: 3}
   progression: {fileID: 7694297109558617611, guid: c6a6d09580121b84196debb2aaf6e63d, type: 3}
+  grenadeReduction: {fileID: 3472988484787456258, guid: 934a96b173de6d74b83f3a254d518da5, type: 3}
+  kitchenTimerSound: {fileID: 8300000, guid: e2d4a5d750edd4b4c94f083f030047fe, type: 3}
+  kitchenTimerVolume: 0.65

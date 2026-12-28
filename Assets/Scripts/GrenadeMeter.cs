@@ -1,3 +1,4 @@
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,9 +50,14 @@ public sealed class GrenadeMeter : MonoBehaviour
     private Vector3 baseScale;
     private float pulseRemaining;
     private bool pulseApplied;
+    private TextMeshProUGUI reduction;
+    private Sequence reductionAnimation;
+    private float statusSize, savedSeconds;
 
     private void OnEnable()
     {
+        if (grenades != null) grenades.RechargeSkipped += ShowReduction;
+        if (statusText != null) statusSize = statusText.fontSize;
         hasSnapshot = false;
         activePulseTarget = pulseTarget != null ? pulseTarget :
             countText != null ? countText.rectTransform : null;
@@ -76,9 +82,50 @@ public sealed class GrenadeMeter : MonoBehaviour
 
     private void OnDisable()
     {
+        if (grenades != null) grenades.RechargeSkipped -= ShowReduction;
+        reductionAnimation?.Kill();
+        reductionAnimation = null;
+        if (statusText != null) statusText.fontSize = statusSize;
+        if (reduction != null) reduction.gameObject.SetActive(false);
         RestoreScale();
         pulseRemaining = 0f;
         hasSnapshot = false;
+    }
+
+    private void ShowReduction(float seconds)
+    {
+        var widgets = HudWidgets.Current;
+        if (widgets.kitchenTimerSound != null)
+            AudioManager.Play2D(widgets.kitchenTimerSound, widgets.kitchenTimerVolume);
+        if (statusText == null || widgets.grenadeReduction == null) return;
+
+        if (reduction == null)
+            reduction = Instantiate(widgets.grenadeReduction, statusText.rectTransform, false);
+
+        bool combine = reductionAnimation != null && reductionAnimation.Elapsed() < .25f;
+        savedSeconds = combine ? savedSeconds + seconds : seconds;
+        reductionAnimation?.Kill();
+        var rect = reduction.rectTransform;
+        Vector2 origin = widgets.grenadeReduction.rectTransform.anchoredPosition;
+        rect.anchoredPosition = origin;
+        reduction.text = $"-{Mathf.Max(.1f, savedSeconds):0.#}s";
+        reduction.alpha = 1f;
+        reduction.gameObject.SetActive(true);
+        statusText.fontSize = statusSize;
+        reductionAnimation = DOTween.Sequence();
+        if (!RunOptions.ReducedMotion)
+        {
+            statusText.fontSize = statusSize * (1f + rechargePulseStrength);
+            reductionAnimation.Insert(0, DOTween.To(() => statusText.fontSize, size => statusText.fontSize = size,
+                statusSize, rechargePulseDuration).SetEase(Ease.OutQuad));
+            reductionAnimation.Insert(0, rect.DOAnchorPos(origin + Vector2.up * 5f, .75f).SetEase(Ease.OutQuad));
+        }
+        reductionAnimation.Insert(.45f, DOTween.To(() => reduction.alpha, alpha => reduction.alpha = alpha, 0f, .3f));
+        reductionAnimation.OnComplete(() =>
+        {
+            reductionAnimation = null;
+            reduction.gameObject.SetActive(false);
+        });
     }
 
     private void LateUpdate()

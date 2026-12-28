@@ -1198,9 +1198,21 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 3229755546461916969}
     - target: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+      propertyPath: beamLoop
+      value: 
+      objectReference: {fileID: 8300000, guid: 32ce103c18e4aee44a25570f967f8ee6, type: 3}
+    - target: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
       propertyPath: placeSound
       value: 
       objectReference: {fileID: 8300000, guid: ab9aaaaf50fea1f45be62c75c3156902, type: 3}
+    - target: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+      propertyPath: chargeSound
+      value: 
+      objectReference: {fileID: 8300000, guid: b1046c6fe68ef2c4a90485db899139ae, type: 3}
+    - target: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
+      propertyPath: cooldownSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 7d607b69a5838e14cad9d89630e75f33, type: 3}
     - target: {fileID: 1451333473790929336, guid: 5e441b9650d4a424db69de934e40b491, type: 3}
       propertyPath: hordeDamagePerSecond
       value: 180
