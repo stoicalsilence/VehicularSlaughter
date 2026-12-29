@@ -507,8 +507,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: The Shankler
     requires: 0
-    description: 'On foot: Deal 8 bonus damage to enemies to enemies <5 meters away
-      from you'
+    description: 'On foot: Deal 8 bonus damage to enemies within 5 meters of you'
     rarity: 1
     allowDuplicates: 1
     maxStacks: 8
@@ -525,7 +524,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: The Stabler
     requires: 0
-    description: 'On foot: When killing an enemy <5 meters away from you, heal for
+    description: 'On foot: When killing an enemy within 5 meters of you, heal for
       8% of your Max Health. 10 second cooldown'
     rarity: 1
     allowDuplicates: 1
@@ -947,8 +946,8 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Kinetic Battery
     requires: 0
-    description: For every 30m travelled on foot, zap up to 3 enemies within 15m
-      for 20 damage per stack.
+    description: For every 30m travelled on foot, zap 3 enemies for 20 damage per
+      stack.
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5

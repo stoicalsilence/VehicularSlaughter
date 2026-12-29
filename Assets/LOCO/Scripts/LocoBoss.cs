@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>One encounter clock drives the entire formation. Wagons never schedule their own attacks.</summary>
@@ -43,7 +44,8 @@ public sealed partial class LocoBoss : MultipartBoss
     private float damageScale, distance, speed, age, departure, nextRam, deathClock;
     private int exploded;
     private bool defeated,finished,aborted;
-    private readonly Collider[] contacts=new Collider[64];
+    private Collider[] contacts=new Collider[64];
+    private HashSet<Component> swept = new HashSet<Component>(), previousSweep = new HashSet<Component>();
 
     public override string DisplayName=>bossName;
     public override bool IsDefeated=>defeated;
@@ -180,7 +182,11 @@ public sealed partial class LocoBoss : MultipartBoss
     {
         Transform t=car.transform;
         Vector3 p=t.position+t.up*2+(moving?t.forward*3:Vector3.zero);
-        int n=Physics.OverlapBoxNonAlloc(p,new Vector3(2.2f,2.7f,moving?2.45f:4.2f),contacts,t.rotation,impactLayers,QueryTriggerInteraction.Ignore);
+        var half = new Vector3(2.2f,2.7f,moving?2.45f:4.2f);
+        int n;
+        while((n=Physics.OverlapBoxNonAlloc(p,half,contacts,t.rotation,impactLayers,QueryTriggerInteraction.Ignore))==contacts.Length)
+            System.Array.Resize(ref contacts,contacts.Length*2);
+        swept.Clear();
         for(int i=0;i<n;i++)
         {
             Collider c=contacts[i];
@@ -192,6 +198,8 @@ public sealed partial class LocoBoss : MultipartBoss
                 tree.ActivatePhysics(tree.transform.position+Vector3.up*1.6f,(dir+Vector3.up*.35f)*treeImpulse);
                 continue;
             }
+            HitBystander(c, p, ramDamage, ramLaunch.x, swept, moving ? previousSweep : null);
+            if(aborted || defeated)return;
             if(!moving || age<nextRam)continue;
             var hitCar=c.GetComponentInParent<CarController>();
             if(hitCar && hitCar==horde.TarotVehicle)
@@ -205,6 +213,8 @@ public sealed partial class LocoBoss : MultipartBoss
                 RamPlayer(dir);
             if(aborted || defeated)return;
         }
+
+        if(moving) (previousSweep, swept) = (swept, previousSweep);
 
         // The cab is behind the nose sweep. Use actual roof contact so jumping
         // over it or standing on the first wagon doesn't trigger a second hit.

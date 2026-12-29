@@ -432,7 +432,7 @@ public sealed class HeloBoss : MultipartBoss
             Pilot=this, SalvoOffset=p-predicted,
             Start=start,Landing=landing,Height=Mathf.Max(0f,rocketLoft),Flight=flight,Warning=flight,WarningOffset=.12f,WarningFill=warningFill,WarningColor=warningColor,
             Radius=rocketRadius,VerticalReach=rocketVerticalReach,PlayerDamage=rocketPlayerDamage,VehicleDamage=rocketVehicleDamage,HordeDamage=rocketHordeDamage,
-            Knockback=rocketKnockback,PlayerLaunch=rocketPlayerLaunch,VehicleLaunch=rocketCarLaunch,Parked=false,Structures=false,Falloff=true,Edge=rocketEdgeDamage,Layers=rocketDamageLayers,
+            Knockback=rocketKnockback,PlayerLaunch=rocketPlayerLaunch,VehicleLaunch=rocketCarLaunch,Parked=false,Structures=true,StructureDamage=rocketHordeDamage,Falloff=true,Edge=rocketEdgeDamage,Layers=rocketDamageLayers,
             Owner=health,Shell=rocketPrefab,Launch=rocketLaunchFX,Impact=rocketImpactFX,Marker=groundMarkerMaterial,ShellScale=rocketScale,LaunchScale=1.2f,ImpactScale=rocketImpactScale,LaunchLifetime=1f,ImpactLifetime=5f,Tail=1.25f,
             Scorch=true,ScorchRadius=rocketRadius*.7f,ScorchLifetime=35f,ScorchFade=8f,ScorchOpacity=.72f,
             LaunchAudio=rocketLaunchSound,IncomingAudio=rocketIncomingSound,ImpactAudio=rocketImpactSound,LaunchVolume=.8f,IncomingVolume=.7f,ImpactVolume=.9f,LaunchRange=120f,IncomingRange=100f,ImpactRange=140f,IncomingLead=flight,

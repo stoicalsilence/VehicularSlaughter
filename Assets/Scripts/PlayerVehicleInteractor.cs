@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Q3Movement;
 using TMPro;
 using UnityEngine;
@@ -72,6 +73,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
     private VehicleSeat currentVehicle;
     public CarController currentCarController;
     private Transform previousParent;
+    private readonly List<Renderer> hiddenViewmodels = new List<Renderer>();
 
     private bool previousPlayerControllerEnabled;
     private bool previousCharacterControllerEnabled;
@@ -454,6 +456,21 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         return best;
     }
 
+    private void HideFirstPersonModels()
+    {
+        // Keep the weapon and radio animators alive, including a paused reload.
+        // Include inactive parts since switching away from the radio can reveal them.
+        playerCamera.GetComponentsInChildren(true, hiddenViewmodels);
+        for (int i = hiddenViewmodels.Count - 1; i >= 0; i--)
+        {
+            Renderer part = hiddenViewmodels[i];
+            if (part.forceRenderingOff)
+                hiddenViewmodels.RemoveAt(i);
+            else
+                part.forceRenderingOff = true;
+        }
+    }
+
     private void EnterVehicle(VehicleSeat seat)
     {
         if (seat == null)
@@ -509,13 +526,18 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         transform.SetPositionAndRotation(seat.DriverSeat.position, seat.DriverSeat.rotation);
 
         if (playerCamera != null)
+        {
+            HideFirstPersonModels();
             playerCamera.enabled = false;
+        }
 
         if (playerAudioListener != null)
             playerAudioListener.enabled = false;
 
         seat.SetVehicleCameraActive(true);
         currentVehicle = seat;
+        // Pause immediately so the reload tween cannot finish later this frame.
+        if (TryGetComponent(out PlayerGun gun)) gun.PauseVehicleReload();
         nearbyVehicle = null;
 
         if (crosshair != null) crosshair.SetActive(false);
@@ -620,6 +642,10 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         vehicle.Release();
 
         // Restore the first-person camera.
+        foreach (Renderer part in hiddenViewmodels)
+            if (part != null) part.forceRenderingOff = false;
+        hiddenViewmodels.Clear();
+
         if (playerCamera != null)
             playerCamera.enabled = previousPlayerCameraEnabled;
 
@@ -722,8 +748,10 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         SetPromptActive(enterPrompt, false);
         SetPromptActive(exitPrompt, false);
 
-        // Avoid leaving the player parented to a vehicle if this component is disabled at runtime.
-        if (currentVehicle != null)
+        // Release a live seat when this component is disabled. During scene teardown
+        // Unity is already deactivating the seat and cannot reparent its children.
+        if (currentVehicle != null && currentVehicle.DriverSeat != null &&
+            currentVehicle.DriverSeat.gameObject.activeInHierarchy)
             ExitVehicle();
     }
 

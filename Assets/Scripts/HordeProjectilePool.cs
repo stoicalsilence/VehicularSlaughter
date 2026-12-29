@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// One shared projectile updater for every Ranged prefab. A projectile is a transform
 /// and cached data, not a Rigidbody or a MonoBehaviour with its own Update.
-/// Uses swept non-allocating physics against world/player colliders, never Enemy layer 7.
+/// Swept world hits. Only Chariot rounds also test structures on the enemy layer.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class HordeProjectilePool : MonoBehaviour
@@ -17,7 +17,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
     [SerializeField, Min(0.01f)] private float projectileRadius = 0.22f;
     [SerializeField, Min(0.05f)] private float projectileLifetime = 2.5f;
     [SerializeField, Range(0f, 1f)] private float rangedCarDamageMultiplier = 0.5f;
-    [Tooltip("Colliders for player/world. Enemy Layer 7 is always excluded.")]
+    [Tooltip("Colliders for player/world. Patrol shots also check enemy structures on layer 7.")]
     [SerializeField] private LayerMask collisionLayers = ~0;
 
     [Header("Global Projectile Budget")]
@@ -35,6 +35,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
         internal HordeEnemy owner;
         internal uint ownerGeneration;
         internal ChariotPatrol patrolOwner;
+        internal bool patrolShot;
     }
 
     private readonly List<Flight> active = new List<Flight>(64);
@@ -43,6 +44,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
     private PlayerVehicleInteractor vehicleInteractor;
     private Transform playerRoot;
     private int effectiveCollisionMask;
+    private RaycastHit[] patrolHits = new RaycastHit[16];
     private ParticleSystem terrainImpact;
     private Material terrainImpactMaterial;
 
@@ -119,6 +121,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
         shot.owner = shooter;
         shot.ownerGeneration = shooter != null ? shooter.SpawnGeneration : 0;
         shot.patrolOwner = patrol;
+        shot.patrolShot = patrol != null;
         shot.visual.SetPositionAndRotation(origin, Quaternion.LookRotation(shot.direction));
         shot.visual.gameObject.SetActive(true);
         if (shot.trail != null) shot.trail.Clear();
@@ -139,8 +142,28 @@ public sealed class HordeProjectilePool : MonoBehaviour
             Vector3 position = shot.visual.position;
             shot.lifetimeLeft -= dt;
 
-            if (Physics.SphereCast(position, radius, shot.direction, out RaycastHit hit,
-                travel, effectiveCollisionMask, QueryTriggerInteraction.Ignore))
+            bool collided = Physics.SphereCast(position, radius, shot.direction, out RaycastHit hit,
+                travel, effectiveCollisionMask, QueryTriggerInteraction.Ignore);
+            // Layer 7 also contains the ordinary horde, which these shots should pass through.
+            if (shot.patrolShot)
+            {
+                float limit = collided ? hit.distance : travel;
+                int count;
+                while ((count = Physics.SphereCastNonAlloc(position, radius, shot.direction, patrolHits,
+                    limit, 1 << 7, QueryTriggerInteraction.Ignore)) == patrolHits.Length)
+                    System.Array.Resize(ref patrolHits, patrolHits.Length * 2);
+                for (int j = 0; j < count; j++)
+                {
+                    var candidate = patrolHits[j];
+                    if (candidate.distance > limit) continue;
+                    var target = candidate.collider.GetComponentInParent<DestructibleEnemyStructure>();
+                    if (!target || !target.IsTargetable || (shot.patrolOwner && target.transform == shot.patrolOwner.transform)) continue;
+                    hit = candidate;
+                    limit = hit.distance;
+                    collided = true;
+                }
+            }
+            if (collided)
             {
                 // A shooter may have died and been reused by the enemy pool.
                 // Its old projectile must not credit the replacement enemy.
@@ -176,6 +199,11 @@ public sealed class HordeProjectilePool : MonoBehaviour
                 else if (hit.collider is TerrainCollider)
                 {
                     EmitTerrainImpact(hit.point, hit.normal);
+                }
+                else if (shot.patrolShot && (!shot.patrolOwner || !hit.collider.transform.IsChildOf(shot.patrolOwner.transform)))
+                {
+                    var structure = hit.collider.GetComponentInParent<DestructibleEnemyStructure>();
+                    if (structure) structure.TakeDamage(shot.damage, hit.point, 0f, 0);
                 }
                 RecycleAt(i);
                 continue;

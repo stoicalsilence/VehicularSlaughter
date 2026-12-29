@@ -14,6 +14,9 @@ public sealed class HUDStatTradeCard : MonoBehaviour, IPointerEnterHandler, IPoi
     public CanvasGroup group;
     public TMP_Text benefitCategory, benefitName, benefitAmount, benefitComparison;
     public TMP_Text costCategory, costName, costAmount, costComparison;
+    [SerializeField] private Image benefitIcon, costIcon;
+    [SerializeField] private Sprite playerIcon, vehicleIcon;
+    [SerializeField, Range(.5f, 1f)] private float playerIconScale = .85f;
     public HUDParticleBurst confirmationParticles;
     public Color accent = new Color32(180, 125, 232, 255);
     public Color baseFill = new Color32(33, 28, 46, 247);
@@ -73,18 +76,27 @@ public sealed class HUDStatTradeCard : MonoBehaviour, IPointerEnterHandler, IPoi
         if (captured) return;
         restScale = transform.localScale; captured = true;
     }
-    public void SetBenefit(string category, string name, string amount, string comparison, Color tint)
+    private void SetTarget(Image icon, bool isVehicle, Color tint)
     {
-        Set(benefitCategory, "BENEFIT  TO  " + category, tint);
+        icon.sprite = isVehicle ? vehicleIcon : playerIcon;
+        icon.rectTransform.localScale = Vector3.one * (isVehicle ? 1f : playerIconScale);
+        icon.color = tint;
+    }
+
+    public void SetBenefit(bool isVehicle, string name, string amount, string comparison, Color tint)
+    {
+        Set(benefitCategory, isVehicle ? "BENEFIT TO VEHICLE" : "BENEFIT TO PLAYER", tint);
+        SetTarget(benefitIcon, isVehicle, tint);
         Set(benefitName, name, Color.white);
         Set(benefitAmount, amount, tint);
         if(benefitComparison!=null){benefitComparison.richText=true;if(enhanced)benefitComparison.fontSize=Mathf.Max(benefitComparison.fontSize,28f);}
         Set(benefitComparison, comparison, new Color32(205,216,224,255));
         benefitTint=tint;UpdateTint();
     }
-    public void SetCost(string category, string name, string amount, string comparison, Color tint)
+    public void SetCost(bool isVehicle, string name, string amount, string comparison, Color tint)
     {
-        Set(costCategory, "COST  TO  " + category, tint);
+        Set(costCategory, isVehicle ? "COST TO VEHICLE" : "COST TO PLAYER", tint);
+        SetTarget(costIcon, isVehicle, tint);
         Set(costName, name, Color.white);
         Set(costAmount, amount, tint);
         if(costComparison!=null){costComparison.richText=true;if(enhanced)costComparison.fontSize=Mathf.Max(costComparison.fontSize,28f);}

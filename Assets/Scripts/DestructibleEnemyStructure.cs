@@ -42,6 +42,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     private StructureHealthBar healthBar;
     private PlayerVehicleInteractor damageNumberView;
     private ChariotPatrol chariot;
+    internal MultipartBoss Boss { get; private set; }
     public float CurrentHealth => currentHealth;
     public float MaxHealth => initialized ? effectiveHealth : Mathf.Max(1f, maxHealth);
     public bool IsDead => dead;
@@ -72,6 +73,7 @@ public sealed class DestructibleEnemyStructure : MonoBehaviour, ITurretDamageabl
     }
     internal void InitializeBossPart(MultipartBoss boss, HordeManager manager, float scale, bool primary = false)
     {
+        Boss = boss;
         if (primary)
         {
             maxHealth = boss.maxHealth;

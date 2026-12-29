@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed class KineticBattery : MonoBehaviour
 {
     [SerializeField, Min(1f)] private float metresPerCharge = 30f;
-    [SerializeField, Min(1f)] private float range = 15f;
+    [SerializeField] private LayerMask sightBlockers = Physics.DefaultRaycastLayers & ~((1 << 7) | (1 << 8));
     [SerializeField, Min(1f)] private float damagePerStack = 20f;
     [SerializeField, Range(1, 8)] private int targetCount = 3;
     [SerializeField] private AudioClip discharge;
@@ -75,13 +75,15 @@ public sealed class KineticBattery : MonoBehaviour
 
         int count = 0;
         var enemies = manager.ActiveEnemies;
-        float radiusSquared = range * range;
         for (int i = 0; i < enemies.Count; ++i)
         {
             var enemy = enemies[i];
             if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
             float distance = (enemy.transform.position - origin).sqrMagnitude;
-            if (distance > radiusSquared || (count == limit && distance >= targets[count - 1].distance))
+            if (count == limit && distance >= targets[count - 1].distance)
+                continue;
+            if (Physics.Linecast(origin, enemy.GetComponent<CapsuleCollider>().bounds.center,
+                    sightBlockers, QueryTriggerInteraction.Ignore))
                 continue;
 
             int slot = Mathf.Min(count, limit - 1);

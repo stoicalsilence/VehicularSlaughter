@@ -263,7 +263,12 @@ public sealed partial class WormBoss : MultipartBoss
             Move(step);
         }
         if (aborted || defeated) return;
+        ramPart = null;
         MoveLinks(dt);
+        if (!ramPart) rammed = false;
+        else if (!rammed && ramPart.IsTargetable && horde.TarotVehicle)
+            rammed = horde.TarotVehicle.TryRamBoss(ramPart, ramPoint, ramNormal);
+        if (aborted || defeated) return;
         TickWeapons(dt);
         if (!aborted && !defeated) TickContacts();
     }

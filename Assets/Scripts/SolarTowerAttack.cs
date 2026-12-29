@@ -321,17 +321,20 @@ public sealed class SolarTowerAttack : MonoBehaviour
     private bool IsTransparent(Collider col)
     {
         if (col == null || col.transform.IsChildOf(transform)) return true;
-        // For acquisition and scenery visibility only, actors are transparent.
-        // The actual beam endpoint separately includes solid vehicle/player bodies.
+        // The tower can start charging through a damageable target. FindBeamEnd
+        // still stops the actual beam at its first contact.
         if (col.GetComponentInParent<HordeEnemy>() != null || col.GetComponentInParent<CarController>() != null ||
             col.GetComponentInParent<PlayerHealth>() != null) return true;
-        return false;
+        var structure = col.GetComponentInParent<DestructibleEnemyStructure>();
+        return structure && structure.IsTargetable;
     }
     private bool IsActor(Collider col)
     {
         if (col == null || col.transform.IsChildOf(transform)) return false;
         HordeEnemy enemy = col.GetComponentInParent<HordeEnemy>();
         if (enemy != null) return hordeEnemiesBlockBeam && !enemy.IsDead && enemy.isActiveAndEnabled;
+        var structure = col.GetComponentInParent<DestructibleEnemyStructure>();
+        if (structure != null) return structure != owner && structure.IsTargetable;
         if (col.GetComponentInParent<CarController>() != null) return true;
         return col.GetComponentInParent<PlayerHealth>() == player;
     }
@@ -406,6 +409,8 @@ public sealed class SolarTowerAttack : MonoBehaviour
         if (a == null || b == null) return false;
         HordeEnemy enemy = a.GetComponentInParent<HordeEnemy>();
         if (enemy != null) return b.GetComponentInParent<HordeEnemy>() == enemy;
+        var structure = a.GetComponentInParent<DestructibleEnemyStructure>();
+        if (structure != null) return b.GetComponentInParent<DestructibleEnemyStructure>() == structure;
         CarController car = a.GetComponentInParent<CarController>();
         if (car != null) return b.GetComponentInParent<CarController>() == car;
         PlayerHealth health = a.GetComponentInParent<PlayerHealth>();
@@ -471,6 +476,12 @@ public sealed class SolarTowerAttack : MonoBehaviour
                 if (target.Key != null && target.Key.isActiveAndEnabled && !target.Key.IsDead && target.Key.SpawnGeneration == target.Value)
                     target.Key.TakeDamage(enemyDamage, 0);
             }
+        }
+        // Use the horde pulse cadence and only damage the actual obstruction, even in piercing mode.
+        if (enemyDamage > 0f && endpointActor && owner.IsTargetable)
+        {
+            var structure = endpointActor.GetComponentInParent<DestructibleEnemyStructure>();
+            if (structure && structure != owner) structure.TakeDamage(enemyDamage, end, 0f, 0);
         }
         // Preserve the player's routing, grace period and damage cooldown. Never damage a driver twice.
         if (owner.IsTargetable && hitPlayer && OccupiedCar == occupied && player != null && player.CurrentHealth > 0f)

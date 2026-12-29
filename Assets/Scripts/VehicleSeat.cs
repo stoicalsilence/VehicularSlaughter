@@ -15,6 +15,8 @@ public sealed class VehicleSeat : MonoBehaviour
     [SerializeField] private Transform driverSeat;
     [Tooltip("A child Transform positioned outside the vehicle where the player's root can safely stand.")]
     [SerializeField] private Transform exitPoint;
+    [Tooltip("Seated character shown only while this vehicle is occupied.")]
+    [SerializeField] private GameObject driverModel;
 
     [Header("Vehicle Camera")]
     [Tooltip("VehicleOrbitCamera component attached to the vehicle's third-person camera.")]
@@ -66,10 +68,7 @@ public sealed class VehicleSeat : MonoBehaviour
         if (exitPoint == null)
             Debug.LogError("VehicleSeat: Assign an Exit Point Transform.", this);
 
-        // Cars are not player-driven until a player actually takes the seat.
-        if (carController != null)
-            carController.SetPlayerDrivingEnabled(false);
-
+        SetOccupied(false);
         SetVehicleCameraActive(false);
     }
 
@@ -81,16 +80,22 @@ public sealed class VehicleSeat : MonoBehaviour
         if (!CanBeEnteredByPlayer)
             return false;
 
-        IsOccupied = true;
-        carController.SetPlayerDrivingEnabled(true);
+        SetOccupied(true);
         return true;
     }
 
     public void Release()
     {
-        IsOccupied = false;
+        SetOccupied(false);
+    }
+
+    private void SetOccupied(bool occupied)
+    {
+        IsOccupied = occupied;
+        if (driverModel != null)
+            driverModel.SetActive(occupied);
         if (carController != null)
-            carController.SetPlayerDrivingEnabled(false);
+            carController.SetPlayerDrivingEnabled(occupied);
     }
 
     public void SetVehicleCameraActive(bool active)

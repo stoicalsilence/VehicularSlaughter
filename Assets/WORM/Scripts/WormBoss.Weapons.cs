@@ -4,7 +4,7 @@ public sealed partial class WormBoss
 {
     [Header("Seismic slam")]
     [Min(.25f)] public float slamWarning = 1.65f, fallSeconds = .67f, recovery = 2.45f;
-    [Min(1)] public float slamHalfWidth = 5, waveRadius = 32, waveSeconds = 1.6f;
+    [Min(1)] public float slamHalfWidth = 5, waveRadius = 32, waveSeconds = 1f;
     [Min(.1f)] public float waveHeight = .85f;
     public Color waveColor = new Color(1, .53f, .09f, 1);
     [Tooltip("Dust particles per metre of shockwave travel. Uses the Earthworks particle material.")]
@@ -222,6 +222,7 @@ public sealed partial class WormBoss
         waveStart = age;
         emittedDust = 0;
         previousRadius = 0;
+        waveHits.Clear();
         waveCrossed = false;
         wave?.Dispose();
         wave = new MoonMortarField.GroundDisc(transform, terrain, waveOrigin, waveRadius, .16f,
@@ -242,6 +243,8 @@ public sealed partial class WormBoss
         // so a successful jump doesn't get hit when the player lands again.
         float radius = waveRadius * Mathf.Lerp(.12f, 1, 1 - (1 - t) * (1 - t));
         KickUpDust(radius);
+        SweepWave(radius);
+        if (aborted || defeated) return;
         float distance = Flat(Target - waveOrigin).magnitude;
         if (!waveCrossed && distance <= radius + 1.1f && distance >= previousRadius - 2)
         {
@@ -332,6 +335,7 @@ public sealed partial class WormBoss
         }
         if (age < nextPulse) return;
         nextPulse = age + damageInterval;
+        crushed.Clear();
         Sweep(start, end, beamRadius, beamHordeDamage);
         if (touching && !defeated && !aborted) DamageTarget(beamPulse);
     }
@@ -363,6 +367,7 @@ public sealed partial class WormBoss
                 PlayerDamage = rocketDamage, VehicleDamage = rocketCarDamage,
                 PlayerLaunch = new Vector2(5, 3), VehicleLaunch = rocketLaunch,
                 HordeDamage = crushDamage, Knockback = 12, Falloff = true, Edge = .4f, Layers = impactLayers,
+                Structures = true, StructureDamage = crushDamage,
                 Shell = rocket, ShellScale = 1, Launch = launchFX, LaunchScale = 1.5f, LaunchLifetime = 1,
                 Impact = explosionFX, ImpactScale = 1.8f, ImpactLifetime = 6, Tail = 1,
                 Scorch = true, ScorchRadius = rocketRadius * .7f, ScorchLifetime = 28, ScorchFade = 6, ScorchOpacity = .73f,

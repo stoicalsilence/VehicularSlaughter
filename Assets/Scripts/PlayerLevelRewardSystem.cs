@@ -1704,7 +1704,6 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             }
             Color accent = GetRarityColor(option.rarity);
             Color targetColor = option.target == RewardTarget.Player ? playerAccent : vehicleAccent;
-            string target = option.target == RewardTarget.Player ? "PLAYER" : "VEHICLE";
             string amount = (option.delta < 0f ? "-" : "+") + option.amountText;
             bool points = option.definition.displayMode == DisplayMode.PercentagePoints;
             float scale = points ? option.definition.percentagePointsDisplayScale : 1f;
@@ -1718,7 +1717,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             if (tactical != null)
             {
                 tactical.SetEnhancedRim(enhancedCardRims);
-                tactical.Bind(target, option.statName, option.rarity, amount, comparison,
+                tactical.Bind(option.target == RewardTarget.Vehicle, option.statName, option.rarity, amount, comparison,
                     accent, targetColor, titleColor, improvementColor);
                 tactical.SetFocusSound(PlayCardHoverSound);
                 continue;
@@ -1728,6 +1727,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             {
                 name.richText = true;
                 name.color = titleColor;
+                string target = option.target == RewardTarget.Player ? "PLAYER" : "VEHICLE";
                 name.text = $"<color=#{ColorUtility.ToHtmlStringRGB(targetColor)}>{target}</color>  |  {option.statName}";
             }
             if (rarity != null)

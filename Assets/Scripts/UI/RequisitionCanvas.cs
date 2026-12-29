@@ -58,7 +58,7 @@ public sealed class RequisitionCanvas : MenuCanvas
         var portraits = ItemPortraits.StartOffers((RectTransform)page.transform, inventory.PreviewRotationSpeed);
 
         balance.text = $"Banked levels: {levels.BankedLevels}";
-        rerollCost.text = terminal.Cost == 1 ? "Cost: 1 banked level" : $"Cost: {terminal.Cost} banked levels";
+        rerollCost.text = terminal.Cost == 1 ? "Restock cost: 1 banked level" : $"Restock cost: {terminal.Cost} banked levels";
         reroll.interactable = terminal.CanReroll && levels.BankedLevels >= terminal.Cost;
         reroll.SetPalette(reroll.interactable ? SalvageMenuLayout.Brass : SalvageMenuLayout.Surface,
             reroll.interactable ? SalvageMenuLayout.Gold : SalvageMenuLayout.Edge);

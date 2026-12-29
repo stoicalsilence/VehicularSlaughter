@@ -44,7 +44,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   metresPerCharge: 30
-  range: 15
+  sightBlockers:
+    serializedVersion: 2
+    m_Bits: 4294966907
   damagePerStack: 20
   targetCount: 3
   discharge: {fileID: 8300000, guid: 6de02a5572de6b44eaf62248a120ade7, type: 3}

@@ -573,11 +573,10 @@ public sealed class StatTradeSystem : MonoBehaviour
     }
     private void BindChange(HUDStatTradeCard card, Change change, bool benefit)
     {
-        string category = change.IsVehicle ? "VEHICLE" : "PLAYER";
         Color resultTint = benefit ? bonusColor : penaltyColor;
         var row = FormatChange(change, enhancedVisibility ? ColorUtility.ToHtmlStringRGB(resultTint) : null);
-        if (benefit) card.SetBenefit(category, row.name, row.amount, row.comparison, resultTint);
-        else card.SetCost(category, row.name, row.amount, row.comparison, resultTint);
+        if (benefit) card.SetBenefit(change.IsVehicle, row.name, row.amount, row.comparison, resultTint);
+        else card.SetCost(change.IsVehicle, row.name, row.amount, row.comparison, resultTint);
     }
 
     private void SelectA() => Select(0);

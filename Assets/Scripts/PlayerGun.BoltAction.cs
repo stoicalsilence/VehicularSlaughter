@@ -11,7 +11,7 @@ public sealed partial class PlayerGun
 
     private bool UsesBoltAction => boltAction != null && boltAction.enabled;
     private float BoltReloadProgress => isReloading
-        ? Mathf.Clamp01((Time.time - boltReloadStart) / Mathf.Max(.01f, boltReloadDuration)) : 0f;
+        ? Mathf.Clamp01(((reloadPaused ? pausedAt : Time.time) - boltReloadStart) / Mathf.Max(.01f, boltReloadDuration)) : 0f;
 
     private static float BoltClipDuration(AnimationClip clip, float fallback)
     {

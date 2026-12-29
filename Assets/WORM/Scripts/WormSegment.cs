@@ -72,7 +72,7 @@ public sealed class WormSegment : MonoBehaviour
         Broken = true;
         if (owner.IsDefeated) return;
         inner.enabled = drive.enabled = exposed;
-        if (exposed) owner.FilterContact(inner, transform.position, radius, false);
+        if (exposed) owner.FilterContact(inner, transform.position, radius, false, drive);
         if (sparks) sparks.Play();
         if (smoke && exposed) smoke.Play();
         owner.PlayBreak(transform.position);
@@ -119,8 +119,8 @@ public sealed class WormSegment : MonoBehaviour
         }
         if (visible)
         {
-            if (Broken) owner.FilterContact(inner, position, radius, false);
-            else foreach (var shell in shells) owner.FilterContact(shell, position, radius, muzzle != null);
+            if (Broken) owner.FilterContact(inner, position, radius, false, drive);
+            else foreach (var shell in shells) owner.FilterContact(shell, position, radius, muzzle != null, armour);
         }
         // Keep the drop and compass above the soil if a tail hit kills a burrowing head.
         if (muzzle) armour.transform.position = visible ? position : new Vector3(position.x, ground, position.z);

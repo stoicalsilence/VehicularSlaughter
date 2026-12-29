@@ -9,7 +9,7 @@ public sealed class PrinterCanvas : MenuCanvas
     public SalvageMenuButton confirm, decline;
     [Tooltip("Common, Rare, Epic, Legendary")]
     public SalvageMenuButton[] tabs;
-    public TextMeshProUGUI uses, itemName, cost, balance, empty;
+    public TextMeshProUGUI uses, itemName, description, cost, balance, empty;
     public RectTransform viewport;
     public PrinterGrid gridPrefab;
     public HUDPanel preview;
@@ -20,6 +20,7 @@ public sealed class PrinterCanvas : MenuCanvas
     private readonly List<PlayerInventory.ItemStack>[] itemsByRarity = new List<PlayerInventory.ItemStack>[4];
     private PrinterGrid grid;
     private ItemPrinter printer;
+    private PlayerInventory inventory;
     private PlayerLevelSystem levels;
     private SalvageMenuLayout layout;
     private ItemPortraits portraits;
@@ -32,8 +33,10 @@ public sealed class PrinterCanvas : MenuCanvas
     {
         layout = ui;
         printer = source;
+        inventory = items;
         levels = bank;
         int largest = 0;
+        int firstPrintable = itemsByRarity.Length;
         for (int i = 0; i < itemsByRarity.Length; i++)
             itemsByRarity[i] = new List<PlayerInventory.ItemStack>();
         foreach (var stack in items.OwnedItems)
@@ -41,6 +44,8 @@ public sealed class PrinterCanvas : MenuCanvas
             if (stack.stackCount <= 0 || !items.IsAvailableInRun(stack.definition)) continue;
             var group = itemsByRarity[(int)stack.definition.rarity];
             group.Add(stack);
+            if (!stack.definition.AtStackLimit(stack.stackCount))
+                firstPrintable = Mathf.Min(firstPrintable, (int)stack.definition.rarity);
             largest = Mathf.Max(largest, group.Count);
         }
 
@@ -56,13 +61,13 @@ public sealed class PrinterCanvas : MenuCanvas
         {
             int target = i;
             layout.Bind(tabs[i], () => ShowPage(target, target.CompareTo(index)));
-            tabs[i].HorizontalStep = Step;
+            tabs[i].HorizontalStep = direction => Step(direction);
         }
         layout.Bind(confirm, print);
         layout.Bind(decline, cancel);
         staticControls = layout.Count;
         UpdateTotals();
-        ShowPage((int)ItemRarity.Common, 0);
+        ShowPage(firstPrintable < tabs.Length ? firstPrintable : (int)ItemRarity.Common, 0, GamepadInput.Active);
         if (openSound != null) AudioManager.Play2D(openSound, .35f);
     }
 
@@ -74,25 +79,37 @@ public sealed class PrinterCanvas : MenuCanvas
 
     internal void Browse()
     {
-        if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.JoystickButton4) || Input.mouseScrollDelta.y > 0)
+        if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.JoystickButton4))
+            Step(-1, true);
+        else if (Input.GetKeyDown(KeyCode.PageDown) || Input.GetKeyDown(KeyCode.JoystickButton5))
+            Step(1, true);
+        else if (Input.mouseScrollDelta.y > 0)
             Step(-1);
-        else if (Input.GetKeyDown(KeyCode.PageDown) || Input.GetKeyDown(KeyCode.JoystickButton5) || Input.mouseScrollDelta.y < 0)
+        else if (Input.mouseScrollDelta.y < 0)
             Step(1);
         else if (Input.GetKeyDown(KeyCode.Tab))
             layout.StepFocus(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1);
         else if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null &&
             (GamepadInput.Active || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow) ||
              Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
-            tabs[index].Select();
+            FocusPage(true);
     }
 
-    private void Step(int direction) => ShowPage((index + direction + pages.Length) % pages.Length, direction);
+    // Bumpers go straight to the remembered item. Moving along the tabs keeps tab focus.
+    private void Step(int direction, bool focusItem = false) =>
+        ShowPage((index + direction + pages.Length) % pages.Length, direction, focusItem);
 
-    private void ShowPage(int target, int direction)
+    private void FocusPage(bool preferItem)
+    {
+        if (preferItem && grid.Selected != null) grid.Selected.button.Select();
+        else tabs[index].Select();
+    }
+
+    private void ShowPage(int target, int direction, bool focusItem = false)
     {
         if (grid != null && target == index)
         {
-            if (grid.Selected != null) grid.Selected.button.Select();
+            FocusPage(true);
             return;
         }
         if (grid != null) grid.Slide(false, direction);
@@ -127,6 +144,7 @@ public sealed class PrinterCanvas : MenuCanvas
         preview.Refresh();
         empty.gameObject.SetActive(!hasItems);
         itemName.gameObject.SetActive(canSelect);
+        description.gameObject.SetActive(canSelect);
         atmosphere.Begin(tint, hasItems && !RunOptions.ReducedMotion, 20, .04f, .4f, !RunOptions.ReducedMotion);
 
         layout.ForgetControlsAfter(staticControls);
@@ -134,7 +152,7 @@ public sealed class PrinterCanvas : MenuCanvas
         grid.Wire(tabs[index], ActionButton);
         if (canSelect) Choose(grid.Selected ?? grid.Printable[0], false);
         else WireNavigation();
-        tabs[index].Select();
+        FocusPage(focusItem);
         if (direction != 0 && browseSound != null) AudioManager.Play2D(browseSound, .35f);
     }
 
@@ -147,6 +165,7 @@ public sealed class PrinterCanvas : MenuCanvas
         grid.Selected = tile;
         tile.selection.enabled = true;
         ItemTitle.Set(itemName, tile.Item.displayName);
+        description.text = inventory.OfferDescription(tile.Item).Replace("\n\n", "\n");
         WireNavigation();
         if (activate && confirm.interactable) confirm.Select();
     }
@@ -169,7 +188,6 @@ public sealed class PrinterCanvas : MenuCanvas
     internal void Printed()
     {
         UpdateTotals();
-        confirm.Caption.text = "Printed!";
         atmosphere.Shockwave(grid.Selected.artwork.rectTransform, .35f, 1f, preview.accentColor);
     }
 }

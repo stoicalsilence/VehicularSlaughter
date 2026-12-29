@@ -796,12 +796,48 @@ public class CarController : MonoBehaviour
 
     internal PlayerInventory VehicleItems { get; set; }
 
+    private float RamDamage(float impact01)
+    {
+        float damage = Mathf.Lerp(Mathf.Max(0f, minimumEnemyDamage), Mathf.Max(0f, maximumEnemyDamage), impact01);
+        if (VehicleItems != null) damage = VehicleItems.BoostRam(damage);
+        return damage + Mathf.Max(0f, vehicleThornsDamage);
+    }
+
+    // The car's pre-solver approach speed counts. A boss running into a parked car is not a ram.
+    internal bool TryRamBoss(DestructibleEnemyStructure part, Vector3 point, Vector3 normal)
+    {
+        if (!enableVehicleImpactSystem || vehicleWrecked || !carRigidbody || !isActiveAndEnabled) return false;
+        float approach = -Vector3.Dot(Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up), normal) * 3.6f;
+        float minimum = Mathf.Max(0f, minimumRunOverSpeedKmh);
+        if (approach <= 0f || approach < minimum) return false;
+        float impact = Mathf.InverseLerp(minimum, Mathf.Max(minimum + .01f, maximumImpactSpeedKmh), approach);
+        float damage = RamDamage(impact);
+        if (damage <= 0f) return false;
+        part.TakeDamage(damage, point, 0f, 0);
+        if (!runOverFeedback) runOverFeedback = gameObject.AddComponent<VehicleRunOverFeedback>();
+        runOverFeedback.Play(point, velocityBeforePhysicsStep, impact, part.IsDead);
+        return true;
+    }
+
     private void HandleEnemyImpact(Collision collision, HordeEnemy enemy)
     {
         if (!enableVehicleImpactSystem || vehicleWrecked || carRigidbody == null)
             return;
 
-        if (enemy == null || enemy.IsDead)
+        if (enemy == null)
+        {
+            var part = collision.collider.GetComponentInParent<DestructibleEnemyStructure>();
+            if (part && part.Boss)
+            {
+                for (int i = 0; i < collision.contactCount; i++)
+                {
+                    var hit = collision.GetContact(i);
+                    part.Boss.VehicleContact(this, part, hit.point, hit.normal);
+                }
+            }
+            return;
+        }
+        if (enemy.IsDead)
             return;
 
         float minimumSpeed = Mathf.Max(0f, minimumRunOverSpeedKmh);
@@ -815,18 +851,8 @@ public class CarController : MonoBehaviour
         float maximumSpeed = Mathf.Max(minimumSpeed + 0.01f, maximumImpactSpeedKmh);
         float impact01 = Mathf.InverseLerp(minimumSpeed, maximumSpeed, speedTowardEnemyKmh);
 
-        float ramDamage = Mathf.Lerp(
-            Mathf.Max(0f, minimumEnemyDamage),
-            Mathf.Max(0f, maximumEnemyDamage),
-            impact01
-        );
-
         float speedKmh = Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up).magnitude * 3.6f;
-        if (VehicleItems != null)
-            ramDamage = VehicleItems.BoostRam(ramDamage);
-
-        // Add the car's thorns damage to every successful ram.
-        float enemyDamage = ramDamage + Mathf.Max(0f, vehicleThornsDamage);
+        float enemyDamage = RamDamage(impact01);
 
         // Vehicle knockback upgrades power both the turret and ramming.
         float enemyKnockback = Mathf.Max(0f, carStats.turretKnockbackForce);

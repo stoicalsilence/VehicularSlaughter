@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>A boss from the run's pool, used by the finale and The Emperor.</summary>
@@ -37,6 +38,35 @@ public abstract class ArmedRunBoss : RunBoss
 /// <summary>Shared pool and impact feedback for bosses assembled from damageable parts.</summary>
 public abstract class MultipartBoss : ArmedRunBoss
 {
+    // One impact for the whole boss, even when the car slides across several hitboxes.
+    private float lastVehicleContact;
+    private bool solidRam;
+
+    internal void VehicleContact(CarController car, DestructibleEnemyStructure part, Vector3 point, Vector3 normal)
+    {
+        if (IsDefeated || !part || !part.IsTargetable) return;
+        if (Time.fixedTime - lastVehicleContact > Time.fixedDeltaTime * 1.5f) solidRam = false;
+        lastVehicleContact = Time.fixedTime;
+        if (!solidRam) solidRam = car.TryRamBoss(part, point, normal);
+    }
+
+    // Share a hit set across every collider and sweep making up one attack.
+    protected void HitBystander(Collider collider, Vector3 origin, float damage, float knockback,
+        HashSet<Component> hits, HashSet<Component> previous = null)
+    {
+        if (damage <= 0f || collider.transform.IsChildOf(transform)) return;
+        var enemy = collider.GetComponentInParent<HordeEnemy>();
+        if (enemy)
+        {
+            if (!enemy.IsDead && enemy.isActiveAndEnabled && hits.Add(enemy) && (previous == null || !previous.Contains(enemy)))
+                enemy.TakeDamage(damage, origin, knockback, 0);
+            return;
+        }
+        var part = collider.GetComponentInParent<DestructibleEnemyStructure>();
+        if (part && part.IsTargetable && part.Boss != this && hits.Add(part) && (previous == null || !previous.Contains(part)))
+            part.TakeDamage(damage, collider.bounds.ClosestPoint(origin), 0f, 0);
+    }
+
     [Header("Boss health and hit feedback")]
     [Tooltip("Base health before difficulty and summon scaling. Individual parts keep their own HP.")]
     [Min(1)] public float maxHealth = 15000;

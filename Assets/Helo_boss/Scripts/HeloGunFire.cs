@@ -73,6 +73,11 @@ internal sealed class HeloGunFire
                 {
                     var enemy=nearest.GetComponentInParent<HordeEnemy>();
                     if(enemy!=null && !enemy.IsDead)enemy.TakeDamage(hordeDamage,point,0f,0);
+                    else
+                    {
+                        var structure=nearest.GetComponentInParent<DestructibleEnemyStructure>();
+                        if(structure && structure.Boss!=owner)structure.TakeDamage(hordeDamage,point,0f,0);
+                    }
                 }
                 continue;
             }

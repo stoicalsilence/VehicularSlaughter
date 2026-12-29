@@ -260,6 +260,8 @@ public sealed partial class PlayerGun : MonoBehaviour
     private float muzzleFlashOffTime;
 
     private Sequence reloadSequence;
+    private bool reloadPaused;
+    private float pausedAt, pausedAnimatorSpeed;
 
     // Read-only HUD access. The weapon remains the authority for ammo and reloads.
     public int CurrentAmmo => currentAmmo;
@@ -447,8 +449,12 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         UpdateMuzzleFlash();
 
-        // Cancel a reload if the player enters a vehicle midway through it.
-        // Ammo is not replenished; an empty weapon reloads normally after exiting.
+        if (reloadPaused)
+        {
+            if (!CanUseWeapon) return;
+            ResumeVehicleReload();
+        }
+
         if (!CanUseWeapon)
         {
             if (hitmarker != null) hitmarker.Clear();
@@ -578,14 +584,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         }
         ResetSway();
         if (hitmarker != null) hitmarker.Clear();
-        reloadSequence?.Kill();
-        reloadSequence = null;
-        isReloading = false;
-
-        CancelBoltAction();
-
-        RestoreAnimatorSpeed();
-        PlayIdleAnimation();
+        CancelReload();
 
         if (muzzleFlash != null)
             muzzleFlash.SetActive(false);
@@ -1416,8 +1415,38 @@ public sealed partial class PlayerGun : MonoBehaviour
     }
 
 
+    internal void PauseVehicleReload()
+    {
+        if (reloadPaused || (!isReloading && !boltReloadRequested)) return;
+        reloadPaused = true;
+        pausedAt = Time.time;
+        reloadSequence?.Pause();
+        if (weaponAnimator != null)
+        {
+            pausedAnimatorSpeed = weaponAnimator.speed;
+            weaponAnimator.speed = 0f;
+        }
+        if (hitmarker != null) hitmarker.Clear();
+    }
+
+    private void ResumeVehicleReload()
+    {
+        reloadPaused = false;
+        if (weaponAnimator != null) weaponAnimator.speed = pausedAnimatorSpeed;
+        if (UsesBoltAction)
+        {
+            float elapsed = Time.time - pausedAt;
+            boltStageStart += elapsed;
+            boltReloadStart += elapsed;
+            nextShotTime += elapsed;
+        }
+        else reloadSequence?.Play();
+    }
+
     private void CancelReload()
     {
+        if (reloadPaused && weaponAnimator != null) weaponAnimator.speed = pausedAnimatorSpeed;
+        reloadPaused = false;
         CancelBoltAction();
         reloadSequence?.Kill();
         reloadSequence = null;

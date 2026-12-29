@@ -284,6 +284,7 @@ public sealed class GamepadInput : BaseInput
     {
         switch (control)
         {
+            case Control.LS: return "L3";
             case Control.Up: return "D-pad up";
             case Control.Down: return "D-pad down";
             case Control.DLeft: return "D-pad left";
@@ -294,7 +295,7 @@ public sealed class GamepadInput : BaseInput
 
     internal static string Label(GameAction action)
     {
-        string stick = RunOptions.SwapSticks ? "RS " : "LS ";
+        string stick = RunOptions.SwapSticks ? "RS " : "L3 ";
         switch (action)
         {
             case GameAction.MarkTarget when markWithStick: return "D-pad up / RS";

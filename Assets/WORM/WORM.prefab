@@ -4873,7 +4873,7 @@ MonoBehaviour:
   recovery: 2.45
   slamHalfWidth: 5
   waveRadius: 32
-  waveSeconds: 1.6
+  waveSeconds: 1
   waveHeight: 0.85
   waveColor: {r: 1, g: 0.53, b: 0.09, a: 1}
   waveDustDensity: 12

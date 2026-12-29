@@ -3,15 +3,19 @@ using UnityEngine;
 
 public sealed partial class WormBoss
 {
-    private readonly Collider[] contacts = new Collider[96];
-    private readonly HashSet<HordeEnemy> crushed = new HashSet<HordeEnemy>();
+    private Collider[] contacts = new Collider[96];
+    private readonly HashSet<Component> crushed = new HashSet<Component>();
+    private readonly HashSet<Component> waveHits = new HashSet<Component>();
     private Vector3 previousTip;
     private Collider[] chassis;
+    private bool rammed;
+    private DestructibleEnemyStructure ramPart;
+    private Vector3 ramPoint, ramNormal;
 
     // Launch through the existing knockback path instead of letting an animated
     // kinematic collider bulldoze a driver or pin a walker beneath the ground.
     // Upper body surfaces remain rideable when approached from above.
-    internal void FilterContact(Collider shell, Vector3 p, float radius, bool cutter)
+    internal void FilterContact(Collider shell, Vector3 p, float radius, bool cutter, DestructibleEnemyStructure part)
     {
         if (walker && walker.enabled && (walker.transform.position - p).sqrMagnitude < 144)
         {
@@ -21,8 +25,19 @@ public sealed partial class WormBoss
         }
         if (!vehicle || (vehicle.position - p).sqrMagnitude > 400) return;
         foreach (var c in chassis)
-            if (c && c.enabled && !c.isTrigger && c.gameObject.activeInHierarchy && !Physics.GetIgnoreCollision(shell, c))
-                Physics.IgnoreCollision(shell, c);
+        {
+            if (!c || !c.enabled || c.isTrigger || !c.gameObject.activeInHierarchy) continue;
+            if (!Physics.GetIgnoreCollision(shell, c)) Physics.IgnoreCollision(shell, c);
+            // These pairs never get collision callbacks. Test the actual posed shell without
+            // allowing it to push the car, then resolve one contact after all links have moved.
+            if ((ramPart && rammed) || c is WheelCollider || c.attachedRigidbody != vehicle ||
+                !Physics.ComputePenetration(c, c.transform.position, c.transform.rotation,
+                    shell, shell.transform.position, shell.transform.rotation, out var normal, out _)) continue;
+            if (ramPart && Vector3.Dot(vehicle.velocity, normal - ramNormal) >= 0f) continue;
+            ramPart = part;
+            ramNormal = normal;
+            ramPoint = shell.ClosestPoint(vehicle.worldCenterOfMass);
+        }
     }
 
     private bool ClearSite(Vector3 p)
@@ -91,6 +106,7 @@ public sealed partial class WormBoss
         }
         if (age < nextCrush) return;
         nextCrush = age + .09f;
+        crushed.Clear();
         Vector3 p = spine.Tip;
         if (previousTip == default || (previousTip - p).sqrMagnitude > 100) previousTip = p;
         if (p.y > Ground(p).y - 4)
@@ -111,8 +127,9 @@ public sealed partial class WormBoss
 
     private void Sweep(Vector3 from, Vector3 to, float radius, float damage)
     {
-        int count = Physics.OverlapCapsuleNonAlloc(from, to, radius, contacts, impactLayers, QueryTriggerInteraction.Ignore);
-        crushed.Clear();
+        int count;
+        while ((count = Physics.OverlapCapsuleNonAlloc(from, to, radius, contacts, impactLayers, QueryTriggerInteraction.Ignore)) == contacts.Length)
+            System.Array.Resize(ref contacts, contacts.Length * 2);
         for (int i = 0; i < count; i++)
         {
             var c = contacts[i];
@@ -124,18 +141,42 @@ public sealed partial class WormBoss
                 tree.ActivatePhysics(tree.transform.position + Vector3.up * 1.5f, (dir + Vector3.up * .55f) * treeImpulse);
                 continue;
             }
-            var enemy = c.GetComponentInParent<HordeEnemy>();
-            if (enemy && !enemy.IsDead && crushed.Add(enemy))
-                enemy.TakeDamage(damage, to, 14, 0);
+            HitBystander(c, to, damage, 14, crushed);
             if (aborted || defeated) return;
         }
     }
 
     private void Blast(Vector3 p, float radius, float amount, Vector2 impulse)
     {
+        crushed.Clear();
+        if (attack == Attack.Eruption) Sweep(p, p, radius, amount);
+        else Sweep(site, waveOrigin, radius, amount);
+        if (aborted || defeated) return;
         if (Flat(Target - p).magnitude > radius + (Occupied ? 1.25f : .15f) ||
             Centre.y > p.y + radius + 1) return;
         Launch(Direction(Target - p, heading), amount, impulse);
+    }
+
+    // Sample the advancing rim against the ground at each target, including on hills.
+    private Collider[] waveContacts = new Collider[128];
+    private void SweepWave(float radius)
+    {
+        var half = new Vector3(radius, waveRadius + waveHeight, radius);
+        int count;
+        while ((count = Physics.OverlapBoxNonAlloc(waveOrigin, half, waveContacts, Quaternion.identity,
+            impactLayers, QueryTriggerInteraction.Ignore)) == waveContacts.Length)
+            System.Array.Resize(ref waveContacts, waveContacts.Length * 2);
+        for (int i = 0; i < count; i++)
+        {
+            var c = waveContacts[i];
+            if (!c || c is TerrainCollider || c.transform.IsChildOf(transform)) continue;
+            var bounds = c.bounds;
+            var point = bounds.ClosestPoint(waveOrigin);
+            float distance = Flat(point - waveOrigin).magnitude;
+            if (distance > radius || distance < previousRadius || bounds.min.y > Ground(point).y + waveHeight) continue;
+            HitBystander(c, waveOrigin, waveDamage, waveLaunch.x, waveHits);
+            if (aborted || defeated) return;
+        }
     }
 
     private void Launch(Vector3 direction, float damage, Vector2 impulse)

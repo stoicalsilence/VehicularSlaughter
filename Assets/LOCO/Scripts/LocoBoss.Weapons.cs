@@ -202,6 +202,7 @@ public sealed partial class LocoBoss
             PlayerDamage=siege?cannonDamage:rocketDamage,VehicleDamage=siege?cannonCarDamage:rocketCarDamage,
             PlayerLaunch=siege?footFling:new Vector2(5,3),VehicleLaunch=siege?carFling:rocketLaunch,
             HordeDamage=friendlyDamage,Knockback=blastKnockback,Falloff=true,Edge=edgeDamage,Layers=hitLayers,
+            Structures=true,StructureDamage=friendlyDamage,
             Shell=siege?shell:rocket,ShellScale=1,Launch=siege?muzzleFlash:launchFX,LaunchScale=siege?3:1.3f,
             LaunchLifetime=1,Impact=siege?cannonImpact:explosionFX,ImpactScale=siege?1:1.85f,ImpactLifetime=6,Tail=1,
             Scorch=!car.SalvoPlatform,ScorchRadius=radius*.7f,ScorchLifetime=30,ScorchFade=6,ScorchOpacity=.75f,

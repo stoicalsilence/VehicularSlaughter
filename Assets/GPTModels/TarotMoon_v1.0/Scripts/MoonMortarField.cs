@@ -338,8 +338,13 @@ internal sealed class MoonMortarField
             // Start just outside the struck face, so the very wall we hit can
             // shield a player standing immediately behind it from force and damage.
             Vector3 normal = s.ImpactNormal == Vector3.zero ? Vector3.up : s.ImpactNormal;
-            if (TraceCover(s.Landing + normal * .06f, c.bounds.center, s.CoverLayers, s.Pilot, out _))
-                return -1f;
+            // A structure can stop a shell without shielding itself from the resulting blast.
+            if (TraceCover(s.Landing + normal * .06f, c.bounds.center, s.CoverLayers, s.Pilot, out var cover))
+            {
+                var target = c.GetComponentInParent<DestructibleEnemyStructure>();
+                if (!target || cover.collider.GetComponentInParent<DestructibleEnemyStructure>() != target)
+                    return -1f;
+            }
         }
         return s.Falloff ? Mathf.Lerp(1f,Mathf.Clamp01(s.Edge),dist/s.Radius) : 1f;
     }
@@ -393,7 +398,8 @@ internal sealed class MoonMortarField
             { playerHit = Mathf.Max(playerHit,HitFraction(c,s)); continue; }
             if (!s.Structures || s.StructureDamage <= 0f) continue;
             var structure = c.GetComponentInParent<DestructibleEnemyStructure>();
-            if (structure == null || structure == s.Owner || !structure.IsTargetable) continue;
+            if (structure == null || structure == s.Owner || !structure.IsTargetable ||
+                (s.Pilot && structure.Boss == s.Pilot)) continue;
             float fraction = HitFraction(c,s); if (fraction < 0f) continue;
             if (!structures.TryGetValue(structure,out float prev) || fraction > prev) structures[structure] = fraction;
         }

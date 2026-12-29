@@ -65,6 +65,8 @@ public sealed class ChariotPatrol : MonoBehaviour
     private Vector3 gunRest, courseOffset;
     private float nextCourse, leadTime, nextShot, recoil, stuckTime, reverseUntil, steer, nextPlayerImpact;
     private float nextProbe, detourUntil, overturnedTime, impactSpeed;
+    private DestructibleEnemyStructure lastStructureHit;
+    private float nextStructureHit;
     private float detourSide = 1f;
     private Vector3 progressOrigin;
     private float recoveryDeadline;
@@ -355,7 +357,17 @@ public sealed class ChariotPatrol : MonoBehaviour
             return;
         }
         var enemy = other.GetComponentInParent<HordeEnemy>();
-        if (enemy != null) enemy.ReceiveVehicleImpact(Mathf.Clamp(impactSpeed * .55f, enemyRamDamageMinimum, Mathf.Max(enemyRamDamageMinimum, enemyRamDamageMaximum)), body.worldCenterOfMass, 5f);
+        float damage = Mathf.Clamp(impactSpeed * .55f, enemyRamDamageMinimum, Mathf.Max(enemyRamDamageMinimum, enemyRamDamageMaximum));
+        if (enemy != null)
+        {
+            enemy.ReceiveVehicleImpact(damage, body.worldCenterOfMass, 5f);
+            return;
+        }
+        var structure = other.GetComponentInParent<DestructibleEnemyStructure>();
+        if (!structure || structure == health || (structure == lastStructureHit && Time.time < nextStructureHit)) return;
+        lastStructureHit = structure;
+        nextStructureHit = Time.time + .85f;
+        structure.TakeDamage(damage, other.bounds.ClosestPoint(body.worldCenterOfMass), 0f, 0);
     }
 
     private void Detonate(DestructibleEnemyStructure destroyed)

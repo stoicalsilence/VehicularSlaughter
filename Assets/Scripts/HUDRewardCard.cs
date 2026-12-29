@@ -11,6 +11,9 @@ public sealed class HUDRewardCard : MonoBehaviour, IPointerEnterHandler, IPointe
 {
     [SerializeField] private HUDPanel panel;
     [SerializeField] private TMP_Text categoryText, rarityText, statText, amountText, comparisonText, actionText;
+    [SerializeField] private Image targetIcon;
+    [SerializeField] private Sprite playerIcon, vehicleIcon;
+    [SerializeField, Range(.5f, 1f)] private float playerIconScale = .85f;
     [SerializeField] private RectTransform content;
     [SerializeField] private CanvasGroup revealGroup;
     [SerializeField] private HUDParticleBurst revealParticles, confirmParticles;
@@ -88,7 +91,7 @@ public sealed class HUDRewardCard : MonoBehaviour, IPointerEnterHandler, IPointe
         if (capturedCardScale) transform.localScale = cardRestScale;
         if (amountRect != null) amountRect.localScale = amountRestScale;
     }
-    public void Bind(string category, string stat, ItemRarity tier, string amount, string comparison,
+    public void Bind(bool isVehicle, string stat, ItemRarity tier, string amount, string comparison,
         Color rarityColor, Color categoryColor, Color titleColor, Color improvementColor)
     {
         CaptureScale();
@@ -97,7 +100,10 @@ public sealed class HUDRewardCard : MonoBehaviour, IPointerEnterHandler, IPointe
         rarity = tier; accent = rarityColor; hovered = focused = confirmed = false; bound = true;
         if (revealParticles != null) revealParticles.Clear();
         if (confirmParticles != null) confirmParticles.Clear();
-        Set(categoryText, category, categoryColor);
+        Set(categoryText, isVehicle ? "VEHICLE" : "PLAYER", categoryColor);
+        targetIcon.sprite = isVehicle ? vehicleIcon : playerIcon;
+        targetIcon.rectTransform.localScale = Vector3.one * (isVehicle ? 1f : playerIconScale);
+        targetIcon.color = categoryColor;
         Set(rarityText, tier.ToString().ToUpperInvariant(), accent);
         Set(statText, stat, titleColor);
         Set(amountText, amount, improvementColor);
