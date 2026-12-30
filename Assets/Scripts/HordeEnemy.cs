@@ -180,6 +180,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     [SerializeField, Min(0f)]
     private float knockbackDuration = 0.25f;
 
+    internal bool IsKnockedBack => knockbackTimer > 0f;
     private float knockbackTimer;
 
     [Header("Vehicle Impact")]

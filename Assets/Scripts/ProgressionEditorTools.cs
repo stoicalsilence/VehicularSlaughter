@@ -6,6 +6,13 @@ internal static class ProgressionEditorTools
 {
     private const string Menu = "Tools/Vehicular Slaughter/Progression/";
 
+    [MenuItem(Menu + "Unlock All Maps")]
+    private static void UnlockAllMaps()
+    {
+        PlayerPrefs.SetInt(RunLoadout.UnlockMapsKey, 1);
+        PlayerPrefs.Save();
+    }
+
     [MenuItem(Menu + "Reset Unlocks")]
     private static void ResetUnlocks()
     {
@@ -16,6 +23,8 @@ internal static class ProgressionEditorTools
         }
         foreach (LoadoutSlot slot in System.Enum.GetValues(typeof(LoadoutSlot)))
             PlayerPrefs.DeleteKey(RunLoadout.Key(slot));
+        PlayerPrefs.DeleteKey(RunLoadout.UnlockMapsKey);
+        PlayerPrefs.SetInt(RunLoadout.ForestClearKey, 0);
         ResetUnlockedItems();
     }
 

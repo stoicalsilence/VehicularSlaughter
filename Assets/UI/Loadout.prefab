@@ -290,7 +290,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 6.000, y: -11}
+  m_AnchoredPosition: {x: 6, y: -11}
   m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832020
@@ -515,7 +515,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 265.000, y: -11}
+  m_AnchoredPosition: {x: 265, y: -11}
   m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832023
@@ -740,7 +740,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 524.000, y: -11}
+  m_AnchoredPosition: {x: 524, y: -11}
   m_SizeDelta: {x: 4, y: 17}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &832026
@@ -915,7 +915,7 @@ GameObject:
   - component: {fileID: 4994485494811282719}
   - component: {fileID: 3821519381007101624}
   m_Layer: 5
-  m_Name: PERK
+  m_Name: MAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -968,7 +968,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PERK
+  m_text: MAP
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_sharedMaterial: {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
@@ -2760,7 +2760,7 @@ GameObject:
   - component: {fileID: 8414436902601489401}
   - component: {fileID: 7713299393605226721}
   m_Layer: 5
-  m_Name: Perk
+  m_Name: Map
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3483,7 +3483,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Perk
+  m_text: Map
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ea49593930f260242a734dbd9edc4498, type: 2}
   m_sharedMaterial: {fileID: 4237969438740118039, guid: ea49593930f260242a734dbd9edc4498, type: 2}
@@ -5962,9 +5962,14 @@ MonoBehaviour:
   display: {fileID: 3602801302220928390}
   difficulty: {fileID: 628880596462244306}
   difficultyLabel: {fileID: 97885021762024228}
-  tick1: {fileID: 8300000, guid: b2cdc515a98a11e43b53ebc7657c4bb6, type: 3}
-  tick2: {fileID: 8300000, guid: 3cc5e4a1ecdc6794291c30e21db2fd5b, type: 3}
-  maximumDifficultySound: {fileID: 8300000, guid: 8e5a6e47b1719434a93e41d7b52eb00c, type: 3}
+  difficultyNames:
+  - Easy
+  - A bit easier
+  - Normal
+  - A bit harder
+  - Hard
+  - Ok relax
+  - Vehicular Slaughter
   difficultyStops:
   - {fileID: 832030}
   - {fileID: 832031}
@@ -5976,14 +5981,9 @@ MonoBehaviour:
   clearedStop: {r: 0.35, g: 1, b: 0.72, a: 1}
   availableStop: {r: 0.83, g: 0.92, b: 0.95, a: 1}
   lockedStop: {r: 0.25, g: 0.34, b: 0.39, a: 1}
-  difficultyNames:
-  - Easy
-  - A bit easier
-  - Normal
-  - A bit harder
-  - Hard
-  - Ok relax
-  - Vehicular Slaughter
+  tick1: {fileID: 8300000, guid: b2cdc515a98a11e43b53ebc7657c4bb6, type: 3}
+  tick2: {fileID: 8300000, guid: 3cc5e4a1ecdc6794291c30e21db2fd5b, type: 3}
+  maximumDifficultySound: {fileID: 8300000, guid: 8e5a6e47b1719434a93e41d7b52eb00c, type: 3}
 --- !u!1 &9175924553808958329
 GameObject:
   m_ObjectHideFlags: 0

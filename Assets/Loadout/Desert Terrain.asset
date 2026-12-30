@@ -1,0 +1,223 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 717a2ea5e70bb2c45b370c9b43df9c8a, type: 3}
+  m_Name: Desert Terrain
+  m_EditorClassIdentifier: 
+  crestSpacing: 82
+  duneHeight: 10.5
+  crestSharpness: 0.62
+  jumpAssist: 0.8
+  bendLength: 100
+  sidewaysDrift: 24
+  rollingHills: 13
+  baseHeight: 0.26
+  sandLayers:
+  - {fileID: 8574412962073106934, guid: 4f993bcecb5c4f84aab49a421b093198, type: 2}
+  - {fileID: 8574412962073106934, guid: 4b4e5921167016d469f4cb2956a3bc39, type: 2}
+  - {fileID: 8574412962073106934, guid: 538c1d36f2641cb49baba0ba0cec50a3, type: 2}
+  - {fileID: 8574412962073106934, guid: de02337a986d6c749a2196c69bb76ed2, type: 2}
+  textureScale: 55
+  dryPocketStrength: 0.62
+  windPrefab: {fileID: 4746891362855517611, guid: 32767448f42b74946bc1540815cf909b, type: 3}
+  canyonWall: {fileID: 2100000, guid: 78636e8355b1b5e43a4f004675caedd8, type: 2}
+  distantMesa: {fileID: 6579255952401616635, guid: 623cfc901bde25c41b0e73bd14e4b653, type: 3}
+  mesaCount: 24
+  lighting:
+    skybox: {fileID: 2100000, guid: cfbb4decb7a972943b8b3980ba1086b5, type: 2}
+    sunAngles: {x: 27, y: -36, z: 0}
+    sunlight: {r: 1, g: 0.9019608, b: 0.76862746, a: 1}
+    intensity: 1.26
+    shadowStrength: 0.82
+    sky: {r: 0.6, g: 0.69411767, b: 0.7882353, a: 1}
+    horizon: {r: 0.7294118, g: 0.64705884, b: 0.58431375, a: 1}
+    ground: {r: 0.5686275, g: 0.4117647, b: 0.3019608, a: 1}
+    fog: {r: 0.89411765, g: 0.76862746, b: 0.64705884, a: 1}
+    fogStart: 15
+    fogEnd: 598
+  sunset:
+    skybox: {fileID: 2100000, guid: 1b865e7403a2bb74e923edb999948a58, type: 2}
+    sunAngles: {x: 13, y: 145, z: 0}
+    sunlight: {r: 1, g: 0.80784315, b: 0.5803922, a: 1}
+    intensity: 1.43
+    shadowStrength: 0.78
+    sky: {r: 0.72156864, g: 0.63529414, b: 0.6627451, a: 1}
+    horizon: {r: 0.9098039, g: 0.6745098, b: 0.5019608, a: 1}
+    ground: {r: 0.5686275, g: 0.38039216, b: 0.34117648, a: 1}
+    fog: {r: 0.9137255, g: 0.6784314, b: 0.5058824, a: 1}
+    fogStart: 12
+    fogEnd: 505
+  placements:
+  - label: Wishin' Well
+    prefab: {fileID: 2737562796675061487, guid: f4fe90c983878894da2ef404f1c9eb04, type: 3}
+    amount: 1
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 12
+    maxScale: 1
+    maxGroundDeviation: 0
+  - label: Forbidden Tome3
+    prefab: {fileID: 3003926812729459220, guid: 0dcd8a5678a49e64c8debf2e9c8e8af2, type: 3}
+    amount: 3
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 12
+    maxScale: 1
+    maxGroundDeviation: 0
+  - label: 3D Printer
+    prefab: {fileID: 7603021155554306974, guid: d63a42b28ff4b884bb0ddc5b58800e74, type: 3}
+    amount: 2
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 12
+    maxScale: 1
+    maxGroundDeviation: 0
+  - label: Requisition Terminal
+    prefab: {fileID: 809064706777270698, guid: 6c5dfca6991a7b0428944b06115116e5, type: 3}
+    amount: 3
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 12
+    maxScale: 1
+    maxGroundDeviation: 0
+  - label: Cathedral arch
+    prefab: {fileID: 3963569273997287700, guid: 3f5dc55284a96f44ba97dd730fd0b207, type: 3}
+    amount: 3
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 18
+    slopeLimit: 8
+    maxScale: 1.14
+    maxGroundDeviation: 2.45
+  - label: Wind arch
+    prefab: {fileID: 7253114141548463549, guid: f52706a595baf5a45994e9381dfc8807, type: 3}
+    amount: 4
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 11
+    slopeLimit: 10
+    maxScale: 1.1
+    maxGroundDeviation: 2.45
+  - label: Slipface ramp
+    prefab: {fileID: 6070638090291319187, guid: 81ae2b542f5985b49a0c4cda19a9fb12, type: 3}
+    amount: 9
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 10
+    slopeLimit: 8
+    maxScale: 1.23
+    maxGroundDeviation: 0.56
+  - label: Sun obelisk
+    prefab: {fileID: 5225351326312173730, guid: cc816fe0efe5836459c9dc483ac2a3d1, type: 3}
+    amount: 5
+    alignToTerrain: 0
+    randomYaw: 1
+    clearance: 3
+    slopeLimit: 14
+    maxScale: 1.21
+    maxGroundDeviation: 0
+  - label: Hoodoo
+    prefab: {fileID: 7561873002712597497, guid: 9baa2b95452bdf74a93d11ab2c581de5, type: 3}
+    amount: 18
+    alignToTerrain: 0
+    randomYaw: 1
+    clearance: 3.8
+    slopeLimit: 16
+    maxScale: 1.58
+    maxGroundDeviation: 0
+  - label: Red bluff
+    prefab: {fileID: 8760076643027521264, guid: cd6effcddcfc58341b0b0f8cdbc33131, type: 3}
+    amount: 16
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 4
+    slopeLimit: 18
+    maxScale: 1.37
+    maxGroundDeviation: 0
+  - label: Slab boulder
+    prefab: {fileID: 3186335757822608529, guid: 2f1228c38b7d9d54b872a07ee4c847f3, type: 3}
+    amount: 23
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 2.7
+    slopeLimit: 23
+    maxScale: 1.5
+    maxGroundDeviation: 0
+  - label: Longhorn remains
+    prefab: {fileID: 2274979611862401374, guid: 686c1877001dfd6448ea1b3afb60c351, type: 3}
+    amount: 12
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 1.5
+    slopeLimit: 14
+    maxScale: 1.15
+    maxGroundDeviation: 0
+  - label: Saguaro
+    prefab: {fileID: 4409863242349308126, guid: ec0d716f4980da949b00b62b948e5613, type: 3}
+    amount: 53
+    alignToTerrain: 0
+    randomYaw: 1
+    clearance: 1
+    slopeLimit: 18
+    maxScale: 1.33
+    maxGroundDeviation: 0
+  - label: Blooming cactus
+    prefab: {fileID: 4865672217992357883, guid: c0a27a31025b4744e817e0c452871a6d, type: 3}
+    amount: 35
+    alignToTerrain: 0
+    randomYaw: 1
+    clearance: 1
+    slopeLimit: 18
+    maxScale: 1.38
+    maxGroundDeviation: 0
+  - label: Tumbleweed
+    prefab: {fileID: 1838765137069675756, guid: 4a3775e237c958647ac73753e04c6311, type: 3}
+    amount: 54
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 19
+    maxScale: 1.24
+    maxGroundDeviation: 0
+  - label: Pebble scatter
+    prefab: {fileID: 2313643823596161960, guid: 2140ff63554e9de4bbe0682dcff030d0, type: 3}
+    amount: 57
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 20
+    maxScale: 1.28
+    maxGroundDeviation: 0
+  - label: Yucca
+    prefab: {fileID: 9039821600809244083, guid: 78d26a3a1b1a95b47b8a7c12dd41c2cb, type: 3}
+    amount: 108
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 25
+    maxScale: 1.45
+    maxGroundDeviation: 0
+  - label: Needlegrass
+    prefab: {fileID: 6254580592659408505, guid: 7adf8571ad4b902419fa1b8aa567d64c, type: 3}
+    amount: 134
+    alignToTerrain: 1
+    randomYaw: 1
+    clearance: 0
+    slopeLimit: 21
+    maxScale: 1.31
+    maxGroundDeviation: 0
+  maxSlope: 25
+  spacing: 5
+  attemptsPerObject: 800

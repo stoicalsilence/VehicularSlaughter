@@ -17,6 +17,7 @@ internal sealed class LoadoutMenuView
     private readonly CanvasGroup page;
     private readonly EquipmentDisplay display;
     private readonly TextMeshProUGUI name, notes, position;
+    private readonly Color notesColor;
     private readonly SalvageMenuButton previous, next, deploy, backKey;
     private int slot, index;
     private readonly SalvageMenuButton challenges;
@@ -72,6 +73,7 @@ internal sealed class LoadoutMenuView
         position = view.position;
         name = view.itemName;
         notes = view.notes;
+        notesColor = notes.color;
         if (selected == null) challenges = ui.Bind(view.challenges, openChallenges);
         backKey = ui.Bind(view.backKey, back);
         deploy = ui.Bind(view.deploy, Deploy);
@@ -191,19 +193,23 @@ internal sealed class LoadoutMenuView
         bool disabled = Disabled(slot);
         var item = !disabled && list.Count > 0 ? list[index] : null;
         bool locked = item != null && !item.Owned;
-        display.Show(item != null ? item.artwork : null, locked, dir, locked ? "?" : "—");
+        bool map = item != null && item.slot == LoadoutSlot.Map;
+        display.Show(item != null ? item.artwork : null, locked && !map, dir, locked ? "?" : "—",
+            map && locked ? new Color(.68f, .72f, .76f) : Color.white);
         previous.gameObject.SetActive(!disabled && list.Count > 1);
         next.gameObject.SetActive(!disabled && list.Count > 1);
         position.text = !disabled && list.Count > 1 ? (index + 1) + " of " + list.Count : "";
-        name.text = disabled ? "Disabled" : locked ? "Locked" : item == null ? "Empty" : item.displayName;
+        name.text = disabled ? "Disabled" : locked && !map ? "Locked" : item == null ? "Empty" : item.displayName;
         name.color = locked || item == null ? Muted : Gold;
-        notes.text = disabled ? selected.rules : !locked && item != null ? Bullets(item.notes) : "";
+        notes.color = map && locked ? (Color)new Color32(255, 170, 134, 255) : notesColor;
+        notes.text = disabled ? selected.rules : map && locked ? "Locked. Complete The Forest" :
+            !locked && item != null ? Bullets(item.notes) : "";
         for (int i = 0; i < slots.Length; i++)
         {
             captions[i].text = Disabled(i) ? "Disabled" : equipped[i] != null ? equipped[i].displayName : "Empty";
             slots[i].SetPalette(i == slot ? Brass : Surface, i == slot ? Gold : Edge);
         }
-        equipmentReady = equipped[0] != null && equipped[1] != null && !locked;
+        equipmentReady = equipped[0] != null && equipped[1] != null && equipped[2] != null && !locked;
         UpdateDeploy();
     }
 

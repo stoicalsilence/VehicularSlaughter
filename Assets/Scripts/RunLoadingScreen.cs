@@ -31,6 +31,18 @@ internal sealed class RunLoadingScreen : MonoBehaviour
         // Render the opaque overlay before beginning any scene work.
         yield return null;
 
+#if UNITY_EDITOR
+        // In Unity 2020 Play Mode, a cold scene transition can leave prefab
+        // components unresolved in Awake and the playlist unloaded on retry.
+        // Resolve direct dependencies while the loading overlay is visible.
+        foreach (var path in UnityEditor.AssetDatabase.GetDependencies("Assets/Scenes/testsce.unity", false))
+        {
+            if (path.EndsWith(".prefab", System.StringComparison.OrdinalIgnoreCase))
+                UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            else if (path.StartsWith("Assets/Audio/Music/", System.StringComparison.OrdinalIgnoreCase))
+                UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+#endif
         var load = SceneManager.LoadSceneAsync("testsce", LoadSceneMode.Single);
         load.allowSceneActivation = false;
         float progress = 0f;

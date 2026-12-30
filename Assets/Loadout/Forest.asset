@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e303bcf5947e4090af272c019369877b, type: 3}
+  m_Name: Forest
+  m_EditorClassIdentifier: 
+  saveId: forest
+  slot: 2
+  displayName: The Forest
+  artwork: {fileID: 2800000, guid: fa07eb876c4f3ed4985445a372589bb7, type: 3}
+  notes: 'Weave through the trees
+
+    Look for ramps among the ruins'
+  initiallyOwned: 1
+  weapon: {fileID: 0}
+  desert: {fileID: 0}

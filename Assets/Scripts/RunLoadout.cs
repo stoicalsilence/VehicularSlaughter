@@ -18,12 +18,29 @@ public static class RunLoadout
 
     public static LoadoutItem Weapon { get; private set; }
     public static LoadoutItem Vehicle { get; private set; }
-    public static LoadoutItem Perk { get; private set; }
+    public static DesertSettings Desert { get; private set; }
+    internal const string ForestClearKey = "VS.Maps.ForestCleared";
+    internal const string UnlockMapsKey = "VS.Maps.UnlockAll";
+
+    internal static bool DesertUnlocked
+    {
+        get
+        {
+            if (PlayerPrefs.GetInt(UnlockMapsKey) == 1) return true;
+            if (PlayerPrefs.HasKey(ForestClearKey)) return PlayerPrefs.GetInt(ForestClearKey) == 1;
+            // Saves from before map selection could only have been earned in the Forest.
+            if (BestClear > 0) return true;
+            foreach (ChallengeId id in System.Enum.GetValues(typeof(ChallengeId)))
+                if (id != ChallengeId.Standard && RunChallenge.Cleared(id)) return true;
+            return false;
+        }
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()
     {
-        Weapon = Vehicle = Perk = null;
+        Weapon = Vehicle = null;
+        Desert = null;
         DifficultyPercent = 100;
         RunChallenge.Confirm(ChallengeId.Standard, 0);
     }
@@ -34,19 +51,19 @@ public static class RunLoadout
     {
         string id = PlayerPrefs.GetString(Key(slot), "");
         var saved = choices.Find(item => item != null && item.Owned && item.saveId == id);
-        if (saved != null || slot == LoadoutSlot.Perk) return saved;
+        if (saved != null) return saved;
         return choices.Find(item => item != null && item.Owned);
     }
 
-    internal static bool Confirm(LoadoutItem weapon, LoadoutItem vehicle, LoadoutItem perk,
+    internal static bool Confirm(LoadoutItem weapon, LoadoutItem vehicle, LoadoutItem map,
         ChallengeId challenge, int firstClearReward, int difficultyPercent)
     {
         if (challenge == ChallengeId.Standard && difficultyPercent > UnlockedDifficulty) return false;
         if (!Valid(weapon, LoadoutSlot.Weapon) || !Valid(vehicle, LoadoutSlot.Vehicle) ||
-            (perk != null && !Valid(perk, LoadoutSlot.Perk))) return false;
+            !Valid(map, LoadoutSlot.Map)) return false;
         Weapon = weapon;
         Vehicle = vehicle;
-        Perk = perk;
+        Desert = map.desert;
         RunChallenge.Confirm(challenge, firstClearReward);
         DifficultyPercent = challenge == ChallengeId.Standard ? Mathf.Max(difficultyPercent, MinPercent) : 100;
 
@@ -56,7 +73,7 @@ public static class RunLoadout
         PlayerPrefs.SetInt(DifficultyKey, DifficultyPercent);
         PlayerPrefs.SetString(Key(LoadoutSlot.Weapon), weapon.saveId);
         PlayerPrefs.SetString(Key(LoadoutSlot.Vehicle), vehicle.saveId);
-        PlayerPrefs.SetString(Key(LoadoutSlot.Perk), perk != null ? perk.saveId : "");
+        PlayerPrefs.SetString(Key(LoadoutSlot.Map), map.saveId);
         PlayerPrefs.Save();
         return true;
     }

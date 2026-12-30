@@ -18,34 +18,37 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0c6e80f3a44f4ab28301940520317cae, type: 2}
   - {fileID: 11400000, guid: b1db9f8045db40fe85e5b24d9f5c308c, type: 2}
   - {fileID: 11400000, guid: d09cf252e3d24d29aefbf8edb4e1381e, type: 2}
+  - {fileID: 11400000, guid: d011389ff9d752749ba5a88180171121, type: 2}
+  - {fileID: 11400000, guid: 8659b80dc84f582458b9f5da84f9a233, type: 2}
   supplies:
   - title: Weapon crate
+    crateTint: {r: 1, g: 1, b: 1, a: 1}
     price: 5
+    itemPool: {fileID: 0}
     rewards:
     - {fileID: 11400000, guid: b21901e062cb4f96b98524d355b00e8e, type: 2}
     - {fileID: 11400000, guid: 0c6e80f3a44f4ab28301940520317cae, type: 2}
   - title: Vehicle crate
     crateTint: {r: 0.64, g: 0.91, b: 0.57, a: 1}
     price: 5
+    itemPool: {fileID: 0}
     rewards:
     - {fileID: 11400000, guid: d09cf252e3d24d29aefbf8edb4e1381e, type: 2}
   - title: Item crate
     crateTint: {r: 0.67, g: 0.92, b: 1, a: 1}
+    price: 5
     itemPool: {fileID: 11400000, guid: ad154cdecea345049955b6aa54a5af79, type: 2}
-    price: 5
-    rewards: []
-  - title: Perk crate
-    crateTint: {r: 1, g: 0.98, b: 0.59, a: 1}
-    price: 5
     rewards: []
   crateArtwork: {fileID: 2800000, guid: e3b68576d13441e6acdaf17a547b1189, type: 3}
   latchSound: {fileID: 8300000, guid: 88b4999b14cacf548b59b60afee30c1e, type: 3}
   revealSound: {fileID: 8300000, guid: 55e6ba07f08c416428f7956bcd6baafe, type: 3}
+  breakCrateSounds:
+  - {fileID: 8300000, guid: 17d2da37465b9a94bba5b1283e522c04, type: 3}
+  - {fileID: 8300000, guid: 8e4ee08a3ec3bf54b8f0354d0c25341f, type: 3}
   getCommonSound: {fileID: 8300000, guid: 3c64b992d36be3e44ad92fecbce8be27, type: 3}
   getRareSound: {fileID: 8300000, guid: 719b505f5598ef94f8a866ac9b62c448, type: 3}
   getEpicSound: {fileID: 8300000, guid: 204a9054c0bf45e4ead3708517e76b45, type: 3}
   getLegendarySound: {fileID: 8300000, guid: f17a9f628f32af4498ceba812a7ccece, type: 3}
   choirSound: {fileID: 8300000, guid: 2221b36451ba9e74b885f33e3377852a, type: 3}
-  breakCrateSounds:
-  - {fileID: 8300000, guid: 17d2da37465b9a94bba5b1283e522c04, type: 3}
-  - {fileID: 8300000, guid: 8e4ee08a3ec3bf54b8f0354d0c25341f, type: 3}
+  itemRotationSpeed: 25
+  itemBrightness: 1

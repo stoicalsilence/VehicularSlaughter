@@ -16,7 +16,7 @@ public sealed class LoadoutCatalog : ScriptableObject
         public LoadoutItem[] rewards = new LoadoutItem[0];
     }
 
-    [Tooltip("Loadout order within each slot. Put the default weapon and car first.")]
+    [Tooltip("Loadout order within each slot. Put the default weapon, car and map first.")]
     public LoadoutItem[] items = new LoadoutItem[0];
     public Supply[] supplies = new Supply[0];
     public Texture2D crateArtwork;
@@ -41,6 +41,8 @@ public sealed class LoadoutCatalog : ScriptableObject
             PlayerPrefs.DeleteKey(RunLoadout.Key(slot));
         PlayerPrefs.DeleteKey(RunLoadout.DifficultyKey);
         PlayerPrefs.DeleteKey(RunLoadout.BestDifficultyKey);
+        PlayerPrefs.DeleteKey(RunLoadout.ForestClearKey);
+        PlayerPrefs.DeleteKey(RunLoadout.UnlockMapsKey);
         RunLoadout.Reset();
         RunChallenge.ResetProgress();
         PlayerPrefs.DeleteKey(FirstRunHints.SeenKey);
@@ -64,7 +66,6 @@ public sealed class LoadoutCatalog : ScriptableObject
     internal List<LoadoutItem> Choices(LoadoutSlot slot)
     {
         var choices = new List<LoadoutItem>();
-        if (slot == LoadoutSlot.Perk) choices.Add(null);
         foreach (var item in items)
             if (item != null && item.slot == slot && item.IsConfigured && !choices.Contains(item))
                 choices.Add(item);

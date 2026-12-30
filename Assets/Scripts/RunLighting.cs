@@ -9,7 +9,7 @@ public sealed class RunLighting : MonoBehaviour
     private enum Schedule { Alternate, BleakDayOnly, ArizonaEveningOnly }
 
     [Serializable]
-    private sealed class Preset
+    public sealed class Preset
     {
         public Material skybox;
         public Vector3 sunAngles;
@@ -36,6 +36,19 @@ public sealed class RunLighting : MonoBehaviour
 
     internal void OnRunStarted()
     {
+        var desert = RunLoadout.Desert;
+        if (desert != null)
+        {
+            const string desertKey = LastLookKey + ".Desert";
+            bool evening = PlayerPrefs.GetInt(desertKey, -1) == 0 &&
+                desert.sunset != null && desert.sunset.skybox != null;
+            if (ApplyPreset(evening ? desert.sunset : desert.lighting))
+            {
+                PlayerPrefs.SetInt(desertKey, evening ? 1 : 0);
+                PlayerPrefs.Save();
+                return;
+            }
+        }
         Look look;
         if (schedule == Schedule.Alternate)
         {
@@ -55,8 +68,10 @@ public sealed class RunLighting : MonoBehaviour
 
     // The Editor preview uses this path without advancing the run sequence.
     public bool ApplyLook(Look look)
+        => ApplyPreset(look == Look.BleakDay ? bleakDay : arizonaEvening);
+
+    public bool ApplyPreset(Preset preset)
     {
-        var preset = look == Look.BleakDay ? bleakDay : arizonaEvening;
         if (sun == null || preset == null || preset.skybox == null)
         {
             Debug.LogWarning("Run lighting needs a directional light and a skybox for the selected look.", this);

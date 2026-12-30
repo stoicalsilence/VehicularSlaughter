@@ -29,6 +29,10 @@ public class SceneryImpact : MonoBehaviour
     [SerializeField, Min(0f)]
     private float angularVelocityBoost = 3f;
 
+    [Tooltip("Fraction of the incoming horizontal speed into a breakaway prop to keep after it gives way. Zero leaves the collision response unchanged.")]
+    [SerializeField, Range(0f, 1f)]
+    private float retainedImpactSpeed;
+
     [Header("Rigidbody Settings")]
 
     [SerializeField, Min(0.1f)]
@@ -106,6 +110,18 @@ public class SceneryImpact : MonoBehaviour
             contact.point,
             direction * transferredImpulse
         );
+
+        // The solver treats the rooted prop as static for this step. Only
+        // recover speed lost into this contact, never boost a glancing pass.
+        if (retainedImpactSpeed > 0f && !collision.rigidbody.isKinematic)
+        {
+            Rigidbody vehicle = collision.rigidbody;
+            Vector3 axis = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
+            float incoming = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, axis));
+            float lost = incoming * retainedImpactSpeed - Vector3.Dot(vehicle.velocity, axis);
+            float recovery = Mathf.Clamp(lost, 0f, impactImpulse / vehicle.mass);
+            vehicle.AddForce(axis * recovery, ForceMode.VelocityChange);
+        }
     }
 
     public void ActivatePhysics(

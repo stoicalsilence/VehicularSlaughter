@@ -42,6 +42,9 @@ internal static class RunChallenge
 
     internal static int CreditVictory()
     {
+        // Only the final boss reaches this path, including during challenges.
+        if (RunLoadout.Desert == null)
+            PlayerPrefs.SetInt(RunLoadout.ForestClearKey, 1);
         int bonus = 0;
         if (Active == ChallengeId.Standard)
         {

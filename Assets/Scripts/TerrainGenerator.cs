@@ -30,6 +30,13 @@ public class TerrainGenerator : MonoBehaviour
 
         [Tooltip("Give each instance a random rotation around the vertical axis.")]
         public bool randomYaw = true;
+
+        [Tooltip("Additional clear radius for large props and drive-through openings."), Min(0f)]
+        public float clearance;
+        [Tooltip("Zero uses the map limit."), Range(0, 60)] public float slopeLimit;
+        [Min(1f)] public float maxScale = 1f;
+        [Tooltip("Reject uneven ground within the clearance radius. Zero disables the check."), Min(0f)]
+        public float maxGroundDeviation;
     }
 
     [Header("Terrain")]
@@ -38,7 +45,8 @@ public class TerrainGenerator : MonoBehaviour
 
     [Tooltip("Decorative mountains around the authored map. Stretch with the footprint, keeping elevation unchanged.")]
     [SerializeField] private Transform outerRanges;
-    private TerrainData challengeTerrain;
+    private TerrainData runTerrain;
+    private DesertSettings desert;
 
     [Tooltip("Create a Terrain if the Terrain field is empty.")]
     public bool createTerrainIfMissing = true;
@@ -123,6 +131,7 @@ public class TerrainGenerator : MonoBehaviour
     private GameObject generatedTerrainObject;
 
     private readonly List<Vector3> occupiedPositions = new List<Vector3>();
+    private readonly List<float> occupiedRadii = new List<float>();
 
     [Header("Runtime POI Placement")]
     [SerializeField, Min(0f)] private float runtimePOIClearance = 7f;
@@ -197,13 +206,29 @@ public class TerrainGenerator : MonoBehaviour
 
     private void Start()
     {
-        // Keep custom heightmaps and collider sizes local to this run.
-        if ((RunChallenge.Active == ChallengeId.Columbus || RunChallenge.Active == ChallengeId.HillClimb)
-            && terrain != null && terrain.terrainData != null)
+        // Never paint a generated map back into the authored TerrainData.
+        if (terrain != null && terrain.terrainData != null)
         {
-            challengeTerrain = Instantiate(terrain.terrainData);
-            terrain.terrainData = challengeTerrain;
-            if (terrain.TryGetComponent(out TerrainCollider ground)) ground.terrainData = challengeTerrain;
+            runTerrain = Instantiate(terrain.terrainData);
+            terrain.terrainData = runTerrain;
+            if (terrain.TryGetComponent(out TerrainCollider ground)) ground.terrainData = runTerrain;
+        }
+
+        desert = RunLoadout.Desert;
+        if (desert != null)
+        {
+            baseHeight = desert.baseHeight;
+            terrainLayers = desert.sandLayers;
+            textureNoiseScale = desert.textureScale;
+            exposedRockLayer = null;
+            pointsOfInterest = desert.placements;
+            treeCount = 0;
+            minimumSpacing = desert.spacing;
+            attemptsPerObject = desert.attemptsPerObject;
+            maxPlacementSlope = desert.maxSlope;
+            visualBorderMaterial = desert.canyonWall;
+            if (outerRanges != null) outerRanges.gameObject.SetActive(false);
+            if (TryGetComponent(out MuckGrass grass)) grass.enabled = false;
         }
 
         if (RunChallenge.Active == ChallengeId.Columbus)
@@ -242,7 +267,7 @@ public class TerrainGenerator : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (challengeTerrain != null) Destroy(challengeTerrain);
+        if (runTerrain != null) Destroy(runTerrain);
     }
 
     private bool GenerateTerrain()
@@ -266,12 +291,13 @@ public class TerrainGenerator : MonoBehaviour
         EnsureGeneratedObjectsRoot();
         ClearSpawnedObjects();
         occupiedPositions.Clear();
+        occupiedRadii.Clear();
         runtimePOIs.Clear();
 
         System.Random placementRandom = new System.Random(seed);
         System.Random noiseRandom = new System.Random(unchecked(seed ^ 0x5F3759DF));
 
-        float[,] heights = GenerateHeightmap(noiseRandom);
+        float[,] heights = GenerateHeightmap(noiseRandom, out var dunes, out var wind);
 
         if (createBoundaryWalls)
             GenerateBoundaryWalls();
@@ -282,7 +308,7 @@ public class TerrainGenerator : MonoBehaviour
         System.Random textureRandom =
             new System.Random(unchecked(seed ^ 0x2C9277B5));
 
-        GenerateTerrainTextures(textureRandom, heights);
+        GenerateTerrainTextures(textureRandom, heights, dunes);
 
         terrain.Flush();
 
@@ -291,12 +317,16 @@ public class TerrainGenerator : MonoBehaviour
         else
             ClearVisualBorder();
 
+        if (desert != null) desert.SpawnHorizon(generatedObjectsRoot, terrain, seed);
         int poiPlaced = SpawnPointsOfInterest(placementRandom);
         int treesPlaced = SpawnTrees(placementRandom);
 
+        if (desert != null && desert.windPrefab != null && Application.isPlaying)
+            Instantiate(desert.windPrefab, generatedObjectsRoot).Initialize(terrain, dunes, wind, seed);
+
         // Rebuild only nearby, pooled grass meshes after the heightmap/textures change.
         MuckGrass muckGrass = GetComponent<MuckGrass>();
-        if (muckGrass != null)
+        if (muckGrass != null && muckGrass.isActiveAndEnabled)
             muckGrass.RefreshGrass();
 
         // Generate decorative clouds after the terrain and its objects are ready.
@@ -311,7 +341,7 @@ public class TerrainGenerator : MonoBehaviour
         return true;
     }
 
-    private void GenerateTerrainTextures(System.Random rng, float[,] heights)
+    private void GenerateTerrainTextures(System.Random rng, float[,] heights, float[,] dunes)
     {
         TerrainData data = terrain.terrainData;
 
@@ -393,6 +423,13 @@ public class TerrainGenerator : MonoBehaviour
                     Mathf.Clamp(noiseOctaves, 1, 6),
                     Mathf.Clamp(persistence, 0.1f, 0.9f),
                     Mathf.Max(1f, lacunarity));
+
+                if (dunes != null && layerCount == 4)
+                {
+                    int column = Mathf.RoundToInt(x * samplesPerTexel);
+                    desert.Paint(alphamaps, x, z, dunes[hz, column], noise);
+                    continue;
+                }
 
                 // Map the noise value to neighboring Terrain Layers.
                 float layerPosition = Mathf.Clamp01(noise) * (layerCount - 1);
@@ -522,7 +559,7 @@ public class TerrainGenerator : MonoBehaviour
         return Mathf.ClosestPowerOfTwo(clamped - 1) + 1;
     }
 
-    private float[,] GenerateHeightmap(System.Random noiseRandom)
+    private float[,] GenerateHeightmap(System.Random noiseRandom, out float[,] dunes, out Vector3 windDirection)
     {
         TerrainData data = terrain.terrainData;
         int resolution = data.heightmapResolution;
@@ -538,6 +575,11 @@ public class TerrainGenerator : MonoBehaviour
         float safeBaseHeight = Mathf.Clamp01(baseHeight);
         float safeHilliness = Mathf.Max(0f, hilliness);
         float safeEdgeWidth = Mathf.Max(0.001f, edgeBlendWidth);
+        float wind = (float)noiseRandom.NextDouble() * Mathf.PI * 2f;
+        float sin = Mathf.Sin(wind), cos = Mathf.Cos(wind);
+        windDirection = new Vector3(cos, 0f, sin);
+        dunes = desert != null ? new float[resolution, resolution] : null;
+        bool hillClimb = RunChallenge.Active == ChallengeId.HillClimb;
 
         for (int z = 0; z < resolution; z++)
         {
@@ -549,13 +591,11 @@ public class TerrainGenerator : MonoBehaviour
                 float normalizedX = x / (float)(resolution - 1);
                 float worldX = normalizedX * size.x;
 
-                float noise = FractalNoise(
-                    worldX + offsetX,
-                    worldZ + offsetZ,
-                    safeNoiseScale,
-                    octaves,
-                    safePersistence,
-                    safeLacunarity);
+                float profile = 0f;
+                float elevation = desert != null
+                    ? desert.Elevation(worldX + offsetX, worldZ + offsetZ, sin, cos, hillClimb, out profile) / size.y
+                    : (FractalNoise(worldX + offsetX, worldZ + offsetZ, safeNoiseScale,
+                        octaves, safePersistence, safeLacunarity) - .5f) * safeHilliness;
 
                 float edgeFactor = 1f;
                 if (flattenEdges)
@@ -566,7 +606,8 @@ public class TerrainGenerator : MonoBehaviour
                     edgeFactor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(nearestEdge / safeEdgeWidth));
                 }
 
-                float height = safeBaseHeight + ((noise - 0.5f) * safeHilliness * edgeFactor);
+                float height = safeBaseHeight + elevation * edgeFactor;
+                if (dunes != null) dunes[z, x] = profile * edgeFactor;
                 heights[z, x] = Mathf.Clamp01(height);
             }
         }
@@ -714,7 +755,7 @@ public class TerrainGenerator : MonoBehaviour
                 Vector3 position;
                 float normalizedX;
                 float normalizedZ;
-                if (!TryFindPlacement(rng, out position, out normalizedX, out normalizedZ))
+                if (!TryFindPlacement(rng, out position, out normalizedX, out normalizedZ, poi))
                 {
                     continue;
                 }
@@ -727,8 +768,10 @@ public class TerrainGenerator : MonoBehaviour
                     rotation = Quaternion.FromToRotation(Vector3.up, normal) * rotation;
                 }
 
-                Instantiate(poi.prefab, position, rotation, generatedObjectsRoot);
+                var instance = Instantiate(poi.prefab, position, rotation, generatedObjectsRoot);
+                if (poi.maxScale > 1f) instance.transform.localScale *= NextFloat(rng, 1f, poi.maxScale);
                 occupiedPositions.Add(position);
+                occupiedRadii.Add(poi.clearance);
                 entryPlaced++;
                 placed++;
             }
@@ -784,6 +827,7 @@ public class TerrainGenerator : MonoBehaviour
 
             Instantiate(prefab, position, rotation, generatedObjectsRoot);
             occupiedPositions.Add(position);
+            occupiedRadii.Add(0f);
             placed++;
         }
 
@@ -802,13 +846,16 @@ public class TerrainGenerator : MonoBehaviour
         System.Random rng,
         out Vector3 position,
         out float normalizedX,
-        out float normalizedZ)
+        out float normalizedZ,
+        PointOfInterest prop = null)
     {
         TerrainData data = terrain.terrainData;
         Vector3 terrainPosition = terrain.transform.position;
         Vector3 size = data.size;
         float margin = Mathf.Clamp(placementEdgeMargin, 0f, 0.45f);
-        float minDistanceSqr = minimumSpacing * minimumSpacing;
+        float radius = prop != null ? prop.clearance : 0f;
+        float limit = prop != null && prop.slopeLimit > 0 ? prop.slopeLimit : maxPlacementSlope;
+        margin = Mathf.Max(margin, (radius + boundaryInset) / Mathf.Min(size.x, size.z));
         int tries = Mathf.Max(1, attemptsPerObject);
 
         for (int attempt = 0; attempt < tries; attempt++)
@@ -823,19 +870,20 @@ public class TerrainGenerator : MonoBehaviour
 
             Vector3 normal = data.GetInterpolatedNormal(normalizedX, normalizedZ);
             float slope = Vector3.Angle(normal, Vector3.up);
-            if (slope > maxPlacementSlope)
+            if (slope > limit)
             {
                 continue;
             }
 
             bool tooClose = false;
-            if (minDistanceSqr > 0f)
+            if (minimumSpacing > 0f || radius > 0f)
             {
                 for (int i = 0; i < occupiedPositions.Count; i++)
                 {
                     Vector3 delta = candidate - occupiedPositions[i];
                     delta.y = 0f;
-                    if (delta.sqrMagnitude < minDistanceSqr)
+                    float separation = minimumSpacing + radius + occupiedRadii[i];
+                    if (delta.sqrMagnitude < separation * separation)
                     {
                         tooClose = true;
                         break;
@@ -848,6 +896,9 @@ public class TerrainGenerator : MonoBehaviour
                 continue;
             }
 
+            if (prop != null && prop.maxGroundDeviation > 0f &&
+                !FitsGround(candidate, prop.alignToTerrain ? normal : Vector3.up, prop)) continue;
+
             position = candidate;
             return true;
         }
@@ -856,6 +907,20 @@ public class TerrainGenerator : MonoBehaviour
         normalizedX = 0f;
         normalizedZ = 0f;
         return false;
+    }
+
+    // Slope at the pivot alone misses dune crests under the ends of arches and ramps.
+    private bool FitsGround(Vector3 centre, Vector3 normal, PointOfInterest prop)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = i * Mathf.PI * .25f;
+            Vector3 sample = centre + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * prop.clearance;
+            sample.y = terrain.SampleHeight(sample) + terrain.transform.position.y;
+            if (Mathf.Abs(Vector3.Dot(sample - centre, normal)) > prop.maxGroundDeviation)
+                return false;
+        }
+        return true;
     }
 
     /// <summary>Checks the terrain rectangle and physical boundary inset.</summary>
@@ -908,11 +973,12 @@ public class TerrainGenerator : MonoBehaviour
             pos.y = terrain.SampleHeight(pos) + origin.y;
 
             bool blocked = false;
-            foreach (Vector3 occupied in occupiedPositions)
+            for (int j = 0; j < occupiedPositions.Count; j++)
             {
-                Vector3 offset = pos - occupied;
+                Vector3 offset = pos - occupiedPositions[j];
                 offset.y = 0f;
-                if (offset.sqrMagnitude < spacingSquared) { blocked = true; break; }
+                float required = spacing + occupiedRadii[j];
+                if (offset.sqrMagnitude < required * required) { blocked = true; break; }
             }
             if (blocked) continue;
 

@@ -422,14 +422,19 @@ public sealed class PlayerHealth : MonoBehaviour
         state.lastContactTime = Time.time;
     }
 
-    // CharacterController contact with an enemy.
-    // This can run in addition to the overlap scan. Both routes refresh the
-    // same contact state and use the same per-enemy cooldown.
+    // CharacterController hits don't send OnCollisionEnter to static obstacles.
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
         if (hit.collider == null)
             return;
 
+        if (hit.collider.TryGetComponent(out DesertCactus cactus))
+        {
+            cactus.Touch(this);
+            return;
+        }
+
+        // Share the overlap scan's per-enemy cooldown.
         HordeEnemy enemy =
             hit.collider.GetComponentInParent<HordeEnemy>();
 

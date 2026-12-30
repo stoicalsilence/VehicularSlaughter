@@ -83,6 +83,7 @@ public class CarController : MonoBehaviour
 
     private TrailRenderer rearLeftSkidSegment;
     private TrailRenderer rearRightSkidSegment;
+    private TireTrails tireTrails;
 
     [Space(10)]
     [Tooltip("Exhaust particles. Emission runs only while forward throttle is being applied. Use a looping particle system for continuous exhaust.")]
@@ -565,6 +566,11 @@ public class CarController : MonoBehaviour
         //in the inspector.
         carRigidbody = gameObject.GetComponent<Rigidbody>();
         carRigidbody.centerOfMass = bodyMassCenter;
+        if (useEffects)
+        {
+            var prefab = Resources.Load<TireTrails>("Tire Trails");
+            if (prefab != null) tireTrails = Instantiate(prefab);
+        }
 
         currentVehicleHealth = maxVehicleHealth;
         vehicleWrecked = false;
@@ -672,6 +678,14 @@ public class CarController : MonoBehaviour
 
         // Unity reports relative velocity in metres per second; inspector thresholds use km/h.
         float impactSpeedKmh = collision.relativeVelocity.magnitude * 3.6f;
+        // On the sand and ramps a fast graze is common. Only the speed into
+        // the driving surface should trigger crash effects.
+        if (RunLoadout.Desert != null && collision.contactCount > 0)
+        {
+            Vector3 normal = collision.GetContact(0).normal;
+            if (normal.y > .65f)
+                impactSpeedKmh = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal)) * 3.6f;
+        }
         float minimumThreshold = Mathf.Max(0f, minimumCrashSpeedKmh);
         float mediumThreshold = Mathf.Max(minimumThreshold, mediumCrashSpeedKmh);
         float heavyThreshold = Mathf.Max(mediumThreshold, heavyCrashSpeedKmh);
@@ -1271,7 +1285,15 @@ public class CarController : MonoBehaviour
 
     void FixedUpdate()
     {
+        float previousAirTime = airborneSeconds;
         airborneSeconds = WheelsOffGround ? airborneSeconds + Time.fixedDeltaTime : 0f;
+        if (tireTrails != null)
+        {
+            if (!useEffects || vehicleWrecked || carRigidbody == null || carRigidbody.isKinematic || airborneSeconds > 0f)
+                tireTrails.BreakTracks();
+            else
+                tireTrails.Tick(this, carRigidbody.velocity, previousAirTime);
+        }
         // Cache the pre-solver velocity for collision damage.
         if (carRigidbody != null)
             velocityBeforePhysicsStep = carRigidbody.velocity;
@@ -1280,9 +1302,28 @@ public class CarController : MonoBehaviour
         FixedUpdateParkingBrake();
         ApplyLaunchAcceleration();
         ApplyStabilityAssist();
+        if (airborneSeconds > .15f && RunLoadout.Desert != null && PlayerDrivingEnabled)
+            SteadyDuneJump(RunLoadout.Desert.jumpAssist);
         ApplyHighSpeedSteering();
         if (fireTrail != null)
             fireTrail.Tick(this);
+    }
+
+    // A long dune takeoff can leave the rear axle rotating the car past vertical.
+    // Follow the flight arc slightly without steering or adding lift.
+    private void SteadyDuneJump(float strength)
+    {
+        if (strength <= 0f) return;
+        Vector3 velocity = carRigidbody.velocity;
+        Vector3 travel = Vector3.ProjectOnPlane(velocity, Vector3.up);
+        if (travel.sqrMagnitude < 25f) return;
+
+        float pitch = Mathf.Clamp(velocity.y * .024f, -.26f, .26f);
+        Vector3 desiredUp = (Vector3.up - travel.normalized * pitch).normalized;
+        Vector3 tilt = Vector3.Cross(transform.up, desiredUp);
+        Vector3 spin = Vector3.ProjectOnPlane(carRigidbody.angularVelocity, Vector3.up);
+        float blend = strength * Mathf.InverseLerp(.15f, .45f, airborneSeconds);
+        carRigidbody.AddTorque((tilt * 13f - spin * 6f) * blend, ForceMode.Acceleration);
     }
 
     // Update is called once per frame
@@ -2211,6 +2252,7 @@ public class CarController : MonoBehaviour
     private void OnDisable()
     {
         airborneSeconds = 0f;
+        if (tireTrails != null) tireTrails.BreakTracks();
         EndSkidSegment(ref rearLeftSkidSegment);
         EndSkidSegment(ref rearRightSkidSegment);
 
@@ -2219,6 +2261,11 @@ public class CarController : MonoBehaviour
 
         if (carStats != null)
             carStats.MaxVehicleHealthChanged -= OnMaxVehicleHealthChanged;
+    }
+
+    private void OnDestroy()
+    {
+        if (tireTrails != null) Destroy(tireTrails.gameObject);
     }
 
     private void OnMaxVehicleHealthChanged(float oldMax, float newMax)
