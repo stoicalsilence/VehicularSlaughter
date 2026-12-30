@@ -153,6 +153,15 @@ public sealed partial class HordeManager
         catch (Exception ex) { Debug.LogException(ex, this); return null; }
     }
 
+    internal Func<Vector3, float, bool> ReserveDesertTrack(TerrainGenerator generator)
+    {
+        if (bossPool != null)
+            foreach (var prefab in bossPool)
+                if (prefab is LocoBoss && IsUsableBoss(prefab) && prefab.TryGetComponent(out LocoTrack track))
+                    return track.ReserveRoute(generator);
+        return null;
+    }
+
     private RunBoss CreateBoss(PlayerHealth health, float healthMultiplier, Type forced = null)
     {
         // Snapshot difficulty at spawn, independent of the horde's time ramp and Last Stand.

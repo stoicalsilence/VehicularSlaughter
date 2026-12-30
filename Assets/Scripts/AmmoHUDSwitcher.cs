@@ -13,6 +13,8 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
     [SerializeField] private GameObject vehicleAmmoRoot;
     [SerializeField] private AmmoCounterMeter playerMeter;
     [SerializeField] private AmmoCounterMeter vehicleMeter;
+    [SerializeField] private UnityEngine.UI.RawImage vehicleAmmoIcon;
+    private Texture defaultVehicleIcon;
 
     private Object previousSource;
     private PlayerRadio radio;
@@ -24,6 +26,7 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
 
     private void Awake()
     {
+        if (vehicleAmmoIcon != null) defaultVehicleIcon = vehicleAmmoIcon.texture;
         if (playerGun == null && vehicleInteractor != null)
             playerGun = vehicleInteractor.GetComponentInChildren<PlayerGun>(true);
         if (vehicleInteractor == null && playerGun != null)
@@ -70,7 +73,12 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
         if (hide != null && hide.activeSelf) hide.SetActive(false);
         if (show != null && !show.activeSelf) { show.SetActive(true); changed = true; }
         if (meter == null) return;
-        if (changed) meter.ResetFeedback();
+        if (changed)
+        {
+            meter.ResetFeedback();
+            if (inVehicle && vehicleAmmoIcon != null)
+                vehicleAmmoIcon.texture = turret != null && turret.AmmoIcon != null ? turret.AmmoIcon : defaultVehicleIcon;
+        }
         previousSource = source;
         previousInVehicle = inVehicle;
         hasMode = true;

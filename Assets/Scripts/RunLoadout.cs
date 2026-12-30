@@ -63,7 +63,7 @@ public static class RunLoadout
             !Valid(map, LoadoutSlot.Map)) return false;
         Weapon = weapon;
         Vehicle = vehicle;
-        Desert = map.desert;
+        Desert = challenge == ChallengeId.Standard ? map.desert : null;
         RunChallenge.Confirm(challenge, firstClearReward);
         DifficultyPercent = challenge == ChallengeId.Standard ? Mathf.Max(difficultyPercent, MinPercent) : 100;
 

@@ -395,17 +395,6 @@ MonoBehaviour:
     unlockedByDefault: 0
     unlockId: 3b23f3a7973544e99eacc929988ecb1e
     statModifiers: []
-  - displayName: "T\u0338\u0303\u0332u\u0337\u0306\u0321n\u0334\u031A\u035Ag\u0337\u0343\u0321"
-    requires: 2
-    description: 'On foot: Gain +25% Crit Chance per stack against enemies within
-      5m.'
-    rarity: 1
-    allowDuplicates: 1
-    maxStacks: 15
-    previewPrefab: {fileID: 8488928814310251371, guid: b5cd91467611e424c9d4d59572ca70c6, type: 3}
-    unlockedByDefault: 0
-    unlockId: 34cabb6e52f94572901f747348665310
-    statModifiers: []
   - displayName: Bowling Pins
     requires: 1
     description: Ram kills grant a chainable 15% ramming damage bonus for 3s
@@ -506,7 +495,7 @@ MonoBehaviour:
       stackingMode: 1
       showOnCard: 1
   - displayName: The Shankler
-    requires: 0
+    requires: 2
     description: 'On foot: Deal 8 bonus damage to enemies within 5 meters of you'
     rarity: 1
     allowDuplicates: 1
@@ -523,7 +512,7 @@ MonoBehaviour:
       stackingMode: 0
       showOnCard: 1
   - displayName: The Stabler
-    requires: 0
+    requires: 2
     description: 'On foot: When killing an enemy within 5 meters of you, heal for
       8% of your Max Health. 10 second cooldown'
     rarity: 1
@@ -540,6 +529,17 @@ MonoBehaviour:
       percentPerStack: 0
       stackingMode: 0
       showOnCard: 1
+  - displayName: "T\u0338\u0303\u0332u\u0337\u0306\u0321n\u0334\u031A\u035Ag\u0337\u0343\u0321"
+    requires: 2
+    description: 'On foot: Gain +25% Crit Chance per stack against enemies within
+      5m.'
+    rarity: 1
+    allowDuplicates: 1
+    maxStacks: 15
+    previewPrefab: {fileID: 8488928814310251371, guid: b5cd91467611e424c9d4d59572ca70c6, type: 3}
+    unlockedByDefault: 0
+    unlockId: 34cabb6e52f94572901f747348665310
+    statModifiers: []
   - displayName: Oil Drum
     requires: 1
     description: For every 10 ram kills, restore 5 Durability per stack.
@@ -615,7 +615,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: RC Helicopter
     requires: 0
-    description: For every 150 kills, deploy 1 BuddyBot per stack for 20 seconds.
+    description: For every 150 kills, deploy 1 BuddyBot per stack for 30 seconds.
     rarity: 1
     allowDuplicates: 1
     maxStacks: 3
@@ -794,8 +794,7 @@ MonoBehaviour:
     statModifiers: []
   - displayName: Bowling Ball
     requires: 0
-    description: Increase knockback and cause knocked enemies to knock back others
-      they collide with.
+    description: Increases Knockback + Knockback can chain onto other enemies
     rarity: 2
     allowDuplicates: 0
     maxStacks: 1
@@ -819,8 +818,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Model Train
     requires: 1
-    description: Take 75% less damage from ramming enemies when driving above 50
-      km/h.
+    description: When driving above 50 km/h, deal double ram damage
     rarity: 2
     allowDuplicates: 0
     maxStacks: 1
@@ -1228,9 +1226,9 @@ MonoBehaviour:
     unlockId: 72f9633d307f4efb914d4a2830e58200
     statModifiers: []
   - displayName: Weather Balloon
-    requires: 1
-    description: Every 5 seconds, lightning strikes the farthest enemy in Turret
-      Detection Range for 200 damage. One strike per stack
+    requires: 0
+    description: Every 5 seconds, lightning strike the healthiest enemy within 20m
+      for 200 damage per stack
     rarity: 3
     allowDuplicates: 1
     maxStacks: 5

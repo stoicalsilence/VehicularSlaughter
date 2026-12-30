@@ -16,9 +16,7 @@ MonoBehaviour:
   slot: 2
   displayName: The Forest
   artwork: {fileID: 2800000, guid: fa07eb876c4f3ed4985445a372589bb7, type: 3}
-  notes: 'Weave through the trees
-
-    Look for ramps among the ruins'
+  notes: The standard!
   initiallyOwned: 1
   weapon: {fileID: 0}
   desert: {fileID: 0}

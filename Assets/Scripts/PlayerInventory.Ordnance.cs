@@ -34,6 +34,7 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(1)] private float stormInterval = 10f;
     [SerializeField, Min(.1f)] private float strikeGap = .75f;
     [SerializeField, Min(0)] private float lightningDamage = 200f;
+    [SerializeField, Min(0f)] private float lightningRange = 30f;
     [SerializeField] private AudioClip lightningSound;
     [SerializeField] private Material lightningCore, lightningArc;
     private int balloons, strikesLeft;
@@ -60,8 +61,7 @@ public sealed partial class PlayerInventory
     {
         if (balloons == 0 || Time.deltaTime <= 0f) return;
         var manager = HordeManager.Instance;
-        if (manager == null || !manager.IsRunning || itemCar == null || !itemCar.isActiveAndEnabled ||
-            itemCar.IsVehicleWrecked || itemCar.VehicleTurret == null)
+        if (manager == null || !manager.IsRunning)
         {
             stormElapsed = 0f;
             strikesLeft = 0;
@@ -78,19 +78,19 @@ public sealed partial class PlayerInventory
         if (strikesLeft == 0 || (strikeWait -= Time.deltaTime) > 0f) return;
 
         // Reacquire on every bolt. Never retain a pooled enemy between strikes.
-        var turret = itemCar.VehicleTurret;
-        Vector3 origin = turret.transform.position;
-        float range = turret.EffectiveDetectionRange;
-        float farthest = -1f;
+        Vector3 origin = itemCar && itemHealth && itemHealth.IsInsideCar(itemCar)
+            ? itemCar.transform.position : transform.position;
+        float rangeSquared = lightningRange * lightningRange;
+        float highestHealth = 0f;
         HordeEnemy target = null;
         var enemies = manager.ActiveEnemies;
         for (int i = 0; i < enemies.Count; i++)
         {
             var enemy = enemies[i];
             if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
-            float sqr = (origin - enemy.transform.position).sqrMagnitude;
-            if (sqr > range * range || sqr <= farthest) continue;
-            farthest = sqr;
+            if (enemy.CurrentHealth <= highestHealth ||
+                (origin - enemy.transform.position).sqrMagnitude > rangeSquared) continue;
+            highestHealth = enemy.CurrentHealth;
             target = enemy;
         }
         if (target == null)
@@ -104,7 +104,7 @@ public sealed partial class PlayerInventory
         Vector3 point = target.transform.position;
         OrdnanceFX.Lightning(point, lightningCore, lightningArc);
         if (lightningSound != null)
-            AudioManager.Play3D(lightningSound, point, .7f, Random.Range(.94f, 1.06f), 18f, Mathf.Max(80f, range * 2));
+            AudioManager.Play3D(lightningSound, point, .7f, Random.Range(.94f, 1.06f), 18f, Mathf.Max(80f, lightningRange * 2));
         target.TakeDamage(lightningDamage, 0);
     }
 }

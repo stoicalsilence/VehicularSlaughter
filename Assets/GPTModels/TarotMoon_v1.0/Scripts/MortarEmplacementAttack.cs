@@ -26,7 +26,7 @@ public sealed class MortarEmplacementAttack : MonoBehaviour
     [SerializeField] private FireMode fireMode = FireMode.Barrage;
     [SerializeField] private BarrageTargeting barrageTargeting = BarrageTargeting.PredictFollowUpShots;
     [SerializeField, Range(2, 12)] private int shellsPerBarrage = 3;
-    [SerializeField, Min(.05f)] private float secondsBetweenShells = .6f;
+    [SerializeField, Min(.05f)] private float secondsBetweenShells = 1.6f;
     [Tooltip("Random cooldown AFTER the final launch, not after impact.")]
     [SerializeField, Min(.25f)] private float minimumBarrageCooldown = 10f;
     [SerializeField, Min(.25f)] private float maximumBarrageCooldown = 16f;

@@ -13340,6 +13340,7 @@ MonoBehaviour:
   targetIcon: {fileID: 1254812848}
   playerIcon: {fileID: 21300000, guid: 9f1d94e651804415b9227aa3306f9e6a, type: 3}
   vehicleIcon: {fileID: 21300000, guid: b9f75e91b2531f54d86a0bc7d1a03df4, type: 3}
+  playerIconScale: 0.85
   content: {fileID: 1280948497}
   revealGroup: {fileID: 118315736}
   revealParticles: {fileID: 2044175976}
@@ -130567,6 +130568,7 @@ MonoBehaviour:
   vehicleAmmoRoot: {fileID: 1582400452}
   playerMeter: {fileID: 143120685}
   vehicleMeter: {fileID: 750164870}
+  vehicleAmmoIcon: {fileID: 1869787438}
 --- !u!1 &941767475
 GameObject:
   m_ObjectHideFlags: 0
@@ -131445,6 +131447,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   carStats: {fileID: 192616452}
+  ammoIcon: {fileID: 2800000, guid: a744c6aa668384e47b8097e16aab709a, type: 3}
   jackMountMetal: {fileID: 2100000, guid: d5f5252d502ad1d44922292ab2526e09, type: 2}
   jackPaint: {fileID: 2100000, guid: 669ccc7759fcbb84b9fe0da54ddbb270, type: 2}
   jackPistonMetal: {fileID: 2100000, guid: cd5f2954bdc56ed4081184605278eb01, type: 2}
@@ -133368,6 +133371,7 @@ MonoBehaviour:
   costIcon: {fileID: 0}
   playerIcon: {fileID: 0}
   vehicleIcon: {fileID: 0}
+  playerIconScale: 0.85
   confirmationParticles: {fileID: 0}
   accent: {r: 0.6509804, g: 0.7019608, b: 0.73333335, a: 1}
   baseFill: {r: 0.11764706, g: 0.11764706, b: 0.15686275, a: 0.96862745}
@@ -184471,91 +184475,163 @@ MonoBehaviour:
     amount: 5
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: StoneHenge2
     prefab: {fileID: 3571809843073538155, guid: a762916091eef8d4ea928498f6656573, type: 3}
     amount: 5
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Wishin' Well
     prefab: {fileID: 2737562796675061487, guid: f4fe90c983878894da2ef404f1c9eb04, type: 3}
     amount: 1
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Forbidden Tome3
     prefab: {fileID: 3003926812729459220, guid: 0dcd8a5678a49e64c8debf2e9c8e8af2, type: 3}
     amount: 3
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: 3D Printer
     prefab: {fileID: 7603021155554306974, guid: d63a42b28ff4b884bb0ddc5b58800e74, type: 3}
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Requisition Terminal
     prefab: {fileID: 809064706777270698, guid: 6c5dfca6991a7b0428944b06115116e5, type: 3}
     amount: 3
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Barrier
     prefab: {fileID: 8763940308813794617, guid: af7dbd0631f976e4aa21555c17f9676b, type: 3}
     amount: 3
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Barricade
     prefab: {fileID: 2099561033291613195, guid: 4db17e2b451d95d41ab450b1767f0afb, type: 3}
     amount: 3
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: StoneScatter
     prefab: {fileID: 919132149155446097, guid: 29a012126686bf64e8b71feaae9d73f6, type: 3}
     amount: 15
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Fallen Log
     prefab: {fileID: 7343978569419573307, guid: b5386b5d847881b469517aac2eb3312a, type: 3}
     amount: 15
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Boulda
     prefab: {fileID: 348735640434542747, guid: 8730764db11b25c43a42fc77cfdfb970, type: 3}
     amount: 15
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Boulda
     prefab: {fileID: 967253034182855561, guid: 58167d4a2e4a3174e9031d06e59ac4c7, type: 3}
     amount: 15
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: RuinLow
     prefab: {fileID: 5212375829683989491, guid: 1176974cdc6872b42aa67b3104a7027f, type: 3}
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Ruintall
     prefab: {fileID: 1644036370405216935, guid: 8d0108353e9467b47bc5e636ac425177, type: 3}
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: RuinArch
     prefab: {fileID: 688174053500622540, guid: 41eb599e094809b4199309e52760cd7c, type: 3}
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: Ramp
     prefab: {fileID: 8339744674862755380, guid: 4ab763478a13f704da6d6e9e9e1e3219, type: 3}
     amount: 4
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: BigRamp
     prefab: {fileID: 5701295963875535169, guid: 0803d2e82e24fd240932c69c81fc8e37, type: 3}
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   - label: DblRamp
     prefab: {fileID: 444154968601040677, guid: 546bc8bfa807d194ebe30fd5a3558b4c, type: 3}
     amount: 2
     alignToTerrain: 1
     randomYaw: 1
+    clearance: 0
+    slopeLimit: 0
+    maxScale: 1
+    maxGroundDeviation: 0
   minimumSpacing: 4
   maxPlacementSlope: 35
   attemptsPerObject: 40
@@ -195767,6 +195843,7 @@ MonoBehaviour:
   costIcon: {fileID: 1639883254}
   playerIcon: {fileID: 21300000, guid: 9f1d94e651804415b9227aa3306f9e6a, type: 3}
   vehicleIcon: {fileID: 21300000, guid: b9f75e91b2531f54d86a0bc7d1a03df4, type: 3}
+  playerIconScale: 0.85
   confirmationParticles: {fileID: 1714949384}
   accent: {r: 0.7058824, g: 0.49019608, b: 0.9098039, a: 1}
   baseFill: {r: 0.12941177, g: 0.10980392, b: 0.18039216, a: 0.96862745}
@@ -210052,6 +210129,7 @@ MonoBehaviour:
   targetIcon: {fileID: 2076767656}
   playerIcon: {fileID: 21300000, guid: 9f1d94e651804415b9227aa3306f9e6a, type: 3}
   vehicleIcon: {fileID: 21300000, guid: b9f75e91b2531f54d86a0bc7d1a03df4, type: 3}
+  playerIconScale: 0.85
   content: {fileID: 880000018}
   revealGroup: {fileID: 1572874814}
   revealParticles: {fileID: 826931993}
@@ -214454,6 +214532,7 @@ MonoBehaviour:
   costIcon: {fileID: 852092850}
   playerIcon: {fileID: 21300000, guid: 9f1d94e651804415b9227aa3306f9e6a, type: 3}
   vehicleIcon: {fileID: 21300000, guid: b9f75e91b2531f54d86a0bc7d1a03df4, type: 3}
+  playerIconScale: 0.85
   confirmationParticles: {fileID: 750326807}
   accent: {r: 0.7058824, g: 0.49019608, b: 0.9098039, a: 1}
   baseFill: {r: 0.12941177, g: 0.10980392, b: 0.18039216, a: 0.96862745}
@@ -231514,7 +231593,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8398436917052452308, guid: 5bca834f568963344be58b4cdb8e432d, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: 4300000, guid: 27d3238c76bdcfc4298f315c66f6c4a5, type: 2}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5bca834f568963344be58b4cdb8e432d, type: 3}
@@ -237206,6 +237285,7 @@ MonoBehaviour:
   stormInterval: 5
   strikeGap: 0.75
   lightningDamage: 200
+  lightningRange: 20
   lightningSound: {fileID: 8300000, guid: 823f3cc70685ccb44b9d314b304ef11f, type: 3}
   lightningCore: {fileID: 2100000, guid: 2708cda588d96464ab2cd9919d292372, type: 2}
   lightningArc: {fileID: 2100000, guid: 0c334cd9d1da100488e7733eb65e2723, type: 2}
@@ -237214,8 +237294,8 @@ MonoBehaviour:
   metalsDamagePerStep: 5
   oilDrumKills: 10
   oilDrumRepair: 5
-  trainSpeedKmh: 49
-  trainReduction: 0.75
+  trainRamThresholdKmh: 50
+  trainRamMultiplier: 2
   pinDamageBonus: 0.15
   pinComboLimit: 5
   pinComboSeconds: 3
@@ -258251,6 +258331,7 @@ MonoBehaviour:
   targetIcon: {fileID: 1502667521}
   playerIcon: {fileID: 21300000, guid: 9f1d94e651804415b9227aa3306f9e6a, type: 3}
   vehicleIcon: {fileID: 21300000, guid: b9f75e91b2531f54d86a0bc7d1a03df4, type: 3}
+  playerIconScale: 0.85
   content: {fileID: 364620132}
   revealGroup: {fileID: 1947147634}
   revealParticles: {fileID: 1008883897}

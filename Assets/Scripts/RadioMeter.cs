@@ -158,7 +158,7 @@ public sealed class RadioMeter : MonoBehaviour
         {
             SetText(statusText, status == Status.Cooldown ? "RECHARGING" : string.Empty);
             Tint(statusText, statusColor);
-            Tint(radioIcon, statusColor);
+            Tint(radioIcon, normalTextColor);
             Tint(keyOrTimeText, statusColor);
             SetAccent(statusPanel, statusColor);
         }

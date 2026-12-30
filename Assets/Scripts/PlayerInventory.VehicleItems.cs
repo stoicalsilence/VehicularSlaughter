@@ -9,8 +9,8 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(0f)] private float metalsDamagePerStep = 5f;
     [SerializeField, Min(1)] private int oilDrumKills = 10;
     [SerializeField, Min(0f)] private float oilDrumRepair = 5f;
-    [SerializeField, Min(0f)] private float trainSpeedKmh = 60f;
-    [SerializeField, Range(0, 1)] private float trainReduction = .5f;
+    [SerializeField, Min(0f)] private float trainRamThresholdKmh = 50f;
+    [SerializeField, Min(1f)] private float trainRamMultiplier = 2f;
     [SerializeField, Min(0f)] private float pinDamageBonus = .15f;
     [SerializeField, Min(1)] private int pinComboLimit = 5;
     [SerializeField, Min(0f)] private float pinComboSeconds = 3f;
@@ -70,14 +70,14 @@ public sealed partial class PlayerInventory
         return steps * metalsDamagePerStep * (metals + extraStacks);
     }
 
-    internal float BoostRam(float damage)
+    internal float BoostRam(float damage, float speedKmh)
     {
         float streak = Time.time < comboUntil ? pins * pinDamageBonus * combo : 0f;
-        return (damage + MetalsRamDamage(carStats)) * (1f + streak);
+        float multiplier = train && speedKmh > trainRamThresholdKmh ? trainRamMultiplier : 1f;
+        return (damage + MetalsRamDamage(carStats)) * (1f + streak) * multiplier;
     }
 
-    internal float RamDamageTaken(float speedKmh) =>
-        bumperDamageMultiplier * (train && speedKmh > trainSpeedKmh ? 1f - trainReduction : 1f);
+    internal float RamDamageTaken => bumperDamageMultiplier;
 
     internal void OnRamKill()
     {

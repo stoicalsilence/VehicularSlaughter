@@ -14,6 +14,9 @@ public class TurretGun : MonoBehaviour
 {
     [Header("References")]
     public CarStats carStats;
+    [Tooltip("Leave empty to use the default vehicle ammo icon.")]
+    [SerializeField] private Texture2D ammoIcon;
+    internal Texture2D AmmoIcon => ammoIcon;
     private PlayerInventory playerInventory;
     private CarController owningCar;
     private SupportBeamsVisual supportBeamsVisual;

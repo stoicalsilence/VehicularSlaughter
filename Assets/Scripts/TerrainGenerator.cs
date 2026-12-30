@@ -47,6 +47,7 @@ public class TerrainGenerator : MonoBehaviour
     [SerializeField] private Transform outerRanges;
     private TerrainData runTerrain;
     private DesertSettings desert;
+    private Func<Vector3, float, bool> overlapsTrack;
 
     [Tooltip("Create a Terrain if the Terrain field is empty.")]
     public bool createTerrainIfMissing = true;
@@ -318,6 +319,7 @@ public class TerrainGenerator : MonoBehaviour
             ClearVisualBorder();
 
         if (desert != null) desert.SpawnHorizon(generatedObjectsRoot, terrain, seed);
+        overlapsTrack = desert && HordeManager.Instance ? HordeManager.Instance.ReserveDesertTrack(this) : null;
         int poiPlaced = SpawnPointsOfInterest(placementRandom);
         int treesPlaced = SpawnTrees(placementRandom);
 
@@ -857,6 +859,10 @@ public class TerrainGenerator : MonoBehaviour
         float limit = prop != null && prop.slopeLimit > 0 ? prop.slopeLimit : maxPlacementSlope;
         margin = Mathf.Max(margin, (radius + boundaryInset) / Mathf.Min(size.x, size.z));
         int tries = Mathf.Max(1, attemptsPerObject);
+        // Keep breakable cacti, drifting plants and loose physics props on the route.
+        bool fixedProp = overlapsTrack != null && prop != null && prop.prefab &&
+            prop.prefab.GetComponentInChildren<Collider>() && !prop.prefab.GetComponent<SceneryImpact>() &&
+            !prop.prefab.GetComponent<Rigidbody>();
 
         for (int attempt = 0; attempt < tries; attempt++)
         {
@@ -874,6 +880,9 @@ public class TerrainGenerator : MonoBehaviour
             {
                 continue;
             }
+
+            // Include the rotated footprint of scaled arches, ramps and rock formations.
+            if (fixedProp && overlapsTrack(candidate, Mathf.Max(3f, radius * prop.maxScale * 1.5f))) continue;
 
             bool tooClose = false;
             if (minimumSpacing > 0f || radius > 0f)
@@ -965,6 +974,7 @@ public class TerrainGenerator : MonoBehaviour
             float distance = Mathf.Sqrt(UnityEngine.Random.Range(min * min, max * max));
             Vector3 pos = anchor + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
             if (!IsInsidePlayableArea(pos, clearance)) continue;
+            if (overlapsTrack != null && overlapsTrack(pos, clearance)) continue;
 
             float x = (pos.x - origin.x) / size.x;
             float z = (pos.z - origin.z) / size.z;

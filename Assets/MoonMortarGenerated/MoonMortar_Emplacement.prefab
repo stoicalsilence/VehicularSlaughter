@@ -5755,6 +5755,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHealth: 400
+  directDamageMultiplier: 1
   scaleHealthWithThreat: 1
   xpReward: 150
   rewardCratePrefab: {fileID: 6543534515570788339, guid: fcdae842353adc847af12a2d34941d4c, type: 3}
@@ -5795,6 +5796,7 @@ MonoBehaviour:
     damageMultiplier: 2
     detectionMode: 1
     maximumFrontHitAngle: 80
+  includeAdditionalHits: 0
   gizmoColor: {r: 1, g: 0.65, b: 0.12, a: 0.85}
 --- !u!114 &3997391875623690782
 MonoBehaviour:
@@ -5829,8 +5831,8 @@ MonoBehaviour:
   minimumBarrageCooldown: 10
   maximumBarrageCooldown: 16
   useSeparateSingleCooldown: 1
-  minimumSingleCooldown: 5
-  maximumSingleCooldown: 8
+  minimumSingleCooldown: 6
+  maximumSingleCooldown: 9
   initialGraceSeconds: 4
   minimumAttackDistance: 0
   maximumAttackDistance: 0

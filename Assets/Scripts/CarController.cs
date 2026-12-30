@@ -813,7 +813,11 @@ public class CarController : MonoBehaviour
     private float RamDamage(float impact01)
     {
         float damage = Mathf.Lerp(Mathf.Max(0f, minimumEnemyDamage), Mathf.Max(0f, maximumEnemyDamage), impact01);
-        if (VehicleItems != null) damage = VehicleItems.BoostRam(damage);
+        if (VehicleItems != null)
+        {
+            float speedKmh = Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up).magnitude * 3.6f;
+            damage = VehicleItems.BoostRam(damage, speedKmh);
+        }
         return damage + Mathf.Max(0f, vehicleThornsDamage);
     }
 
@@ -865,7 +869,6 @@ public class CarController : MonoBehaviour
         float maximumSpeed = Mathf.Max(minimumSpeed + 0.01f, maximumImpactSpeedKmh);
         float impact01 = Mathf.InverseLerp(minimumSpeed, maximumSpeed, speedTowardEnemyKmh);
 
-        float speedKmh = Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up).magnitude * 3.6f;
         float enemyDamage = RamDamage(impact01);
 
         // Vehicle knockback upgrades power both the turret and ramming.
@@ -900,7 +903,7 @@ public class CarController : MonoBehaviour
 
         vehicleDamage *= Mathf.Max(0f, enemy.VehicleImpactCarDamageMultiplier);
         if (VehicleItems != null)
-            vehicleDamage *= VehicleItems.RamDamageTaken(speedKmh);
+            vehicleDamage *= VehicleItems.RamDamageTaken;
 
         // Run-over damage has its own per-enemy cooldown in HordeEnemy.
         // Do not modify contact-damage timers here.

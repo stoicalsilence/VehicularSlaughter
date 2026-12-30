@@ -127,7 +127,13 @@ internal sealed class LoadoutMenuView
         for (int i = 0; i < slots.Length; i++)
         {
             choices[i] = catalog.Choices((LoadoutSlot)i);
-            equipped[i] = source != null ? source.equipped[i] : RunLoadout.Recall((LoadoutSlot)i, choices[i]);
+            if (selected != null && i == (int)LoadoutSlot.Map)
+            {
+                // Leave the standard loadout draft and its saved map alone.
+                choices[i].RemoveAll(map => map.desert != null);
+                equipped[i] = choices[i].Find(map => map.Owned);
+            }
+            else equipped[i] = source != null ? source.equipped[i] : RunLoadout.Recall((LoadoutSlot)i, choices[i]);
         }
         SelectSlot(0);
         slots[0].Select();
