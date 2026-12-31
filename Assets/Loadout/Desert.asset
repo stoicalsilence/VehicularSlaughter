@@ -16,7 +16,7 @@ MonoBehaviour:
   slot: 2
   displayName: The Desert
   artwork: {fileID: 2800000, guid: f824a2c6d42285845bac4097f809c82a, type: 3}
-  notes: Duney desert with many opportunities to get sick air time!
+  notes: 
   initiallyOwned: 0
   weapon: {fileID: 0}
   desert: {fileID: 11400000, guid: ec46506027b3bd94d8e902bfa9489db0, type: 2}

@@ -27,6 +27,15 @@ public sealed partial class WormBoss : MultipartBoss
     [Min(.35f)] public float warningSeconds = 1.35f, bendSeconds = .95f;
     [Range(0, 1)] public float overloadThreshold = .35f;
     [Range(1, 2)] public float overloadSpeed = 1.2f;
+    [Header("Breach and dive motion")]
+    [Tooltip("Maximum sideways travel in metres. Set to zero for a rigid breach.")]
+    [Range(0, 2.5f)] public float swayAmplitude = 1.55f;
+    [Tooltip("Waves per second before overload.")]
+    [Range(.3f, 1.5f)] public float swayFrequency = .85f;
+    [Header("Upright breathing")]
+    [Tooltip("Body flex in metres while holding an attack pose.")]
+    [Range(0, 2)] public float breathAmplitude = .9f;
+    [Min(.5f)] public float breathSeconds = 2.4f;
     [Header("Eruption")]
     [Min(0)] public float leadSeconds = .65f, eruptionDamage = 22;
     [Min(1)] public float eruptionRadius = 7.5f, breachHeight = 17;
@@ -101,6 +110,9 @@ public sealed partial class WormBoss : MultipartBoss
     private int patternIndex, nextExplosion;
     private float damageScale, age, clock, duration, turn, nextHit, nextCrush, nextParked;
     private Vector3 site, heading, diveStart, diveAxis, diveEnd;
+    private Vector3 swayAxis, previousDiveTip;
+    private Vector3 breathBow, breathLift;
+    private float swayPhase, swayWeight;
     private float drawRemaining, drawSpeed, diveImpactTime;
     private bool enteredSoil, diveHit, diveHitParked;
     private float Pace => overloaded ? overloadSpeed : 1;
@@ -260,6 +272,10 @@ public sealed partial class WormBoss : MultipartBoss
             float step = Mathf.Min(.0333f, remaining);
             remaining -= step;
             clock += step;
+            swayPhase += step * Pace * swayFrequency * (2 * Mathf.PI);
+            bool flowing = phase == Phase.Rise || phase == Phase.Dive ||
+                (enteredSoil && (phase == Phase.Tunnel || phase == Phase.Warning));
+            swayWeight = Mathf.MoveTowards(swayWeight, flowing ? 1 : 0, step / .45f);
             Move(step);
         }
         if (aborted || defeated) return;
@@ -328,6 +344,7 @@ public sealed partial class WormBoss : MultipartBoss
                     break;
                 }
                 heading = Direction(Target - site, heading);
+                swayAxis = Vector3.Cross(Vector3.up, heading);
                 Set(Phase.Rise);
                 break;
             case Phase.Rise:
@@ -402,6 +419,9 @@ public sealed partial class WormBoss : MultipartBoss
             forward = Direction(terrain.transform.position + terrain.terrainData.size * .5f - diveStart, -forward);
         rounds.TryGround(diveStart + forward * reach, 4, out diveEnd);
         diveEnd -= Vector3.up * depth;
+        // A short eruption rolls straight into its dive without settling first.
+        if (phase != Phase.Rise) swayAxis = Vector3.Cross(Vector3.up, forward);
+        previousDiveTip = SwayPoint(0);
         Vector3 tangent = (diveStart - spine.Sample(1)).normalized;
         diveAxis = diveStart + tangent * (reach * .64f);
         if (rounds.TryGround(diveAxis, 3, out Vector3 clamped))
@@ -428,7 +448,6 @@ public sealed partial class WormBoss : MultipartBoss
 
     private void TickDive()
     {
-        Vector3 from = spine.Tip;
         Vector3 to = DivePoint(clock / duration);
         spine.Advance(to);
         if (!enteredSoil)
@@ -445,12 +464,69 @@ public sealed partial class WormBoss : MultipartBoss
                 Shake(entry, diveShake);
             }
         }
-        if (to.y <= from.y) DiveContact(from, to);
+        Vector3 tip = SwayPoint(0);
+        if (tip.y <= previousDiveTip.y) DiveContact(previousDiveTip, tip);
+        previousDiveTip = tip;
         if (!defeated && !aborted && clock >= duration) Plan();
+    }
+
+    // The trunk expands first and the neck follows. Blend out before the
+    // hammer lands or the cutter starts its next dive.
+    private void UpdateBreath()
+    {
+        breathBow = breathLift = Vector3.zero;
+        if (breathAmplitude <= 0) return;
+        float weight;
+        switch (phase)
+        {
+            case Phase.Bend: weight = clock / duration; break;
+            case Phase.Windup:
+            case Phase.Fire: weight = 1; break;
+            case Phase.Fall: weight = 1 - clock / duration; break;
+            case Phase.Recover:
+                if (!arrival && attack == Attack.SeismicSlam) return;
+                weight = (duration - clock) / .45f;
+                break;
+            default: return;
+        }
+        float strength = Mathf.SmoothStep(0, breathAmplitude, weight);
+        float cycle = age * (2 * Mathf.PI / breathSeconds);
+        Vector3 side = Vector3.Cross(Vector3.up, heading);
+        breathBow = (side * Mathf.Sin(cycle) + heading * (.4f * Mathf.Cos(cycle))) * strength;
+        if (attack != Attack.ExcavationBeam)
+            breathLift = (side * .45f + Vector3.up * .42f - heading * .52f) * (strength * Mathf.Sin(cycle - .8f));
+    }
+
+    // Sample the same wave for joint positions and tangents. Keep it out of the
+    // stored tunnel so the planted base and the next attack retain their aim.
+    private Vector3 LinkPoint(float back)
+    {
+        Vector3 p = SwayPoint(back);
+        if (back >= uprightLength) return p;
+        // Leave the first two metres straight so the beam muzzle and its
+        // direction stay fixed while the middle of the spine bows.
+        float t = Mathf.InverseLerp(2, uprightLength, back);
+        return p + breathBow * (4 * t * (1 - t)) + breathLift * Mathf.SmoothStep(1, 0, t);
+    }
+
+    private Vector3 SwayPoint(float back)
+    {
+        Vector3 p = spine.Sample(back);
+        if (swayWeight <= 0 || swayAmplitude <= 0) return p;
+        float height = p.y - Ground(p).y;
+        if (height <= -3) return p;
+        // Pin the cutter at the warning circle. Low trailing links can still
+        // wriggle as they feed into the soil after a chase or slam.
+        float lag = Mathf.Max(0, back) / spacing;
+        float low = Mathf.SmoothStep(0, .32f, lag / 3) * Mathf.SmoothStep(0, 1, (height + 3) / 5);
+        float exposure = Mathf.SmoothStep(low, 1, (height - 3) / 12);
+        float strength = Mathf.SmoothStep(0, swayAmplitude, swayWeight);
+        return p + swayAxis * (strength * exposure * Mathf.Sin(swayPhase - lag * .6f));
     }
 
     private void MoveLinks(float dt)
     {
+        UpdateBreath();
         bool trailing = enteredSoil && (phase == Phase.Dive || phase == Phase.Tunnel || phase == Phase.Warning);
         bool digging = false;
         Vector3 soil = site, previous = spine.Tip;
@@ -458,8 +534,8 @@ public sealed partial class WormBoss : MultipartBoss
         for (int i = 0; i < links.Length; i++)
         {
             float back = spacing * i;
-            Vector3 p = spine.Sample(back);
-            Vector3 axis = spine.Sample(back - 1.7f) - spine.Sample(back + 1.7f);
+            Vector3 p = LinkPoint(back);
+            Vector3 axis = LinkPoint(back - 1.7f) - LinkPoint(back + 1.7f);
             if (axis.sqrMagnitude < .001f) axis = heading;
             float ground = Ground(p).y;
             // Follow the moving seam between the buried cutter and the first

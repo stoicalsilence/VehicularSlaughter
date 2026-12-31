@@ -15,6 +15,12 @@ public sealed partial class HordeManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform player;
     [SerializeField] private HordeEnemy enemyPrefab;
+    [Header("Climbing overhangs")]
+    [Tooltip("Ground melee enemies build a climbable stack beside an occupied open span.")]
+    [SerializeField] private bool allowEnemyStacking = true;
+    [SerializeField, Min(0f)] private float stackDelay = 1.5f;
+    [SerializeField, Min(.4f)] private float stackClimberInterval = .9f;
+    private readonly HordeClimbSite climbSite = new HordeClimbSite();
     [Header("Horde Footstep Audio")]
     [SerializeField] private HordeFootstepAudio footstepAudio;
     [Header("Horde Death Audio")]
@@ -97,6 +103,8 @@ public sealed partial class HordeManager : MonoBehaviour
 
     [Header("Ground Detection")]
     [SerializeField] private LayerMask groundLayer;
+    internal LayerMask GroundLayers => groundLayer;
+    internal bool IsGroundLayer(int layer) => (groundLayer.value & (1 << layer)) != 0;
     [SerializeField] private float raycastHeight = 100f;
     [SerializeField] private float enemySpawnHeight = 1f;
 
@@ -506,6 +514,7 @@ public sealed partial class HordeManager : MonoBehaviour
     public Transform Player => player;
     // Runtime world threats use the same terrain placement and XP pool as the horde.
     public TerrainGenerator TarotTerrain => terrainGenerator;
+    internal DesertTornado Tornado { get; set; }
     public HordeProjectilePool PatrolProjectiles => rangedProjectilePool;
     public XPBlobPool TarotXP => xpBlobPool;
 
@@ -565,6 +574,7 @@ public sealed partial class HordeManager : MonoBehaviour
     private void OnDisable()
     {
         if (Instance != this) return;
+        climbSite.Clear();
         deathAudio.Stop();
         ClearSupportAuras();
         // This is a one-shot scene run. Ordinary menu pauses use Time.timeScale instead.
@@ -598,6 +608,7 @@ public sealed partial class HordeManager : MonoBehaviour
     {
         if (activeEnemies.Count == 0)
         {
+            climbSite.Clear();
             tickTimer = 0f;
             return;
         }
@@ -630,6 +641,12 @@ public sealed partial class HordeManager : MonoBehaviour
         Vector3 supportTarget = hadSupportSources && hasPlayer ? GetSupportTarget(playerPosition) : playerPosition;
         float nearSqr = nearDistance * nearDistance;
         float mediumSqr = mediumDistance * mediumDistance;
+        bool applyWind = IsRunning && Tornado != null;
+
+        if (hasPlayer && allowEnemyStacking)
+            climbSite.Tick(playerPosition, groundLayer, stackDelay, elapsed);
+        else
+            climbSite.Clear();
 
         for (int i = activeEnemies.Count - 1; i >= 0; i--)
         {
@@ -653,6 +670,8 @@ public sealed partial class HordeManager : MonoBehaviour
             Vector3 targetPosition = enemy.IsEMP ? carPosition :
                 enemy.IsSupportBanner ? supportTarget : playerPosition;
             Vector3 enemyPosition = enemy.transform.position;
+            if (applyWind && enemy.TickTornado(Tornado, enemyPosition, elapsed))
+                continue;
             if (decoyCars.Count > 0 && !enemy.IsEMP && !enemy.IsSupportBanner &&
                 !enemy.IsFlying && !enemy.IsRanged)
             {
@@ -660,6 +679,16 @@ public sealed partial class HordeManager : MonoBehaviour
                 foreach (DecoyCar decoy in decoyCars)
                     if (decoy.TryGetTarget(enemyPosition, ref nearestDistanceSquared, out Vector3 decoyPosition))
                         targetPosition = decoyPosition;
+            }
+            if (enemy.InStack)
+            {
+                if (targetPosition == playerPosition) continue;
+                enemy.LeaveStack();
+            }
+            if (climbSite.Active && targetPosition == playerPosition &&
+                !enemy.IsEMP && !enemy.IsSupportBanner && !enemy.IsFlying && !enemy.IsRanged)
+            {
+                climbSite.Approach(enemy, enemyPosition, ref targetPosition);
             }
             float distanceSqr = (enemyPosition - targetPosition).sqrMagnitude;
 
@@ -678,6 +707,8 @@ public sealed partial class HordeManager : MonoBehaviour
                 targetPosition
             );
         }
+
+        if (climbSite.Active) climbSite.Recruit(stackClimberInterval);
 
         // Reuse the existing enemy list and manager tick; no per-enemy audio Update().
         if (IsRunning && hasPlayer && footstepAudio != null)

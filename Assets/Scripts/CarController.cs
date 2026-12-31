@@ -182,6 +182,9 @@ public class CarController : MonoBehaviour
     [Space(20)]
     [Header("VEHICLE DURABILITY / ENEMY IMPACTS")]
     [SerializeField] private bool enableVehicleImpactSystem = true;
+    [Tooltip("Minimum downward speed in m/s for a landing. Total speed must still reach this car's ram threshold.")]
+    [SerializeField, Min(0f)] private float minimumLandingSpeed = 3f;
+    [SerializeField] private LayerMask landingEnemyLayers = 1 << 7;
 
     public ParticleSystem severeDamageParticleEffect;
     public AudioClip[] severeDamageSounds;
@@ -651,15 +654,7 @@ public class CarController : MonoBehaviour
         if (collision == null)
             return;
 
-        HordeEnemy enemy = collision.collider != null
-            ? collision.collider.GetComponentInParent<HordeEnemy>() : null;
-        if (HandleEMPContact(collision, enemy)) return;
-        // Reuses the existing car collision event; no extra overlap scan.
-        // EMP detonation deliberately takes priority over Chunky launching.
-        if (enemy != null && !enemy.IsDead && enemy.ChunkyImpact != null)
-            enemy.ChunkyImpact.TryLaunchVehicle(this);
-        HandleEnemyImpact(collision, enemy);
-        HandleEnemyContactDamage(collision, enemy);
+        if (HandleVehicleContact(collision)) return;
 
         // Crash effects are cosmetic and must not control whether gameplay damage runs.
         if (!useCrashEffects)
@@ -735,27 +730,64 @@ public class CarController : MonoBehaviour
         if (collision == null)
             return;
 
+        HandleVehicleContact(collision);
+    }
+
+    // Only EMP detonation consumes the collision and suppresses crash effects.
+    private bool HandleVehicleContact(Collision collision)
+    {
         HordeEnemy enemy = collision.collider != null
             ? collision.collider.GetComponentInParent<HordeEnemy>() : null;
-        if (HandleEMPContact(collision, enemy)) return;
-        // Reuses the existing car collision event; no extra overlap scan.
-        // EMP detonation deliberately takes priority over Chunky launching.
-        if (enemy != null && !enemy.IsDead && enemy.ChunkyImpact != null)
-            enemy.ChunkyImpact.TryLaunchVehicle(this);
+        if (enemy != null && HandleSpecialContact(enemy, collision.contactCount > 0
+                ? collision.GetContact(0).point : enemy.transform.position)) return true;
+
         HandleEnemyImpact(collision, enemy);
-        HandleEnemyContactDamage(collision, enemy);
+        return false;
+    }
+
+    private bool HandleSpecialContact(HordeEnemy enemy, Vector3 point)
+    {
+        if (enemy.IsEMP)
+        {
+            if (!HasTarotProtection) enemy.DetonateEMP(this, point);
+            return true;
+        }
+        if (!enemy.IsDead && enemy.ChunkyImpact) enemy.ChunkyImpact.TryLaunchVehicle(this);
+        return false;
     }
 
 
-    // EMP contact has priority over run-over damage and thorns, regardless of speed.
-    private bool HandleEMPContact(Collision collision, HordeEnemy enemy)
+    // Suspension forces from a heavy car can launch a light bot through the terrain.
+    // Keep solid chassis collisions, but never let the suspension use a bot as ground.
+    internal void IgnoreWheelSupport(Collider enemy)
     {
-        if (enemy == null || !enemy.IsEMP) return false;
-        if (HasTarotProtection) return true;
-        Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : enemy.transform.position;
-        enemy.DetonateEMP(this, point);
-        // Also swallow stale callbacks from the same enemy after it has detonated.
-        return true;
+        Physics.IgnoreCollision(frontLeftCollider, enemy);
+        Physics.IgnoreCollision(frontRightCollider, enemy);
+        Physics.IgnoreCollision(rearLeftCollider, enemy);
+        Physics.IgnoreCollision(rearRightCollider, enemy);
+    }
+
+    private const float MinLandingNormalY = .45f;
+    private float landingSpeedKmh;
+
+    private void CheckWheelLanding(WheelCollider wheel)
+    {
+        if (vehicleWrecked || !wheel.enabled) return;
+
+        // Start above the axle so a fast drop cannot skip the suspension travel
+        // and begin the sphere cast already overlapping the enemy.
+        Transform axle = wheel.transform;
+        float scale = Mathf.Abs(axle.lossyScale.y);
+        float radius = wheel.radius * scale;
+        float lift = Mathf.Max(radius, -velocityBeforePhysicsStep.y * Time.fixedDeltaTime);
+        Vector3 start = axle.TransformPoint(wheel.center) + axle.up * lift;
+        if (!Physics.SphereCast(start, radius, -axle.up, out RaycastHit hit,
+                lift + wheel.suspensionDistance * scale, landingEnemyLayers,
+                QueryTriggerInteraction.Ignore) || hit.normal.y < MinLandingNormalY) return;
+
+        var enemy = hit.collider.GetComponentInParent<HordeEnemy>();
+        if (!enemy || enemy.IsDead || HandleSpecialContact(enemy, hit.point)) return;
+        RamEnemy(enemy, hit.point, landingSpeedKmh, true);
     }
 
     /// <summary>One battery point per EMP. No hull damage and no stacked shutdowns.</summary>
@@ -858,33 +890,43 @@ public class CarController : MonoBehaviour
         if (enemy.IsDead)
             return;
 
+        if (landingSpeedKmh > 0f)
+        {
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                ContactPoint hit = collision.GetContact(i);
+                if (hit.normal.y < MinLandingNormalY) continue;
+                RamEnemy(enemy, hit.point, landingSpeedKmh, true);
+                return;
+            }
+        }
+
+        float speed = GetSpeedTowardEnemyKmh(enemy);
+        if (speed >= Mathf.Max(0f, minimumRunOverSpeedKmh))
+            RamEnemy(enemy, collision.contactCount > 0 ? collision.GetContact(0).point : transform.position, speed, false);
+        else if (!enemy.RecoveringFromLanding)
+            HandleEnemyContactDamage(collision, enemy);
+    }
+
+    private void RamEnemy(HordeEnemy enemy, Vector3 impactPoint, float speedKmh, bool landing)
+    {
         float minimumSpeed = Mathf.Max(0f, minimumRunOverSpeedKmh);
-        float speedTowardEnemyKmh = GetSpeedTowardEnemyKmh(enemy);
-
-        // Only process run-over damage when the car is moving
-        // toward the enemy fast enough.
-        if (speedTowardEnemyKmh < minimumSpeed)
-            return;
-
         float maximumSpeed = Mathf.Max(minimumSpeed + 0.01f, maximumImpactSpeedKmh);
-        float impact01 = Mathf.InverseLerp(minimumSpeed, maximumSpeed, speedTowardEnemyKmh);
+        float impact01 = Mathf.InverseLerp(minimumSpeed, maximumSpeed, speedKmh);
 
         float enemyDamage = RamDamage(impact01);
 
         // Vehicle knockback upgrades power both the turret and ramming.
         float enemyKnockback = Mathf.Max(0f, carStats.turretKnockbackForce);
 
-        Vector3 impactPoint = transform.position;
-
-        if (collision.contactCount > 0)
-            impactPoint = collision.GetContact(0).point;
-
+        // Push survivors out from under the car, even when the contact is on top of their head.
         bool registeredHit = enemy.ReceiveVehicleImpact(
             enemyDamage,
-            impactPoint,
+            landing ? carRigidbody.worldCenterOfMass : impactPoint,
             enemyKnockback,
             velocityBeforePhysicsStep,
-            impact01
+            impact01,
+            landing
         );
 
         if (!registeredHit)
@@ -915,25 +957,6 @@ public class CarController : MonoBehaviour
 
     private void HandleEnemyContactDamage(Collision collision, HordeEnemy enemy)
     {
-        if (!enableVehicleImpactSystem ||
-            carRigidbody == null ||
-            vehicleWrecked ||
-            currentVehicleHealth <= 0f ||
-            collision.collider == null)
-        {
-            return;
-        }
-
-        if (enemy == null || enemy.IsDead)
-            return;
-
-        // Run-over impacts are handled separately by HandleEnemyImpact().
-        // Do not trigger contact damage or its feedback during a run-over.
-        float speedTowardEnemyKmh = GetSpeedTowardEnemyKmh(enemy);
-
-        if (speedTowardEnemyKmh >= Mathf.Max(0f, minimumRunOverSpeedKmh))
-            return;
-
         float now = Time.time;
 
         // The first low-speed contact applies damage immediately. Each enemy then
@@ -1300,6 +1323,23 @@ public class CarController : MonoBehaviour
         // Cache the pre-solver velocity for collision damage.
         if (carRigidbody != null)
             velocityBeforePhysicsStep = carRigidbody.velocity;
+
+        // A landing can be directly above the target or over the rear axle.
+        // Count full speed only on downward travel and a top-facing contact.
+        landingSpeedKmh = 0f;
+        if (enableVehicleImpactSystem && !vehicleWrecked && carRigidbody != null &&
+            velocityBeforePhysicsStep.y < -minimumLandingSpeed)
+        {
+            float speed = velocityBeforePhysicsStep.magnitude * 3.6f;
+            if (speed >= minimumRunOverSpeedKmh) landingSpeedKmh = speed;
+        }
+        if (landingSpeedKmh > 0f)
+        {
+            CheckWheelLanding(frontLeftCollider);
+            CheckWheelLanding(frontRightCollider);
+            CheckWheelLanding(rearLeftCollider);
+            CheckWheelLanding(rearRightCollider);
+        }
 
         CleanupEnemyContactStates();
         FixedUpdateParkingBrake();
@@ -2115,20 +2155,22 @@ public class CarController : MonoBehaviour
             Time.time < nextChunkyLaunchTime)
             return false;
 
-        // A parked vehicle has FreezeAll constraints; remove only the parking
-        // lock before applying the impact. This also works when nobody is driving.
-        if (parkingBrakeEngaged || parkingPositionLocked)
-        {
-            parkingBrakeEngaged = false;
-            UnlockParkingPosition();
-            if (!IsEmpDisabled) ReleaseBrakes();
-        }
+        ReleaseParkingForLaunch();
 
         nextChunkyLaunchTime = Time.time + ChunkyLaunchGraceSeconds;
         carRigidbody.WakeUp();
         carRigidbody.AddForce(velocityChange, ForceMode.VelocityChange);
         carRigidbody.AddTorque(angularVelocityChange, ForceMode.VelocityChange);
         return true;
+    }
+
+    // Parked vehicles use FreezeAll, including when nobody is driving.
+    internal void ReleaseParkingForLaunch()
+    {
+        if (!parkingBrakeEngaged && !parkingPositionLocked) return;
+        parkingBrakeEngaged = false;
+        UnlockParkingPosition();
+        if (!IsEmpDisabled) ReleaseBrakes();
     }
 
     /// <summary>

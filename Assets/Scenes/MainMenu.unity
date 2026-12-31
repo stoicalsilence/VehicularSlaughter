@@ -13470,7 +13470,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 183704466679354593, guid: f734d56454a3f3e41ba713da0dbad340, type: 3}
       propertyPath: m_RootOrder
-      value: 11
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 183704466679354593, guid: f734d56454a3f3e41ba713da0dbad340, type: 3}
       propertyPath: m_LocalPosition.x
@@ -32226,6 +32226,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   carStats: {fileID: 0}
+  ammoIcon: {fileID: 0}
   jackMountMetal: {fileID: 0}
   jackPaint: {fileID: 0}
   jackPistonMetal: {fileID: 0}
@@ -74914,7 +74915,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 10
+  m_RootOrder: 11
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1623546709
 GameObject:

@@ -96,6 +96,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
     // Climbing state.
     private bool isClimbing;
+    internal bool InStack { get; private set; }
+    internal Bounds BodyBounds => capsule.bounds;
+    private float massBeforeStack;
     private Vector3 wallNormal;
     private Vector3 climbForward;
 
@@ -180,8 +183,11 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     [SerializeField, Min(0f)]
     private float knockbackDuration = 0.25f;
 
-    internal bool IsKnockedBack => knockbackTimer > 0f;
+    internal bool IsKnockedBack => knockbackTimer > 0f || tornadoLandingUntil > 0f;
     private float knockbackTimer;
+    private DesertTornado.Ride tornadoRide;
+    private float tornadoLandingUntil;
+    private float tornadoLandingFraction;
 
     [Header("Vehicle Impact")]
     [SerializeField]
@@ -209,6 +215,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private float vehicleHitCooldown = 0.4f;
 
     private float nextVehicleHitTime;
+    private bool lastVehicleHitWasLanding;
+    internal bool RecoveringFromLanding => lastVehicleHitWasLanding && Time.time < nextVehicleHitTime;
 
     // Valid only during the lethal-hit callback. Never retained by a recycled enemy.
     internal Vector3 VehicleDeathVelocity { get; private set; }
@@ -325,6 +333,9 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         if (HordeManager.Instance != null)
         {
+            // Pooled colliders lose their ignored pairs when disabled.
+            var car = HordeManager.Instance.TarotVehicle;
+            if (car != null) car.IgnoreWheelSupport(capsule);
             HordeManager.Instance.RegisterEnemy(this);
         }
     }
@@ -348,6 +359,13 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     {
         if (isDead)
             return;
+
+        if (tornadoLandingUntil > 0f)
+        {
+            if (Time.time < tornadoLandingUntil) return;
+            // A missed contact must never permanently disable a drone or its AI.
+            EndTornadoFlight();
+        }
 
         if (knockbackTimer > 0f)
         {
@@ -669,6 +687,33 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         rb.useGravity = false;
     }
 
+    // The manager steers only the few bots currently building or scaling a stack.
+    // Keep dynamic bodies, collisions and damage active throughout.
+    internal void SteerInStack(Vector3 feetTarget, Vector3 facing, float dt)
+    {
+        if (!InStack)
+        {
+            InStack = true;
+            EnterClimbing();
+            // Brace against the crowd. Weapon impulses restore normal mass first.
+            massBeforeStack = rb.mass;
+            rb.mass *= 30f;
+        }
+        Vector3 feet = rb.position;
+        feet.y = capsule.bounds.min.y;
+        Velocity = Vector3.ClampMagnitude((feetTarget - feet) / Mathf.Max(.12f, dt), ClimbSpeed);
+        FaceDirection(facing, dt);
+    }
+
+    internal void LeaveStack()
+    {
+        if (!InStack) return;
+        InStack = isClimbing = false;
+        rb.mass = massBeforeStack;
+        rb.useGravity = defaultGravity;
+        simulationTimer = 0f;
+    }
+
     private void SimulateClimbing(
         float dt,
         Vector3 toTarget)
@@ -758,6 +803,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
     private void ResetMovementState()
     {
+        LeaveStack();
         isClimbing = false;
         ClearTreeAvoidance();
 
@@ -766,6 +812,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         nextVehicleHitTime = 0f;
         knockbackTimer = 0f;
+        tornadoRide = default;
+        tornadoLandingUntil = 0f;
         simulationTimer = 0f;
         SetSupportBuff(1f, 1f, 1f);
         if (supportBanner != null)
@@ -880,12 +928,14 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         Vector3 impactPosition,
         float knockbackForce,
         Vector3 vehicleVelocity = default(Vector3),
-        float impactStrength = 0f)
+        float impactStrength = 0f,
+        bool landing = false)
     {
         if (isDead || IsEMP || Time.time < nextVehicleHitTime)
             return false;
 
         nextVehicleHitTime = Time.time + Mathf.Max(0.05f, vehicleHitCooldown);
+        lastVehicleHitWasLanding = landing;
 
         // Heavy/anchored enemies still punish the vehicle, but cannot be run over.
         if (!canBeRunOver)
@@ -917,13 +967,13 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     }
 
 
-    private bool ApplyDamage(float damage, int criticalHits)
+    private bool ApplyDamage(float damage, int criticalHits, bool ignoreArmor = false)
     {
         if (isDead || damage <= 0f)
             return false;
 
         // Aura armor reduces actual incoming damage, including turret, car and thorns.
-        damage *= supportDamageTakenMultiplier;
+        if (!ignoreArmor) damage *= supportDamageTakenMultiplier;
 
         // Preserve the full damage value for the damage number,
         // even if it exceeds the enemy's remaining health.
@@ -985,6 +1035,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         if (finalForce <= 0f)
             return;
 
+        LeaveStack();
+
         // Keep the stat uncapped. Above 30, taper each impulse toward 90 m/s
         // to limit tunnelling. Bowling Ball passes on an already tapered impulse.
         if (transfersLeft < 0 && finalForce > 30f)
@@ -1023,8 +1075,57 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private int bowlingTransfersLeft;
     private Vector3 bowlingImpulse;
 
+    // Called on the shared horde tick, before steering, climbing or shooting.
+    internal bool TickTornado(DesertTornado storm, Vector3 position, float dt)
+    {
+        if (isDead || tornadoLandingUntil > 0f) return false;
+        var phase = storm.Sample(ref tornadoRide, position, dt, out var velocity, out bool tick);
+        if (phase == DesertTornado.Phase.Outside || rb.isKinematic) return false;
+        if (tick) TakeDamage(storm.EnemyDamage, 0);
+        if (isDead) return true;
+
+        LeaveStack();
+        if (isClimbing) ExitClimbing();
+        if (knockbackTimer <= 0f)
+        {
+            ClearTreeAvoidance();
+            if (rangedAttack != null) rangedAttack.CancelForKnockback();
+            if (flyingAttack != null) flyingAttack.CancelForKnockback();
+        }
+        bowlingTransfersLeft = 0;
+        knockbackTimer = dt;
+        simulationTimer = 0f;
+        Velocity = velocity;
+        if (phase == DesertTornado.Phase.Flung)
+        {
+            rb.useGravity = true;
+            tornadoLandingFraction = storm.LandingFraction;
+            tornadoLandingUntil = Time.time + 8f;
+        }
+        return true;
+    }
+
+    private void EndTornadoFlight()
+    {
+        tornadoLandingUntil = 0f;
+        rb.useGravity = !IsFlying && defaultGravity;
+    }
+
     private void OnCollisionEnter(Collision collision)
     {
+        if (tornadoLandingUntil > 0f && !isDead && HordeManager.Instance != null &&
+            HordeManager.Instance.IsGroundLayer(collision.collider.gameObject.layer))
+        {
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (collision.GetContact(i).normal.y < .5f) continue;
+                // Keep the flight state through a lethal impact so its XP is grounded too.
+                ApplyDamage(MaxHealth * tornadoLandingFraction, 0, ignoreArmor: true);
+                if (!isDead) EndTornadoFlight();
+                return;
+            }
+        }
+
         if (bowlingTransfersLeft <= 0 || knockbackTimer <= 0f || isDead || !isActiveAndEnabled) return;
         var target = collision.collider.GetComponentInParent<HordeEnemy>();
         if (target == null || target == this || target.IsDead || !target.isActiveAndEnabled ||
@@ -1238,7 +1339,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             }
         }
 
-        DropXP();
+        DropXP(deathPosition, manager);
 
         if (manager != null)
         {
@@ -1252,14 +1353,21 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     }
 
 
-    private void DropXP()
+    private void DropXP(Vector3 position, HordeManager manager)
     {
-        if (xpBlobPool != null)
+        if (xpBlobPool == null) return;
+
+        // Use the surface below an aerial kill, even when another attack dealt the final hit.
+        if (IsFlying || tornadoRide.entered > 0f || tornadoLandingUntil > 0f)
         {
-            Vector3 position = IsFlying
-                ? flyingAttack.GetGroundedXPPosition() : transform.position;
-            xpBlobPool.Spawn(position, xpDropValue);
+            int mask = IsFlying ? flyingAttack.XPGroundLayers.value :
+                manager != null ? manager.GroundLayers.value : 1;
+            mask &= ~(1 << 7); // Ignore other enemies in the funnel.
+            if (Physics.Raycast(position + Vector3.up * 2f, Vector3.down, out RaycastHit ground,
+                150f, mask, QueryTriggerInteraction.Ignore))
+                position = ground.point + Vector3.up * .25f;
         }
+        xpBlobPool.Spawn(position, xpDropValue);
     }
 
     public void ReceiveThornsDamage(float damage)

@@ -245,7 +245,8 @@ public sealed class SolarLaserVisual : MonoBehaviour
             Emit(motes, start + offset, -offset / life, life, Random.Range(.10f, .28f), Amber);
         }
     }
-    public void Fire(Vector3 start, Vector3 end, float radius, bool impact, Vector3 normal, float dt, float contactScale = 1f)
+    public void Fire(Vector3 start, Vector3 end, float radius, bool impact, Vector3 normal, float dt,
+        float contactScale = 1f, bool preserveWidth = false)
     {
         age += dt;
         chargeRing.enabled = false;
@@ -253,7 +254,7 @@ public sealed class SolarLaserVisual : MonoBehaviour
         contactScale = Mathf.Clamp01(contactScale);
         // Keep the beam readable even at zero contact FX. Physical radius stays unchanged.
         float visibility = Mathf.Lerp(.25f, 1f, contactScale);
-        float widthScale = Mathf.Lerp(.45f, 1f, contactScale);
+        float widthScale = preserveWidth ? 1f : Mathf.Lerp(.45f, 1f, contactScale);
         Draw(halo, start, end, radius * 2f * pulse * widthScale, Fade(new Color(1f, .32f, .03f, .34f), visibility));
         Draw(beam, start, end, radius * 1.05f * widthScale, Fade(new Color(1f, .68f, .12f, .9f), visibility));
         Draw(hotCore, start, end, radius * .32f * widthScale, Fade(WhiteHot, visibility));

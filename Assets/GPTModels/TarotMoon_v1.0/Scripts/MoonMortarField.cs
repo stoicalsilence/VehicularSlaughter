@@ -414,7 +414,7 @@ internal sealed class MoonMortarField
         else if (occupied == null && playerHit > 0f)
         {
             Vector3 direction = BlastDirection(player.transform.position, s.Landing);
-            player.TryApplyChunkyLaunch((direction * s.PlayerLaunch.x + Vector3.up * s.PlayerLaunch.y) * Mathf.Clamp01(playerHit));
+            player.ApplyBlast((direction * s.PlayerLaunch.x + Vector3.up * s.PlayerLaunch.y) * Mathf.Clamp01(playerHit));
             if (s.Pilot != null) s.Pilot.DamageTarget(s.PlayerDamage * playerHit);
             else if (s.PlayerDamage > 0f) player.TakeDamage(s.PlayerDamage * playerHit);
         }

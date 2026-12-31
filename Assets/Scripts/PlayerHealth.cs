@@ -127,6 +127,10 @@ public sealed class PlayerHealth : MonoBehaviour
 
     private float nextChunkyLaunchTime;
     private const float ChunkyLaunchGraceSeconds = 0.75f;
+    private float nextShellLaunchTime;
+    private float nextAirstrikeLaunchTime;
+    [Tooltip("Minimum time between rocket or mortar pushes in a salvo. Independent of damage and contact throws.")]
+    [SerializeField, Min(0f)] private float shellLaunchGrace = 0.2f;
     private Q3Movement.Q3PlayerController chunkyMovement;
 
     private void Awake()
@@ -564,12 +568,10 @@ public sealed class PlayerHealth : MonoBehaviour
         if (lethal) Died?.Invoke();
     }
 
-    public bool TryApplyChunkyLaunch(Vector3 worldVelocity)
+    private bool CanLaunch()
     {
-        if (HasTarotProtection || Time.time < nextChunkyLaunchTime || !isActiveAndEnabled ||
-            currentHealth <= 0f || characterController == null ||
-            !characterController.enabled ||
-            (vehicleInteractor != null && vehicleInteractor.IsInVehicle))
+        if (HasTarotProtection || !isActiveAndEnabled || !AliveOnFoot ||
+            characterController == null || !characterController.enabled)
             return false;
 
         // This component is on the same player root as PlayerHealth.
@@ -577,7 +579,29 @@ public sealed class PlayerHealth : MonoBehaviour
         if (chunkyMovement == null)
             chunkyMovement = GetComponent<Q3Movement.Q3PlayerController>();
 
-        if (chunkyMovement == null || !chunkyMovement.isActiveAndEnabled)
+        return chunkyMovement != null && chunkyMovement.isActiveAndEnabled;
+    }
+
+    public void ApplyBlast(Vector3 impulse, bool airstrike = false)
+    {
+        if (impulse.sqrMagnitude <= 0f || !CanLaunch()) return;
+        if (airstrike)
+        {
+            // Overlapping impacts of the radio strike should still launch the player once.
+            if (Time.time < nextAirstrikeLaunchTime) return;
+            nextAirstrikeLaunchTime = Time.time + 0.75f;
+        }
+        else
+        {
+            if (Time.time < nextShellLaunchTime) return;
+            nextShellLaunchTime = Time.time + shellLaunchGrace;
+        }
+        chunkyMovement.ApplyBlast(impulse);
+    }
+
+    public bool TryApplyChunkyLaunch(Vector3 worldVelocity)
+    {
+        if (Time.time < nextChunkyLaunchTime || !CanLaunch())
             return false;
 
         nextChunkyLaunchTime = Time.time + ChunkyLaunchGraceSeconds;

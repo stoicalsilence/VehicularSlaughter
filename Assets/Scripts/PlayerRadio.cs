@@ -827,7 +827,7 @@ public sealed class PlayerRadio : MonoBehaviour
         if (!IsInVehicle && playerStats.TryGetComponent(out PlayerHealth health))
         {
             Vector3 impulse = BlastImpulse(health.transform.position, point, radius, airstrikePlayerLaunch, nextOffset);
-            if (impulse.sqrMagnitude > 0f) health.TryApplyChunkyLaunch(impulse);
+            health.ApplyBlast(impulse, airstrike: true);
         }
         if (carController != null)
         {

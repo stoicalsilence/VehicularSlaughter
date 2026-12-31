@@ -48,6 +48,7 @@ public sealed class HordeFlyingAttack : MonoBehaviour
     [SerializeField] private LayerMask obstacleLayers = 0;
     [Tooltip("Set to terrain/ground layers so aerial kills drop their XP on the ground.")]
     [SerializeField] private LayerMask xpGroundLayers = 1;
+    internal LayerMask XPGroundLayers => xpGroundLayers;
 
     [Header("Optional Readability / Audio")]
     [Tooltip("Optional child model root. Only tilts forward during a dive; stays level while orbiting. Never assign the Rigidbody root.")]
@@ -535,14 +536,4 @@ public sealed class HordeFlyingAttack : MonoBehaviour
         return x * x + z * z;
     }
 
-    // Called by HordeEnemy when this drone dies. XP still uses the shared XPBlobPool.
-    internal Vector3 GetGroundedXPPosition()
-    {
-        int mask = xpGroundLayers.value & ~(1 << 7);
-        if (mask != 0 && Physics.Raycast(transform.position + Vector3.up * 2f,
-            Vector3.down, out RaycastHit ground, 150f, mask,
-            QueryTriggerInteraction.Ignore))
-            return ground.point + Vector3.up * 0.25f;
-        return transform.position;
-    }
 }

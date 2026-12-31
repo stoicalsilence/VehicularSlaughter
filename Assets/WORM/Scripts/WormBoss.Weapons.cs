@@ -19,6 +19,8 @@ public sealed partial class WormBoss
     [Min(.25f)] public float beamCharge = 2.1f, beamSeconds = 4;
     [Min(1)] public float beamRange = 210, trackingSpeed = 5.5f, carTrackingSpeed = 15;
     [Min(.1f)] public float beamRadius = 1.45f, damageInterval = .46f;
+    [Tooltip("Damaging fraction of the beam radius. The outer glow is harmless.")]
+    [Range(.1f, 1)] public float beamDamageFraction = .5f;
     [Min(0)] public float beamPulse = 14, beamHordeDamage = 120;
     [Tooltip("Direct head damage as a fraction of maximum boss health to trip the beam's cutout.")]
     [Range(.005f, 1)] public float interruptFraction = .065f;
@@ -319,11 +321,12 @@ public sealed partial class WormBoss
         }
         if (laserLoop) laserLoop.transform.position = start;
         float projection = Vector3.Dot(Centre - start, direction);
-        float radius = beamRadius + (Occupied ? 1.4f : .45f);
+        float damageRadius = beamRadius * beamDamageFraction;
+        float radius = damageRadius + (Occupied ? 1.4f : .45f);
         bool touching = projection > 0 && projection <= Vector3.Distance(start, end) &&
             (Centre - (start + direction * projection)).sqrMagnitude <= radius * radius;
         laser.Fire(start, end, beamRadius, blocked, blocked ? hit.normal : Vector3.up, dt,
-            touching && !Occupied ? .16f : 1);
+            touching && !Occupied ? .16f : 1, preserveWidth: true);
         if (blocked && hit.collider is TerrainCollider ground && scorchShader)
         {
             if (!scorches)
@@ -331,12 +334,12 @@ public sealed partial class WormBoss
                 scorches = new GameObject("WORM excavation scars").AddComponent<SolarScorchMarks>();
                 scorches.Initialize(horde, player, scorchShader, 100);
             }
-            scorches.TryStamp(ground, end, beamRadius * 1.35f, .88f, 1.2f, 28, 6);
+            scorches.TryStamp(ground, end, damageRadius * 1.35f, .88f, 1.2f, 28, 6);
         }
         if (age < nextPulse) return;
         nextPulse = age + damageInterval;
         crushed.Clear();
-        Sweep(start, end, beamRadius, beamHordeDamage);
+        Sweep(start, end, damageRadius, beamHordeDamage);
         if (touching && !defeated && !aborted) DamageTarget(beamPulse);
     }
 

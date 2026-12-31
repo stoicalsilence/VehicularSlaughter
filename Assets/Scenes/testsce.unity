@@ -24820,6 +24820,10 @@ MonoBehaviour:
   heavyCrashSound: {fileID: 8300000, guid: eeaf41c14064dcc4b80312a5ce895483, type: 3}
   crashSoundVolume: 1
   enableVehicleImpactSystem: 1
+  minimumLandingSpeed: 3
+  landingEnemyLayers:
+    serializedVersion: 2
+    m_Bits: 128
   severeDamageParticleEffect: {fileID: 1647379225}
   severeDamageSounds:
   - {fileID: 8300000, guid: 433ad94c8fc2c974f83d89ada0f73476, type: 3}
@@ -53078,6 +53082,104 @@ Mesh:
     offset: 0
     size: 0
     path: 
+--- !u!1001 &402237903
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    m_TransformParent: {fileID: 828688655}
+    m_Modifications:
+    - target: {fileID: 1865603112017772757, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_Name
+      value: TornadoWithWindEfc
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_RootOrder
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 300.12537
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -10.225603
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 329.47046
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7627093159334978863, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+--- !u!4 &402237904 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1865603112017772760, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+  m_PrefabInstance: {fileID: 402237903}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &402237905 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1865603112017772757, guid: 8e329fe21c043a1459b57cfea18d3f50, type: 3}
+  m_PrefabInstance: {fileID: 402237903}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &402237906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 402237905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5422a4cd1b85e7f44909ff7a916ae5c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  speed: 3.5
+  edgeClearance: 32
+  pullRadius: 24
+  coreRadius: 10
+  pullSpeed: 17
+  spinSpeed: 13
+  liftHeight: 16
+  holdSeconds: 2.8
+  throwSpeed: 23
+  throwLift: 9
+  recaptureDelay: 4
+  tickSeconds: 0.5
+  playerDamage: 4
+  enemyDamage: 8
+  landingFraction: 0.3
 --- !u!1 &402340650
 GameObject:
   m_ObjectHideFlags: 0
@@ -67817,7 +67919,7 @@ Transform:
   m_Children:
   - {fileID: 2121570214}
   m_Father: {fileID: 828688655}
-  m_RootOrder: 11
+  m_RootOrder: 12
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &543491954
 GameObject:
@@ -68197,7 +68299,7 @@ RectTransform:
   m_LocalScale: {x: 0.43064234, y: 0.43064234, z: 0.43064234}
   m_Children: []
   m_Father: {fileID: 828688655}
-  m_RootOrder: 14
+  m_RootOrder: 15
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -114118,6 +114220,9 @@ MonoBehaviour:
   populationMinimumSpawnRate: 0.5
   player: {fileID: 1794892677}
   enemyPrefab: {fileID: 7329631289160143485, guid: 858e2df9d9c44594db609dd233e0c94a, type: 3}
+  allowEnemyStacking: 1
+  stackDelay: 1.5
+  stackClimberInterval: 0.9
   footstepAudio: {fileID: 0}
   deathAudio:
     burstWindow: 0.15
@@ -114290,6 +114395,7 @@ Transform:
   - {fileID: 1387501098}
   - {fileID: 231032120}
   - {fileID: 1391451571}
+  - {fileID: 402237904}
   - {fileID: 2094879453}
   - {fileID: 1319995741}
   - {fileID: 542953633}
@@ -148190,6 +148296,10 @@ MonoBehaviour:
   heavyCrashSound: {fileID: 8300000, guid: eeaf41c14064dcc4b80312a5ce895483, type: 3}
   crashSoundVolume: 1
   enableVehicleImpactSystem: 1
+  minimumLandingSpeed: 3
+  landingEnemyLayers:
+    serializedVersion: 2
+    m_Bits: 128
   severeDamageParticleEffect: {fileID: 529889873}
   severeDamageSounds:
   - {fileID: 8300000, guid: 433ad94c8fc2c974f83d89ada0f73476, type: 3}
@@ -155304,7 +155414,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 828688655}
-  m_RootOrder: 12
+  m_RootOrder: 13
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1120368893
 GameObject:
@@ -176513,7 +176623,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 828688655}
-  m_RootOrder: 10
+  m_RootOrder: 11
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1319995742
 MonoBehaviour:
@@ -205951,6 +206061,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   carStats: {fileID: 1085912322}
+  ammoIcon: {fileID: 0}
   jackMountMetal: {fileID: 2100000, guid: d5f5252d502ad1d44922292ab2526e09, type: 2}
   jackPaint: {fileID: 2100000, guid: 669ccc7759fcbb84b9fe0da54ddbb270, type: 2}
   jackPistonMetal: {fileID: 2100000, guid: cd5f2954bdc56ed4081184605278eb01, type: 2}
@@ -236955,6 +237066,7 @@ MonoBehaviour:
   playerStats: {fileID: 1794892681}
   m_MinGroundResponse: 2
   m_AutoBunnyHop: 0
+  m_MinBlastLift: 4.5
   m_GroundMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -237181,6 +237293,7 @@ MonoBehaviour:
     m_Bits: 128
   enemyContactProbeDistance: 0.05
   enemyContactGracePeriod: 0.2
+  shellLaunchGrace: 0.2
 --- !u!114 &1794892681
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -267401,7 +267514,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 828688655}
-  m_RootOrder: 15
+  m_RootOrder: 16
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2026120303
 MonoBehaviour:
@@ -275995,7 +276108,7 @@ Transform:
   m_Children:
   - {fileID: 2026003202}
   m_Father: {fileID: 828688655}
-  m_RootOrder: 9
+  m_RootOrder: 10
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!43 &2095720657
 Mesh:
@@ -300592,7 +300705,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 828688655}
-  m_RootOrder: 13
+  m_RootOrder: 14
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8781260001930477870
 MeshFilter:

@@ -27,6 +27,9 @@ namespace Q3Movement
         [Tooltip("Automatically jump again while the jump button remains held.")]
         [SerializeField] public bool m_AutoBunnyHop = false;
 
+        [Tooltip("Minimum upward speed for explosive knockback (m/s). Keeps glancing hits clear of ground snap.")]
+        [SerializeField, Min(0f)] private float m_MinBlastLift = 4.5f;
+
         [Header("Terrain Grounding")]
         [Tooltip("Include terrain and walkable ground layers. For best results, use only ground/terrain layers.")]
         [SerializeField] private LayerMask m_GroundMask = ~0;
@@ -120,6 +123,7 @@ namespace Q3Movement
 
         // World-space velocity. On walkable ground it is kept tangent to the ground plane.
         private Vector3 m_PlayerVelocity = Vector3.zero;
+        internal Vector3 WorldVelocity => m_PlayerVelocity;
         private Vector3 m_MoveDirectionNorm = Vector3.zero;
         private Vector3 m_MoveInput = Vector3.zero;
         private Vector3 m_GroundNormal = Vector3.up;
@@ -903,6 +907,32 @@ namespace Q3Movement
         {
             if (m_MovementAudioSource != null && m_JumpClip != null)
                 m_MovementAudioSource.PlayOneShot(m_JumpClip, m_JumpVolume);
+        }
+
+        /// <summary>Add the blast to running momentum without cutting a jump short.</summary>
+        public void ApplyBlast(Vector3 impulse)
+        {
+            float lift = impulse.y > 0f ? Mathf.Max(m_MinBlastLift, impulse.y) : 0f;
+            impulse.y = 0f;
+            if (m_IsGrounded && Vector3.Dot(impulse, m_GroundNormal) < 0f)
+            {
+                // Follow the uphill face before adding lift, instead of pushing into it.
+                impulse = Vector3.ProjectOnPlane(impulse, m_GroundNormal);
+            }
+
+            m_PlayerVelocity += impulse;
+            if (lift > 0f)
+            {
+                if (m_IsGrounded)
+                    m_PlayerVelocity.y = Mathf.Max(0f, m_PlayerVelocity.y) + lift;
+                else
+                    m_PlayerVelocity.y = Mathf.Max(m_PlayerVelocity.y, lift);
+            }
+
+            InheritPlatformVelocity(true);
+            DetachMovingPlatform();
+            m_JumpBufferTimer = 0f;
+            m_JumpGroundLockTimer = Mathf.Max(0.2f, m_JumpGroundLockTime);
         }
 
         /// <summary>Starts a world-space ballistic launch using the normal Q3 movement physics.</summary>
