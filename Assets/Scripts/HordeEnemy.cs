@@ -35,6 +35,12 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     internal HordeSupportBanner SupportBanner => supportBanner;
     private HordeSupportBanner supportBanner;
     private HordeRangedAttack rangedAttack;
+    private HordeJetpackAttack jetpack;
+    private bool InJetFlight => jetpack != null && jetpack.Airborne;
+    internal void PauseJetpackAudio(bool paused)
+    {
+        if (InJetFlight) jetpack.PauseExhaust(paused);
+    }
     private HordeFlyingAttack flyingAttack;
 
     private Vector3 baseLocalScale;
@@ -272,7 +278,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     {
         get
         {
-            if (isDead || !isActiveAndEnabled || isClimbing || IsFlying ||
+            if (isDead || !isActiveAndEnabled || isClimbing || IsFlying || InJetFlight ||
                 knockbackTimer > 0f || rb == null)
                 return false;
 
@@ -299,6 +305,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         baseCollisionMode = rb.collisionDetectionMode;
         supportBanner = GetComponent<HordeSupportBanner>();
         rangedAttack = GetComponent<HordeRangedAttack>();
+        jetpack = GetComponent<HordeJetpackAttack>();
         flyingAttack = GetComponent<HordeFlyingAttack>();
         ChunkyImpact = IsSupportBanner ? null : GetComponent<HordeChunkyImpact>();
         CacheVariantRenderers();
@@ -374,6 +381,14 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             return;
         }
 
+        if (InJetFlight)
+        {
+            FaceDirection(targetPosition - rb.position, elapsed);
+            jetpack.TickFlight(elapsed, targetPosition, climbableLayers);
+            if (!InJetFlight) ManagedAnimationTick(0f);
+            return;
+        }
+
         simulationTimer += elapsed;
 
         if (simulationTimer < updateInterval)
@@ -414,9 +429,18 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         // The optional ranged component is deliberately ticked by this manager-owned
         // simulation, never by its own Update/FixedUpdate. EMP overrides shooting.
-        if (!IsEMP && rangedAttack != null && !isClimbing &&
-            rangedAttack.ManagedTick(dt, targetPosition, horizontalDirection, climbableLayers))
-            return;
+        if (!IsEMP && rangedAttack != null && !isClimbing)
+        {
+            if (jetpack != null && jetpack.TryLaunch(horizontalDirection, climbableLayers))
+            {
+                FaceDirection(horizontalDirection, dt);
+                ManagedAnimationTick(0f);
+                return;
+            }
+            if ((jetpack == null || !jetpack.WantsToClose) &&
+                rangedAttack.ManagedTick(dt, targetPosition, horizontalDirection, climbableLayers))
+                return;
+        }
 
         float stop = EffectiveStopDistance;
         bool chasing = horizontalDirection.sqrMagnitude > stop * stop;
@@ -437,7 +461,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         Vector3 horizontalVelocity = Velocity;
         horizontalVelocity.y = 0f;
 
-        HordeBakedAnimator.AnimationState state =
+        HordeBakedAnimator.AnimationState state = InJetFlight
+            ? HordeBakedAnimator.AnimationState.Flight :
             horizontalVelocity.sqrMagnitude > 0.04f
                 ? HordeBakedAnimator.AnimationState.Move
                 : HordeBakedAnimator.AnimationState.Idle;
@@ -820,6 +845,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             supportBanner.ResetForPool();
         if (rangedAttack != null)
             rangedAttack.ResetForPool();
+        if (jetpack != null)
+            jetpack.Interrupt();
         if (flyingAttack != null)
             flyingAttack.ResetForPool();
 
@@ -889,6 +916,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             supportBanner.ResetForSpawn();
         if (rangedAttack != null)
             rangedAttack.ResetForSpawn(this);
+        if (jetpack != null)
+            jetpack.ResetForSpawn();
         if (flyingAttack != null)
             flyingAttack.ResetForSpawn(this);
 
@@ -1068,6 +1097,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         ClearTreeAvoidance();
         if (rangedAttack != null)
             rangedAttack.CancelForKnockback();
+        if (jetpack != null)
+            jetpack.Interrupt();
         if (flyingAttack != null)
             flyingAttack.CancelForKnockback();
     }
@@ -1086,6 +1117,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         LeaveStack();
         if (isClimbing) ExitClimbing();
+        if (jetpack != null) jetpack.Interrupt();
         if (knockbackTimer <= 0f)
         {
             ClearTreeAvoidance();
@@ -1358,7 +1390,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         if (xpBlobPool == null) return;
 
         // Use the surface below an aerial kill, even when another attack dealt the final hit.
-        if (IsFlying || tornadoRide.entered > 0f || tornadoLandingUntil > 0f)
+        if (IsFlying || InJetFlight || tornadoRide.entered > 0f || tornadoLandingUntil > 0f)
         {
             int mask = IsFlying ? flyingAttack.XPGroundLayers.value :
                 manager != null ? manager.GroundLayers.value : 1;

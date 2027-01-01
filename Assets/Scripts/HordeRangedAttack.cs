@@ -120,11 +120,23 @@ public sealed class HordeRangedAttack : MonoBehaviour
         return true;
     }
 
-    private void Fire()
+    internal void SuspendForFlight()
+    {
+        holding = false;
+        CancelCharge();
+    }
+
+    internal void FireAirShot(Vector3 origin, Vector3 targetPosition, LayerMask obstacles)
     {
         HordeManager manager = HordeManager.Instance;
-        if (manager == null || owner == null || owner.IsDead) return;
+        if (manager == null) return;
+        Vector3 aim = manager.GetRangedAimPoint(targetPosition, targetHeight);
+        if (!Physics.Linecast(origin, aim, obstacles, QueryTriggerInteraction.Ignore))
+            FireFrom(origin, aim);
+    }
 
+    private void Fire()
+    {
         Vector3 origin;
         if (muzzle != null)
         {
@@ -138,7 +150,14 @@ public sealed class HordeRangedAttack : MonoBehaviour
             origin = owner.transform.position + Vector3.up * 1.15f + forward * 0.7f;
         }
 
-        Vector3 direction = lockedAimPoint - origin;
+        FireFrom(origin, lockedAimPoint);
+    }
+
+    private void FireFrom(Vector3 origin, Vector3 aim)
+    {
+        HordeManager manager = HordeManager.Instance;
+        if (manager == null || owner == null || owner.IsDead) return;
+        Vector3 direction = aim - origin;
         if (direction.sqrMagnitude < 0.0001f) return;
         direction.Normalize();
         if (shotSpreadDegrees > 0f)

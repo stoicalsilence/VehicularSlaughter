@@ -155,7 +155,8 @@ public sealed partial class HordeManager
     {
         if ((excludeSupport || (supportBannersIndividualOnly && template != null)) &&
             Footprint(pool).role == HordeSpawnRole.Support) return 0f;
-        float baseWeight = pool.weight;
+        if (pool.replacement != null) return 0f;
+        float baseWeight = pool.Settings.weight;
         var settings = DS;
         if (settings != null && settings.evolvingWeights)
         {
@@ -163,12 +164,12 @@ public sealed partial class HordeManager
             if (tuning != null && tuning.weightOverRun != null)
                 baseWeight *= Nonnegative(tuning.weightOverRun.Evaluate(Progress01), 1f);
         }
-        float weight = baseWeight + TarotModifiers.GetSpawnWeightBonus(pool.prefab);
+        float weight = baseWeight + TarotModifiers.GetSpawnWeightBonus(pool.Settings.prefab);
         if (template != null) weight *= Nonnegative(template.Factor(Footprint(pool).role));
         return Nonnegative(weight);
     }
     private bool DirectedEligible(EnemyPool pool) => pool.prefab != null && pool.prefab.enabled &&
-        pool.activeCount < pool.maxActive && ElapsedSeconds >= pool.unlockSeconds &&
+        !pool.AtCapacity && ElapsedSeconds >= pool.Settings.unlockSeconds &&
         (!pool.isRanged || (rangedProjectilePool != null && rangedProjectilePool.isActiveAndEnabled && rangedProjectilePool.IsReady));
     private float DirectedWeightSum(HordeGroupTemplate group, HordeSpawnRole? required = null, bool excludeSupport = false)
     {

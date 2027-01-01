@@ -30151,7 +30151,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 14
+  m_RootOrder: 15
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &216762129
 GameObject:
@@ -37617,7 +37617,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261620
+  m_Name: pb_Mesh-990478
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -45439,7 +45439,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261656
+  m_Name: pb_Mesh-990514
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -71409,7 +71409,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8230858188269854663, guid: 2c03179b5f5d2ea47a3d201cf39dc4cb, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8453643645370242578, guid: 2c03179b5f5d2ea47a3d201cf39dc4cb, type: 3}
       propertyPath: m_Mesh
@@ -84208,7 +84208,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261610
+  m_Name: pb_Mesh-990468
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -84402,7 +84402,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261814
+  m_Name: pb_Mesh-990672
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -118683,6 +118683,11 @@ MonoBehaviour:
     unlockSeconds: 0
     maxActive: 6
     prewarm: 4
+  - prefab: {fileID: 6573299762555880971, guid: 43c86ce3ca3e41e4e9d31287f558c1b5, type: 3}
+    spawnWeight: 0
+    unlockSeconds: 0
+    maxActive: 6
+    prewarm: 4
   rangedProjectilePool: {fileID: 1117997000}
   xpBlobPool: {fileID: 459342524}
   playerInventory: {fileID: 1794892682}
@@ -123059,7 +123064,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 10
+  m_RootOrder: 11
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &869125950
 GameObject:
@@ -135986,6 +135991,7 @@ MonoBehaviour:
   carStats: {fileID: 192616452}
   ammoIcon: {fileID: 2800000, guid: a744c6aa668384e47b8097e16aab709a, type: 3}
   playerWeapons: []
+  weaponClamp: {fileID: 0}
   jackMountMetal: {fileID: 2100000, guid: d5f5252d502ad1d44922292ab2526e09, type: 2}
   jackPaint: {fileID: 2100000, guid: 669ccc7759fcbb84b9fe0da54ddbb270, type: 2}
   jackPistonMetal: {fileID: 2100000, guid: cd5f2954bdc56ed4081184605278eb01, type: 2}
@@ -146658,7 +146664,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261646
+  m_Name: pb_Mesh-990504
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -147380,7 +147386,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261570
+  m_Name: pb_Mesh-990428
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -160025,7 +160031,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261670
+  m_Name: pb_Mesh-990528
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -168915,7 +168921,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261560
+  m_Name: pb_Mesh-990418
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -173254,7 +173260,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261580
+  m_Name: pb_Mesh-990438
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -197982,7 +197988,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261590
+  m_Name: pb_Mesh-990448
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -211691,6 +211697,7 @@ MonoBehaviour:
   carStats: {fileID: 1085912322}
   ammoIcon: {fileID: 0}
   playerWeapons: []
+  weaponClamp: {fileID: 0}
   jackMountMetal: {fileID: 2100000, guid: d5f5252d502ad1d44922292ab2526e09, type: 2}
   jackPaint: {fileID: 2100000, guid: 669ccc7759fcbb84b9fe0da54ddbb270, type: 2}
   jackPistonMetal: {fileID: 2100000, guid: cd5f2954bdc56ed4081184605278eb01, type: 2}
@@ -219573,7 +219580,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh-1261600
+  m_Name: pb_Mesh-990458
   serializedVersion: 10
   m_SubMeshes:
   - serializedVersion: 2
@@ -233708,7 +233715,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 12
+  m_RootOrder: 13
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1758776024
 GameObject:
@@ -291800,7 +291807,7 @@ PrefabInstance:
       objectReference: {fileID: 1536885177}
     - target: {fileID: 2095690314851317719, guid: 617bcdac4b18f274e8e2b1fc05e82c07, type: 3}
       propertyPath: m_RootOrder
-      value: 11
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2095690314851317719, guid: 617bcdac4b18f274e8e2b1fc05e82c07, type: 3}
       propertyPath: m_LocalPosition.x
@@ -292575,7 +292582,7 @@ PrefabInstance:
       objectReference: {fileID: 686243553}
     - target: {fileID: 2725179365516270049, guid: 377adeab92823fb49b3a12b8dbf9191c, type: 3}
       propertyPath: m_RootOrder
-      value: 13
+      value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 2725179365516270049, guid: 377adeab92823fb49b3a12b8dbf9191c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -294446,7 +294453,7 @@ PrefabInstance:
       objectReference: {fileID: 1847398913}
     - target: {fileID: 3032878757904182623, guid: d26f4e35d78428d40b0a43cada00b3f5, type: 3}
       propertyPath: m_RootOrder
-      value: 15
+      value: 14
       objectReference: {fileID: 0}
     - target: {fileID: 3032878757904182623, guid: d26f4e35d78428d40b0a43cada00b3f5, type: 3}
       propertyPath: m_LocalPosition.x

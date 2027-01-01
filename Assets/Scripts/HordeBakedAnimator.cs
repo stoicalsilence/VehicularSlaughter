@@ -10,7 +10,8 @@ public sealed class HordeBakedAnimator : MonoBehaviour
     public enum AnimationState
     {
         Idle,
-        Move
+        Move,
+        Flight
     }
 
     [Header("Frame Renderers")]
@@ -19,6 +20,9 @@ public sealed class HordeBakedAnimator : MonoBehaviour
 
     [Tooltip("Renderer for each moving frame, in playback order.")]
     [SerializeField] private Renderer[] moveFrames;
+
+    [Tooltip("Optional airborne pose for jetpack enemies.")]
+    [SerializeField] private Renderer[] flightFrames;
 
     [Header("Playback")]
     [SerializeField, Min(0f)] private float idleFramesPerSecond = 5f;
@@ -60,7 +64,8 @@ public sealed class HordeBakedAnimator : MonoBehaviour
         DisableCurrentFrame();
 
         currentState = state;
-        currentFrames = state == AnimationState.Move ? moveFrames : idleFrames;
+        currentFrames = state == AnimationState.Flight ? flightFrames :
+            state == AnimationState.Move ? moveFrames : idleFrames;
         currentFrameIndex = -1;
         frameTimer = 0f;
         hasState = true;
@@ -139,6 +144,7 @@ public sealed class HordeBakedAnimator : MonoBehaviour
     {
         SetFramesEnabled(idleFrames, false);
         SetFramesEnabled(moveFrames, false);
+        SetFramesEnabled(flightFrames, false);
     }
 
     private static void SetFramesEnabled(Renderer[] frames, bool enabled)

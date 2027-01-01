@@ -52,7 +52,6 @@ public sealed class TarotHUDInstaller : EditorWindow
             heading.enableAutoSizing=true;heading.fontSizeMin=36;heading.fontSizeMax=59;
             var divider=Node("HeaderDivider",content);Place(divider,990,2,0,350);Graphic<Image>(divider).color=new Color32(168,155,128,140);
             var cards=new HUDTarotCard[3];for(int i=0;i<3;i++)cards[i]=BuildCard(content,i);
-            var footer=Label(content,"Footer","ONE FATE MUST BE CHOSEN",1400,45,0,-445,23,Gold,true);footer.characterSpacing=1.5f;
             var fx=Node("SealParticles",root);Stretch(fx);var particles=Graphic<HUDParticleBurst>(fx);var ps=new SerializedObject(particles);
             SetInt(ps,"particlesPerBurst",52);SetFloat(ps,"lifetime",.7f);SetFloat(ps,"riseSpeed",150f);SetFloat(ps,"horizontalSpeed",155f);SetFloat(ps,"particleSize",5f);
             SetColor(ps,"primaryColor",Gold);SetColor(ps,"secondaryColor",Crimson);SetColor(ps,"highlightColor",Ivory);ps.ApplyModifiedProperties();
@@ -63,7 +62,7 @@ public sealed class TarotHUDInstaller : EditorWindow
             fx.SetAsLastSibling();
             var deck=GetOrCreateDraftDeck();
             var so=new SerializedObject(director);Ref(so,"horde",horde);Ref(so,"radioUI",radio);
-            Ref(so,"menuRoot",root.gameObject);Ref(so,"menuGroup",menu);Ref(so,"content",content);Ref(so,"eyebrow",eyebrow);Ref(so,"heading",heading);Ref(so,"footer",footer);Ref(so,"atmosphere",atmosphere);Ref(so,"sealParticles",particles);Ref(so,"revealParticles",reveal);
+            Ref(so,"menuRoot",root.gameObject);Ref(so,"menuGroup",menu);Ref(so,"content",content);Ref(so,"eyebrow",eyebrow);Ref(so,"heading",heading);Ref(so,"atmosphere",atmosphere);Ref(so,"sealParticles",particles);Ref(so,"revealParticles",reveal);
             so.FindProperty("previewLayer").intValue=layer;so.FindProperty("previewMode").boolValue=true;
             var arr=so.FindProperty("cards");arr.arraySize=3;for(int i=0;i<3;i++)arr.GetArrayElementAtIndex(i).objectReferenceValue=cards[i];
             arr=so.FindProperty("deck");arr.arraySize=deck.Length;for(int i=0;i<deck.Length;i++)arr.GetArrayElementAtIndex(i).objectReferenceValue=deck[i];
@@ -112,7 +111,7 @@ public sealed class TarotHUDInstaller : EditorWindow
             new[]{"death","DEATH","XIII","IMMEDIATE","Reduce player health and vehicle durability to 1."},
             new[]{"chariot","THE CHARIOT","VII","20 SECOND CURSE","Enemies move faster and ranged enemies fire faster for 20 seconds."},
             new[]{"emperor","THE EMPEROR","IV","FINAL BOSS","Significantly increase the strength of the final boss"},
-            new[]{"magician","THE MAGICIAN","I","CURSE / DURATION TBD","Greatly increase ranged enemy spawn rate and strength."},
+            new[]{"magician","THE MAGICIAN","I","REST OF RUN","Jetpack Rangers begin appearing, attacking you with flying ranged attacks"},
             new[]{"world","THE WORLD","XXI","120 SECOND CURSE","Delay XP Fountain and crate spawns for 2 minutes."},
             new[]{"fool","THE FOOL","0","IMMEDIATE","Extend the mission by 5 minutes; enemy threat continues to increase."},
             new[]{"priestess","THE HIGH PRIESTESS","II","15 SECOND CURSE","Drones become invulnerable for 15 seconds."},

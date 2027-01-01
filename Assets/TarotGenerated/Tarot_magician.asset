@@ -15,8 +15,8 @@ MonoBehaviour:
   cardId: magician
   displayName: THE MAGICIAN
   numeral: I
-  consequenceType: CURSE / DURATION TBD
-  description: Greatly increase ranged enemy spawn rate and strength.
+  consequenceType: REST OF RUN
+  description: Jetpack Rangers begin appearing, attacking you with flying ranged attacks
   drawWeight: 1
   enabledForDraw: 1
   previewPrefab: {fileID: 7173538971099979133, guid: 9c9a599f4e4505b459dad1d108416b2c, type: 3}
@@ -24,6 +24,6 @@ MonoBehaviour:
   frontMaterial: {fileID: 2100000, guid: 5992b56060ab9034e8a7133165b94177, type: 2}
   frontRendererPath: 
   frontMaterialSlot: 0
-  effect: {fileID: 0}
+  effect: {fileID: 11400000, guid: 6389bdf7905b4483a2f9ab6a3258cb18, type: 2}
   hudSprite: {fileID: 21300000, guid: 6b78b5ab596aea54e99759e9eff28847, type: 3}
-  category: 0
+  category: 1

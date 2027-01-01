@@ -41,7 +41,8 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     [SerializeField] private CanvasGroup menuGroup;
     [SerializeField] private RectTransform content;
     [SerializeField] private HUDTarotCard[] cards = new HUDTarotCard[3];
-    [SerializeField] private TextMeshProUGUI eyebrow, heading, footer;
+    [SerializeField] private TextMeshProUGUI eyebrow, heading;
+    [SerializeField, HideInInspector] private TextMeshProUGUI footer; // Older scenes still include this label.
     [SerializeField] private HUDTarotAtmosphere atmosphere;
     [SerializeField] private HUDParticleBurst sealParticles, revealParticles;
     [Tooltip("Optional other modal roots. A tarot draw waits until none are active.")]
@@ -141,6 +142,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     private void Awake()
     {
         if(horde==null)horde=HordeManager.Instance;
+        if(footer!=null)footer.gameObject.SetActive(false);
         initialized=ValidateUI();
         if(!initialized){Debug.LogError("Tarot: invalid UI references, layer or controller placement. Draws disabled.",this);return;}
         uiCanvas=menuRoot.GetComponentInParent<Canvas>(true);
@@ -152,7 +154,7 @@ public sealed class TarotEncounterDirector : MonoBehaviour
     }
     private bool ValidateUI()
     {
-        if(menuRoot==null || menuGroup==null || content==null || cards==null || cards.Length!=3 || heading==null || footer==null || eyebrow==null)return false;
+        if(menuRoot==null || menuGroup==null || content==null || cards==null || cards.Length!=3 || heading==null || eyebrow==null)return false;
         if(transform.IsChildOf(menuRoot.transform) || menuRoot.GetComponent<RectTransform>()==null || menuGroup.gameObject!=menuRoot || !content.IsChildOf(menuRoot.transform))return false;
         if(previewLayer<8 || previewLayer>31 || string.IsNullOrEmpty(LayerMask.LayerToName(previewLayer)))return false;
         for(int i=0;i<3;i++)if(cards[i]==null || !cards[i].IsValid || !cards[i].transform.IsChildOf(content) || (i>0&&cards[i]==cards[0]) || (i==2&&cards[i]==cards[1]))return false;
@@ -222,7 +224,6 @@ public sealed class TarotEncounterDirector : MonoBehaviour
             SavePause();
             eyebrow.text=previewSession?"PREVIEW  /  NO GAMEPLAY EFFECTS":"FATE INTERVENES";
             heading.text="CHOOSE YOUR DEMISE";heading.color=gold;
-            footer.text="THE CARDS ARE BEING DEALT";
             menuRoot.transform.SetAsLastSibling();menuGroup.alpha=0;menuGroup.interactable=false;menuGroup.blocksRaycasts=true;
             menuRoot.SetActive(true);if(!menuRoot.activeInHierarchy)throw new InvalidOperationException("Tarot menu has an inactive ancestor.");
             Canvas.ForceUpdateCanvases();FitContent(true);
@@ -407,7 +408,6 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         if(age<flipStart+2*flipStagger+flip)return;
         phase=Phase.Ready;age=0;nextRender=0;menuGroup.alpha=1;menuGroup.interactable=true;
         for(int i=0;i<offerCount;i++){cards[i].group.alpha=cards[i].details.alpha=1;cards[i].SetInput(true);poseYaw[i]=posePitch[i]=poseLight[i]=0;}
-        footer.text="ONE FATE MUST BE CHOSEN";
         ClearSelection();
     }
     private void UpdateReady(float dt)
@@ -449,7 +449,6 @@ public sealed class TarotEncounterDirector : MonoBehaviour
         selected=index;phase=Phase.Seal;age=0;
         menuGroup.interactable=false;foreach(var c in cards)c.SetInput(false);ClearSelection();
         cards[index].transform.SetAsLastSibling();cards[index].SetSealed();heading.text="FATE SEALED";heading.color=sealColor;
-        footer.text=(string.IsNullOrWhiteSpace(offers[index].displayName)?offers[index].cardId:offers[index].displayName).ToUpperInvariant();
         if(atmosphere!=null)atmosphere.Shockwave(cards[index].preview.rectTransform,Mathf.Max(.15f,sealDuration),shockwaveOpacity,sealColor);
         if(sealParticles!=null)sealParticles.Emit(cards[index].preview.rectTransform,true);
         Play(sealSound,sealVolume);

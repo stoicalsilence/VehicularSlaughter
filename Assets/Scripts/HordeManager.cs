@@ -212,7 +212,7 @@ public sealed partial class HordeManager : MonoBehaviour
         if (activeEnemies.Count >= cap) return null;
         foreach (var pool in enemyPools)
         {
-            if (pool.prefab != prefab || pool.activeCount >= pool.maxActive) continue;
+            if (!pool.AcceptsSpawn(prefab) || pool.AtCapacity) continue;
             for (int attempt = 0; attempt < 12; attempt++)
                 if (TryGetSpawnPosition(out Vector3 position))
                     return SpawnFromPool(pool, position, Quaternion.identity, HordeEnemyVariant.Normal,
@@ -369,6 +369,15 @@ public sealed partial class HordeManager : MonoBehaviour
         internal int activeCount;
         internal readonly Stack<HordeEnemy> inactive = new Stack<HordeEnemy>();
 
+        // Keep ownership of existing enemies unchanged. A replacement borrows
+        // the original spawn slot until the effect ends, including its limit.
+        internal EnemyPool replaces, replacement;
+        internal EnemyPool Settings => replaces ?? this;
+        internal int SlotCount => activeCount + (replaces?.activeCount ?? 0);
+        internal bool AtCapacity => SlotCount >= Settings.maxActive;
+        internal bool AcceptsSpawn(HordeEnemy requested) => replacement == null &&
+            (prefab == requested || (replaces != null && replaces.prefab == requested));
+
         internal EnemyPool(HordeEnemy prefab, float weight, float unlockSeconds,
             int maxActive, int prewarm)
         {
@@ -383,6 +392,41 @@ public sealed partial class HordeManager : MonoBehaviour
         }
     }
     private readonly List<EnemyPool> enemyPools = new List<EnemyPool>();
+
+    internal bool CanReplaceRanged(HordeEnemy original, HordeEnemy upgrade)
+    {
+        return original != upgrade && CanConfigureTarotEnemy(original) && CanConfigureTarotEnemy(upgrade) &&
+            enemyPools.Exists(p => p.prefab == original && p.isRanged && p.weight > 0f &&
+                p.replacement == null && p.replaces == null) &&
+            enemyPools.Exists(p => p.prefab == upgrade && p.isRanged && p.weight == 0f &&
+                p.replacement == null && p.replaces == null);
+    }
+
+    internal IDisposable ReplaceRanged(HordeEnemy original, HordeEnemy upgrade)
+    {
+        if (!CanReplaceRanged(original, upgrade))
+            throw new InvalidOperationException("The Magician needs a ranged spawn and a zero-weight upgrade.");
+        return new RangedReplacement(enemyPools.Find(p => p.prefab == original),
+            enemyPools.Find(p => p.prefab == upgrade));
+    }
+
+    private sealed class RangedReplacement : IDisposable
+    {
+        private readonly EnemyPool original, upgrade;
+        internal RangedReplacement(EnemyPool original, EnemyPool upgrade)
+        {
+            this.original = original;
+            this.upgrade = upgrade;
+            original.replacement = upgrade;
+            upgrade.replaces = original;
+        }
+
+        public void Dispose()
+        {
+            original.replacement = null;
+            upgrade.replaces = null;
+        }
+    }
     private readonly Dictionary<HordeEnemy, EnemyPool> owningPools =
         new Dictionary<HordeEnemy, EnemyPool>();
     private readonly HashSet<HordeEnemy> pooledEnemies =
@@ -860,8 +904,8 @@ public sealed partial class HordeManager : MonoBehaviour
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
-            if (EffectiveSpawnWeight(pool) <= 0f || pool.activeCount >= pool.maxActive ||
-                ElapsedSeconds < pool.unlockSeconds ||
+            if (EffectiveSpawnWeight(pool) <= 0f || pool.AtCapacity ||
+                ElapsedSeconds < pool.Settings.unlockSeconds ||
                 (pool.isRanged && !projectileReady)) continue;
             sum += EffectiveSpawnWeight(pool);
         }
@@ -881,8 +925,8 @@ public sealed partial class HordeManager : MonoBehaviour
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
-            if (EffectiveSpawnWeight(pool) <= 0f || pool.activeCount >= pool.maxActive ||
-                ElapsedSeconds < pool.unlockSeconds ||
+            if (EffectiveSpawnWeight(pool) <= 0f || pool.AtCapacity ||
+                ElapsedSeconds < pool.Settings.unlockSeconds ||
                 (pool.isRanged && !projectileReady)) continue;
             roll -= EffectiveSpawnWeight(pool);
             if (roll <= 0f) return pool;
@@ -909,7 +953,7 @@ public sealed partial class HordeManager : MonoBehaviour
         for (int i = 0; i < enemyPools.Count; i++)
         {
             EnemyPool pool = enemyPools[i];
-            if (pool.prefab == prefab && pool.activeCount < pool.maxActive)
+            if (pool.AcceptsSpawn(prefab) && !pool.AtCapacity)
             {
                 if (pool.isRanged && (rangedProjectilePool == null ||
                     !rangedProjectilePool.isActiveAndEnabled || !rangedProjectilePool.IsReady))
@@ -1251,8 +1295,17 @@ public sealed partial class HordeManager : MonoBehaviour
         RefreshHUD();
     }
 
+    private bool jetpackAudioPaused;
     private void Update()
     {
+        // Fixed ticks stop during modal menus. Pause loops only on transitions.
+        bool paused = Time.timeScale <= 0f;
+        if (jetpackAudioPaused != paused)
+        {
+            jetpackAudioPaused = paused;
+            foreach (var enemy in activeEnemies)
+                if (enemy != null) enemy.PauseJetpackAudio(paused);
+        }
         if (!IsRunning) return;
         float dt = Time.deltaTime;
         if (dt <= 0f) return; // upgrade menus, item menus and ordinary pauses freeze all events
@@ -1517,8 +1570,8 @@ public sealed partial class HordeManager : MonoBehaviour
 
     private float EffectiveSpawnWeight(EnemyPool pool)
     {
-        return pool.weight +
-            TarotModifiers.GetSpawnWeightBonus(pool.prefab);
+        if (pool.replacement != null) return 0f;
+        return pool.Settings.weight + TarotModifiers.GetSpawnWeightBonus(pool.Settings.prefab);
     }
 
     private void RefreshHUD()
@@ -1669,8 +1722,8 @@ public sealed partial class HordeManager : MonoBehaviour
                 $"Tarot Bonus: {bonus:F3} | " +
                 $"Effective: {EffectiveSpawnWeight(pool):F3} | " +
                 $"Directed: {DirectedWeight(pool, null):F3} | " +
-                $"Active: {pool.activeCount}/{pool.maxActive} | " +
-                $"Unlocked: {ElapsedSeconds >= pool.unlockSeconds}"
+                $"Active: {pool.SlotCount}/{pool.Settings.maxActive} | " +
+                $"Unlocked: {ElapsedSeconds >= pool.Settings.unlockSeconds}"
             );
         }
 
