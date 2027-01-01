@@ -17,6 +17,7 @@ using UnityEngine;
 public class CarController : MonoBehaviour
 {
     private VehicleRunOverFeedback runOverFeedback;
+    private MotorcycleBalance motorcycle;
 
     [Header("Stats")]
     [SerializeField] private CarStats carStats;
@@ -464,6 +465,12 @@ public class CarController : MonoBehaviour
     {
         if (!parkingBrakeEngaged || carRigidbody == null || vehicleWrecked) return;
         ApplyParkingBrake();
+        // Let the bike settle before locking a parked chassis in place.
+        if (motorcycle != null && (transform.up.y < .5f || Mathf.Abs(transform.right.y) > .12f))
+        {
+            UnlockParkingPosition();
+            return;
+        }
         if (parkingPositionLocked || carRigidbody.isKinematic) return;
 
         // Never suspend a car in mid-air: at least two wheels must touch the ground.
@@ -510,6 +517,7 @@ public class CarController : MonoBehaviour
 
     private void Awake()
     {
+        motorcycle = GetComponent<MotorcycleBalance>();
         GameInput.RegisterLegacyDefault(GameAction.ParkingBrake, parkingBrakeKey);
         if (carStats == null)
             carStats = GetComponent<CarStats>();
@@ -1287,10 +1295,12 @@ public class CarController : MonoBehaviour
         float blend = Mathf.InverseLerp(40f, 90f, speed);
         if (blend <= 0f) return;
 
+        if (motorcycle != null) motorcycle.Corner(steeringAxis, blend);
+
         // Help the front bite on turn-in. Ease out as yaw builds so holding the
         // stick doesn't keep adding rotation once the car is already turning.
         float turnRate = carRigidbody.angularVelocity.y * Mathf.Sign(steeringAxis);
-        const float targetLateralAcceleration = 18f; // m/s² at full steering input
+        float targetLateralAcceleration = motorcycle != null ? motorcycle.TargetCornering : 18f; // m/s² at full steering input
         float turning = Mathf.Max(0f, turnRate) * (speed / 3.6f) / targetLateralAcceleration;
         float demand = Mathf.MoveTowards(steeringAxis, 0f, turning);
         Vector3 right = Vector3.Cross(Vector3.up, transform.forward).normalized;
@@ -1318,7 +1328,7 @@ public class CarController : MonoBehaviour
             if (!useEffects || vehicleWrecked || carRigidbody == null || carRigidbody.isKinematic || airborneSeconds > 0f)
                 tireTrails.BreakTracks();
             else
-                tireTrails.Tick(this, carRigidbody.velocity, previousAirTime);
+                tireTrails.Tick(this, carRigidbody.velocity, previousAirTime, motorcycle);
         }
         // Cache the pre-solver velocity for collision damage.
         if (carRigidbody != null)
@@ -1343,6 +1353,8 @@ public class CarController : MonoBehaviour
 
         CleanupEnemyContactStates();
         FixedUpdateParkingBrake();
+        if (motorcycle != null && !parkingPositionLocked)
+            motorcycle.Balance(steeringAxis, airborneSeconds > 0f);
         ApplyLaunchAcceleration();
         ApplyStabilityAssist();
         if (airborneSeconds > .15f && RunLoadout.Desert != null && PlayerDrivingEnabled)
@@ -1681,6 +1693,7 @@ public class CarController : MonoBehaviour
         if (vehicleWrecked || IsEmpDisabled) return;
         steeringAxis = Mathf.MoveTowards(steeringAxis, target, Time.deltaTime * 10f * steeringSpeed);
         var steeringAngle = steeringAxis * maxSteeringAngle;
+        if (motorcycle != null) steeringAngle *= motorcycle.SteeringScale(ActualSpeedKmh);
         if (steeringAxis == 0f && Mathf.Abs(frontLeftCollider.steerAngle) < .05f)
         {
             frontLeftCollider.steerAngle = frontRightCollider.steerAngle = 0f;
@@ -1695,6 +1708,11 @@ public class CarController : MonoBehaviour
     // This method matches both the position and rotation of the WheelColliders with the WheelMeshes.
     void AnimateWheelMeshes()
     {
+        if (motorcycle != null)
+        {
+            motorcycle.AnimateWheels();
+            return;
+        }
         try
         {
             Quaternion FLWRotation;

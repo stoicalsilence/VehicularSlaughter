@@ -75,6 +75,8 @@ public sealed class RunStartSpawn : MonoBehaviour
         }
 
         var stats = car.GetComponent<CarStats>();
+        if (car.VehicleTurret != null && player.TryGetComponent(out PlayerGun gun))
+            car.VehicleTurret.BindStartingWeapon(gun);
         player.SetStartingVehicle(car, stats);
         if (horde != null) horde.SetRunVehicle(car);
         if (healthMeter != null)

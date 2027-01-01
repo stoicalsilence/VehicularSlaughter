@@ -107,6 +107,7 @@ public sealed class CarGrenadeLauncher : MonoBehaviour
         HordeManager manager = HordeManager.Instance;
         if (RunDeathSequence.Active || car == null || !car.isActiveAndEnabled ||
             !car.IsVehicleHealthInitialized || car.IsVehicleWrecked ||
+            (car.VehicleTurret != null && car.VehicleTurret.UsesPlayerGun && !car.VehicleTurret.HasRider) ||
             (disableDuringEMP && car.IsEmpDisabled) ||
             (manager != null && !manager.IsRunning))
         {

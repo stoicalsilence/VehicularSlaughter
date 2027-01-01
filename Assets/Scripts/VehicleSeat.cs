@@ -95,7 +95,11 @@ public sealed class VehicleSeat : MonoBehaviour
         if (driverModel != null)
             driverModel.SetActive(occupied);
         if (carController != null)
+        {
             carController.SetPlayerDrivingEnabled(occupied);
+            if (carController.VehicleTurret != null)
+                carController.VehicleTurret.SetRider(occupied);
+        }
     }
 
     public void SetVehicleCameraActive(bool active)

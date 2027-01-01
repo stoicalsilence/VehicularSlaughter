@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// World-space effects shared by both vehicles. Wheel hits supply both position and surface.
+// World-space effects shared by vehicles. Wheel hits supply both position and surface.
 public sealed class TireTrails : MonoBehaviour
 {
     [System.Serializable]
@@ -67,7 +67,7 @@ public sealed class TireTrails : MonoBehaviour
 
     public void BreakTracks() => left = right = default;
 
-    public void Tick(CarController car, Vector3 velocity, float landingAirTime)
+    public void Tick(CarController car, Vector3 velocity, float landingAirTime, MotorcycleBalance bike = null)
     {
         float speed = velocity.magnitude;
         if (landingAirTime > 0f && landingAirTime >= minimumAirTime)
@@ -84,8 +84,15 @@ public sealed class TireTrails : MonoBehaviour
             return;
         }
 
-        Roll(car.rearLeftCollider, ref left, velocity, speed);
-        Roll(car.rearRightCollider, ref right, velocity, speed);
+        if (bike != null)
+        {
+            // Both contacts belong to one rear tire. Keep a single strip through banked turns.
+            var contact = car.rearLeftCollider.isGrounded ? car.rearLeftCollider : car.rearRightCollider;
+            Roll(contact, ref left, velocity, speed, bike.RearTireWidth, true);
+            return;
+        }
+        Roll(car.rearLeftCollider, ref left, velocity, speed, tireWidth);
+        Roll(car.rearRightCollider, ref right, velocity, speed, tireWidth);
     }
 
     private void LateUpdate()
@@ -111,7 +118,7 @@ public sealed class TireTrails : MonoBehaviour
         }
     }
 
-    private void Roll(WheelCollider wheel, ref Wheel state, Vector3 velocity, float speed)
+    private void Roll(WheelCollider wheel, ref Wheel state, Vector3 velocity, float speed, float width, bool center = false)
     {
         if (!wheel.GetGroundHit(out var hit) || !(hit.collider is TerrainCollider))
         {
@@ -119,9 +126,11 @@ public sealed class TireTrails : MonoBehaviour
             return;
         }
         Vector3 point = hit.point + .027f * hit.normal;
+        if (center)
+            point -= hit.sidewaysDir * wheel.transform.localPosition.x;
         float length = Vector3.Distance(state.last, point);
         if (state.connected && length < .34f) return;
-        Vector3 half = hit.sidewaysDir * (tireWidth * .5f);
+        Vector3 half = hit.sidewaysDir * (width * .5f);
         if (state.connected && length < 2.8f)
         {
             float slip = Mathf.Clamp01(Mathf.Abs(hit.sidewaysSlip) + Mathf.Abs(hit.forwardSlip));

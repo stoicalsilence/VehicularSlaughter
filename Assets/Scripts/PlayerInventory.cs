@@ -311,6 +311,16 @@ public sealed partial class PlayerInventory : MonoBehaviour
     [SerializeField] private CarStats carStats;
 
     public CarStats CurrentCarStats => carStats;
+    private bool UsesRiderGun => itemCar != null && itemCar.VehicleTurret != null && itemCar.VehicleTurret.UsesPlayerGun;
+
+    private static bool IsTurretStat(CarStatToModify stat) =>
+        stat >= CarStatToModify.TurretDamagePerShot && stat <= CarStatToModify.TurretPelletsPerShot;
+
+    // Shared bullet bonuses already reach the rack via PlayerStats. Only the
+    // rack's own magazine, reload and targeting accessories have separate values.
+    private bool UsesCarModifier(CarStatToModify stat) =>
+        !UsesRiderGun || !IsTurretStat(stat) || stat == CarStatToModify.TurretMagazineSize ||
+        stat == CarStatToModify.TurretReloadTime || stat == CarStatToModify.TurretDetectionRange;
 
     /// <summary>
     /// Assigns the vehicle whose stats should receive Car-targeted item modifiers.
@@ -511,7 +521,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
 
     private void ApplyGloveToTurret()
     {
-        if (carStats == null || earnedGloveCrit <= 0f) return;
+        if (carStats == null || UsesRiderGun || earnedGloveCrit <= 0f) return;
         appliedGloveCrit.TryGetValue(carStats, out float applied);
         carStats.turretCriticalChance += earnedGloveCrit - applied;
         appliedGloveCrit[carStats] = earnedGloveCrit;
@@ -805,7 +815,15 @@ public sealed partial class PlayerInventory : MonoBehaviour
     // ==================================================
 
     internal bool IsAvailableInRun(ItemDefinition item) =>
-        item != null && item.Unlocked && RunChallenge.Allows(item) && !banishedItems.Contains(item);
+        item != null && item.Unlocked && RunChallenge.Allows(item) && !banishedItems.Contains(item) &&
+        (!UsesRiderGun || (item.displayName != "Advanced Computer System" &&
+            (!RunChallenge.Armless || !NeedsMountedGun(item))));
+
+    private static bool NeedsMountedGun(ItemDefinition item) =>
+        item.displayName == "OP Turret" || item.displayName == "Overclocked GPU" ||
+        item.displayName == "Zoomy Boi" || item.displayName == "Support Beams" ||
+        (item.statModifiers != null && item.statModifiers.Exists(m =>
+            m != null && m.target == ItemStatTarget.Car && IsTurretStat(m.carStat)));
 
     private bool CanAcquire(ItemDefinition item) =>
         IsAvailableInRun(item) && !item.AtStackLimit(GetStackCount(item));
@@ -1007,7 +1025,8 @@ public sealed partial class PlayerInventory : MonoBehaviour
                 }
                 else if (itemName.Equals("OP Turret"))
                 {
-                    FindObjectOfType<TurretGun>().fireSound = opTurretFireSound;
+                    if (itemCar != null && itemCar.VehicleTurret != null)
+                        itemCar.VehicleTurret.fireSound = opTurretFireSound;
                 }
                 return 0f;
             //for nones i set one time trigger items
@@ -1219,6 +1238,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
                 continue;
 
             CarStatToModify stat = modifier.carStat;
+            if (!UsesCarModifier(stat)) continue;
 
             float current = GetCarStatValue(stat);
             var totals = CarModifiers(stat, current);
@@ -1716,6 +1736,11 @@ public sealed partial class PlayerInventory : MonoBehaviour
     internal string OfferDescription(ItemDefinition item)
     {
         string description = item.description;
+        if (UsesRiderGun)
+        {
+            if (item.displayName == "Ammo Box") description = "While mounted, gain a larger magazine and reload faster.";
+            if (item.displayName == "OP Turret") description = "Double your gun's final damage while mounted.";
+        }
 
         if (item.displayName == "Coin of Quaternius" &&
             playerStats != null)
@@ -1782,7 +1807,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
             float soda = GunSodaDamage;
             text.Append("\n\nPlayer damage  ").Append(RewardNumbers.Change(PreviewHit(gun, soda),
                 PreviewHit(gun, soda + SodaPerStack(StartingGunDamage)), "", "75EFBE"));
-            if (carStats != null)
+            if (carStats != null && !UsesRiderGun)
             {
                 float turret = carStats.turretDamagePerShot + TurretSodaDamage(carStats);
                 text.Append("\nTurret damage  ").Append(RewardNumbers.Change(turret,
@@ -1804,7 +1829,7 @@ public sealed partial class PlayerInventory : MonoBehaviour
             bool vehicle = m.target == ItemStatTarget.Car;
             var player = vehicle ? PlayerStatToModify.None : m.playerStat;
             var car = vehicle ? m.carStat : CarStatToModify.None;
-            if (vehicle ? carStats == null || car == CarStatToModify.None :
+            if (vehicle ? carStats == null || car == CarStatToModify.None || !UsesCarModifier(car) :
                 playerStats == null || player == PlayerStatToModify.None) continue;
 
             float before = vehicle ? GetCarStatValue(car) : GetStatValue(player, string.Empty);
@@ -1823,6 +1848,21 @@ public sealed partial class PlayerInventory : MonoBehaviour
             {
                 before = carStats.EffectiveLaunchAcceleration;
                 after = carStats.LaunchAccelerationFor(after);
+            }
+            if (UsesRiderGun && vehicle)
+            {
+                if (car == CarStatToModify.TurretMagazineSize)
+                {
+                    float extra = after - before;
+                    before = itemCar.VehicleTurret.MagazineSize;
+                    after = before + extra;
+                }
+                else if (car == CarStatToModify.TurretReloadTime)
+                {
+                    float ratio = after / Mathf.Max(.01f, before);
+                    before = itemCar.VehicleTurret.EffectiveReloadTime;
+                    after = before * ratio;
+                }
             }
             if (car == CarStatToModify.TurretAccuracySpreadDegrees) after = Mathf.Min(after, 20f);
             if (player == PlayerStatToModify.GunAccuracySpreadDegrees) after = Mathf.Min(after, 30f);
@@ -2225,7 +2265,8 @@ public sealed partial class PlayerInventory : MonoBehaviour
     {
         value = 0f;
 
-        if (RunChallenge.OnFoot || carStats == null || stat == CarStatToModify.None)
+        if (RunChallenge.OnFoot || carStats == null || stat == CarStatToModify.None ||
+            (UsesRiderGun && IsTurretStat(stat)))
             return false;
 
         value = GetCarStatValue(stat);

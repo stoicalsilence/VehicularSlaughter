@@ -17,6 +17,33 @@ public class TurretGun : MonoBehaviour
     [Tooltip("Leave empty to use the default vehicle ammo icon.")]
     [SerializeField] private Texture2D ammoIcon;
     internal Texture2D AmmoIcon => ammoIcon;
+
+    [System.Serializable]
+    private struct MountedWeapon
+    {
+        public PlayerGunProfile profile;
+        public GameObject model;
+        public Transform muzzle;
+    }
+
+    [Tooltip("Leave empty for a dedicated turret. Otherwise match the starting PlayerGun to a mounted model.")]
+    [SerializeField] private MountedWeapon[] playerWeapons = new MountedWeapon[0];
+    [SerializeField] private GameObject weaponClamp;
+    private PlayerGun riderGun;
+    private GameObject riderModel;
+    internal bool UsesPlayerGun => playerWeapons.Length > 0;
+    internal bool HasRider => driverSeat != null && driverSeat.IsOccupied;
+    private bool HasRiderGun => riderGun != null && HasRider && !RunChallenge.Armless;
+    internal bool CanOperate => !UsesPlayerGun || HasRiderGun;
+    internal float MountedDamageMultiplier => playerInventory != null && playerInventory.HasItemByName("OP Turret") ? 2f : 1f;
+    internal float MountedAirMultiplier => playerInventory != null ? playerInventory.DoveTurretMultiplier(owningCar) : 1f;
+    internal bool IgnoreMountedHit(Collider hit)
+    {
+        if (hit.transform.IsChildOf(owningCar.transform)) return true;
+        var crystal = XPCrystal.FromHit(hit);
+        return crystal != null && (crystal != markedCrystal || currentTarget != markedTarget);
+    }
+
     private PlayerInventory playerInventory;
     private CarController owningCar;
     private SupportBeamsVisual supportBeamsVisual;
@@ -47,17 +74,21 @@ public class TurretGun : MonoBehaviour
 
     [SerializeField] private float knockbackForce => carStats.turretKnockbackForce;
 
-    [SerializeField] private float fireRate => carStats.turretFireRate;
+    [SerializeField] private float fireRate => riderGun != null ? riderGun.playerStats.gunFireRate : carStats.turretFireRate;
 
     [SerializeField] private float accuracySpreadDegrees => carStats.turretAccuracySpreadDegrees;
 
-    [SerializeField] public float criticalChance => carStats.turretCriticalChance;
+    [SerializeField] public float criticalChance => riderGun != null ? riderGun.criticalChance : carStats.turretCriticalChance;
 
-    [SerializeField] public float criticalDamageMultiplier => carStats.turretCriticalDamageMultiplier;
+    [SerializeField] public float criticalDamageMultiplier => riderGun != null ? riderGun.criticalDamageMultiplier : carStats.turretCriticalDamageMultiplier;
 
-    [SerializeField] private int magazineSize => carStats.turretMagazineSize;
+    [SerializeField] private int magazineSize => riderGun != null && riderGun.ActiveProfile != null
+        ? Mathf.Max(1, riderGun.playerStats.gunMagazineSize + carStats.turretMagazineSize - riderGun.ActiveProfile.magazineSize)
+        : carStats.turretMagazineSize;
 
-    [SerializeField] private float reloadTime => carStats.turretReloadTime;
+    [SerializeField] private float reloadTime => riderGun != null && riderGun.ActiveProfile != null
+        ? riderGun.playerStats.gunReloadDuration * carStats.turretReloadTime / Mathf.Max(.01f, riderGun.ActiveProfile.reloadDuration)
+        : carStats.turretReloadTime;
 
     // Support Beams only buffs the turret while its car's parking brake is engaged.
     private int SupportBeamsStacks => owningCar != null && owningCar.IsParkingBrakeEngaged &&
@@ -92,7 +123,7 @@ public class TurretGun : MonoBehaviour
     [SerializeField] private float detectionRange => carStats.turretDetectionRange;
     internal float EffectiveDetectionRange => detectionRange * (1f + .15f * SupportBeamsStacks);
 
-    [SerializeField] private float maxShotDistance => carStats.turretMaxShotDistance;
+    [SerializeField] private float maxShotDistance => riderGun != null ? riderGun.maxShotDistance : carStats.turretMaxShotDistance;
 
 
     [Header("Targeting")]
@@ -255,18 +286,78 @@ public class TurretGun : MonoBehaviour
     // Read-only HUD access; the existing CurrentAmmo/MagazineSize/IsReloading remain intact.
 
     public bool AmmoInitialized { get; private set; }
-    public float ReloadProgress => isReloading && reloadSequence != null && reloadSequence.IsActive()
+    public float ReloadProgress => riderGun != null ? riderGun.ReloadProgress : isReloading && reloadSequence != null && reloadSequence.IsActive()
         ? Mathf.Clamp01(reloadSequence.ElapsedPercentage(false)) : 0f;
 
 
 
-    public int CurrentAmmo => currentAmmo;
+    public int CurrentAmmo => riderGun != null ? riderGun.CurrentAmmo : currentAmmo;
     public int MagazineSize => carStats != null ? magazineSize : 0;
-    public bool IsReloading => isReloading;
+    public bool IsReloading => riderGun != null ? riderGun.IsReloading : isReloading;
     public Transform CurrentTarget => currentTarget;
     public bool HasMarkedTarget => markedTarget != null;
     public Transform MarkedTarget => markedTarget;
 
+
+    // The rack supplies targeting and effects. PlayerGun owns shots, ammo and reloads.
+    internal void SetRider(bool occupied)
+    {
+        if (!UsesPlayerGun) return;
+        bool active = occupied && riderGun != null && !RunChallenge.Armless;
+        if (riderModel != null) riderModel.SetActive(active);
+        if (weaponClamp != null) weaponClamp.SetActive(active);
+        if (riderGun != null) riderGun.SetMount(active ? this : null);
+        if (!active && AmmoInitialized)
+        {
+            if (supportBeamsVisual != null) supportBeamsVisual.Stow();
+            StopWeaponActivity();
+        }
+    }
+
+    internal void BindStartingWeapon(PlayerGun gun)
+    {
+        if (!UsesPlayerGun || gun.StartingProfile == null) return;
+        riderGun = gun;
+        var profile = gun.StartingProfile;
+
+        Transform selectedMuzzle = null;
+        foreach (var weapon in playerWeapons)
+        {
+            bool selected = weapon.profile == profile;
+            if (weapon.model != null) weapon.model.SetActive(false);
+            if (selected)
+            {
+                selectedMuzzle = weapon.muzzle;
+                riderModel = weapon.model;
+            }
+        }
+
+        if (selectedMuzzle != null && muzzlePoint != null)
+        {
+            // Move the existing anchor so the grenade launcher and flash follow it too.
+            Vector3 offset = selectedMuzzle.position - muzzlePoint.position;
+            muzzlePoint.position = selectedMuzzle.position;
+            if (muzzleFlash != null && !muzzleFlash.transform.IsChildOf(muzzlePoint))
+                muzzleFlash.transform.position += offset;
+        }
+        else
+            Debug.LogWarning($"Missing mounted model for {profile.name}.", this);
+
+        // Only vehicle-specific capacity and reload modifiers need an item stacking baseline.
+        carStats.turretMagazineSize = profile.magazineSize;
+        carStats.turretReloadTime = profile.reloadDuration;
+        fireSound = profile.fireSound;
+        fireSoundVolume *= profile.fireSoundVolume;
+        reloadSound = profile.reloadSound != null ? profile.reloadSound : profile.magazineInSound;
+        reloadSoundVolume *= profile.reloadSoundVolume;
+        muzzleFlashDuration = profile.muzzleFlashDuration;
+        muzzleFlashRandomX = profile.muzzleFlashRandomX;
+        casingPrefab = profile.casingPrefab;
+        casingLifetime = profile.casingLifetime;
+        casingSideForce = profile.casingSideForce;
+        casingUpForce = profile.casingUpForce;
+        casingRandomTorque = profile.casingRandomTorque;
+    }
 
     private void Awake()
     {
@@ -311,6 +402,7 @@ public class TurretGun : MonoBehaviour
 
     private void Update()
     {
+        if (!CanOperate) return;
         UpdateSupportBeamsVisual();
         UpdateOverclockGlow();
         if (Time.timeScale <= 0f || empDisabled)
@@ -324,7 +416,7 @@ public class TurretGun : MonoBehaviour
         if (isReloading && reloadSequence != null && reloadSequence.IsActive())
             reloadSequence.timeScale = reloadBaseDuration / EffectiveReloadTime;
 
-        if (GunVisual == null || isReloading)
+        if (GunVisual == null || IsReloading)
             return;
 
         if (currentTarget == null)
@@ -343,9 +435,9 @@ public class TurretGun : MonoBehaviour
 
         UpdateAimTween(desiredRotation);
 
-        if (currentAmmo <= 0)
+        if (CurrentAmmo <= 0)
         {
-            BeginReload();
+            Reload();
             return;
         }
 
@@ -365,7 +457,7 @@ public class TurretGun : MonoBehaviour
         if (distanceToTarget > shotDistance)
             return;
 
-        if (Time.time >= nextShotTime &&
+        if ((riderGun != null ? riderGun.ReadyForMountedShot : Time.time >= nextShotTime) &&
             Quaternion.Angle(GunVisual.rotation, desiredRotation)
                 <= aimToleranceDegrees)
         {
@@ -445,7 +537,7 @@ public class TurretGun : MonoBehaviour
 
     public void MarkTarget(Transform target)
     {
-        if (!isActiveAndEnabled || empDisabled)
+        if (!CanOperate || !isActiveAndEnabled || empDisabled)
             return;
 
         if (target == null)
@@ -650,6 +742,7 @@ public class TurretGun : MonoBehaviour
 
     internal void RefillMagazine()
     {
+        if (UsesPlayerGun) return;
         reloadSequence?.Kill();
         reloadSequence = null;
         isReloading = false;
@@ -658,6 +751,11 @@ public class TurretGun : MonoBehaviour
 
     public void Reload()
     {
+        if (UsesPlayerGun)
+        {
+            if (HasRiderGun && !empDisabled && isActiveAndEnabled) riderGun.Reload();
+            return;
+        }
         BeginReload();
     }
 
@@ -917,6 +1015,13 @@ public class TurretGun : MonoBehaviour
         totalShotsFired++;
         HideTracers();
 
+        if (riderGun != null)
+        {
+            riderGun.FireMounted(shotOrigin, baseDirection, shotDistance);
+            if (HasRiderGun && isActiveAndEnabled && !empDisabled) PlayShotEffects();
+            return;
+        }
+
         var thunderTargets = new HashSet<Component>();
         bool arrowUsed = false;
 
@@ -933,11 +1038,7 @@ public class TurretGun : MonoBehaviour
             return;
         }
 
-        PlayMuzzleFlash();
-        EjectCasing();
-
-        if (fireSound != null)
-            audioSource.PlayOneShot(fireSound, fireSoundVolume);
+        PlayShotEffects();
 
         currentAmmo = Mathf.Max(0, currentAmmo - 1);
 
@@ -949,6 +1050,19 @@ public class TurretGun : MonoBehaviour
 
         nextShotTime =
             Time.time + (1f / Mathf.Max(0.01f, EffectiveFireRate));
+    }
+
+    private void PlayShotEffects()
+    {
+        PlayMuzzleFlash();
+        EjectCasing();
+        if (fireSound != null)
+            audioSource.PlayOneShot(fireSound, fireSoundVolume);
+    }
+
+    internal void PlayMountedReload()
+    {
+        if (reloadSound != null) audioSource.PlayOneShot(reloadSound, reloadSoundVolume);
     }
 
     private void FirePellet(Vector3 shotOrigin, Vector3 baseDirection, float shotDistance, int pellet,
@@ -1253,7 +1367,7 @@ public class TurretGun : MonoBehaviour
         return line;
     }
 
-    private void ShowTracer(int pellet, Vector3 start, Vector3 end)
+    internal void ShowTracer(int pellet, Vector3 start, Vector3 end)
     {
         if (bulletTracer == null) return;
         var tracer = bulletTracer;

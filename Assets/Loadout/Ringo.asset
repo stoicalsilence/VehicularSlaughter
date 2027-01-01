@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e303bcf5947e4090af272c019369877b, type: 3}
+  m_Name: Ringo
+  m_EditorClassIdentifier: 
+  saveId: ringo
+  slot: 1
+  displayName: 99' Ringo
+  artwork: {fileID: 2800000, guid: 67ec3e68993140c1bcc5819797e4686f, type: 3}
+  notes: 'Turret: Uses Player Gun
+
+    High top speed
+
+    Better Steering
+
+    Very
+    Low Durability
+
+    Low Ram Damage'
+  initiallyOwned: 0
+  weapon: {fileID: 0}
+  desert: {fileID: 0}

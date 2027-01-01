@@ -43,7 +43,7 @@ public sealed partial class PlayerGun
             StartBoltStage(BoltStage.Cycle);
         }
 
-        if (isReloading && GameInput.Down(GameAction.Fire))
+        if (mount == null && isReloading && GameInput.Down(GameAction.Fire))
             boltStopReload = true;
 
         float progress = (Time.time - boltStageStart) / Mathf.Max(.01f, boltStageDuration);
@@ -93,12 +93,27 @@ public sealed partial class PlayerGun
     {
         boltReloadRequested = false;
         boltStopReload = false;
+        if (mount != null) mount.PlayMountedReload();
         isReloading = true;
         boltReloadScale = Mathf.Max(.01f, reloadDuration) /
             NominalBoltReloadDuration(Mathf.Max(1, boltAction.referenceCapacity));
         boltReloadStart = Time.time;
         boltReloadDuration = NominalBoltReloadDuration(Mathf.Max(0, magazineSize - currentAmmo)) * boltReloadScale;
         StartBoltStage(BoltStage.Open);
+    }
+
+    // Preserve the fraction of the current insertion when the rack changes reload speed.
+    private void RetimeBoltReload()
+    {
+        float scale = Mathf.Max(.01f, reloadDuration) /
+            NominalBoltReloadDuration(Mathf.Max(1, boltAction.referenceCapacity));
+        if (Mathf.Approximately(scale, boltReloadScale)) return;
+        float ratio = scale / boltReloadScale;
+        boltStageStart = Time.time - (Time.time - boltStageStart) * ratio;
+        boltReloadStart = Time.time - (Time.time - boltReloadStart) * ratio;
+        boltStageDuration *= ratio;
+        boltReloadDuration *= ratio;
+        boltReloadScale = scale;
     }
 
     private float NominalBoltReloadDuration(int missing)
@@ -191,7 +206,7 @@ public sealed partial class PlayerGun
 
     public void AnimationEvent_InsertBoltAmmo()
     {
-        if (!UsesBoltAction || !isActiveAndEnabled || !CanUseWeapon || !isReloading ||
+        if (!UsesBoltAction || !isActiveAndEnabled || (mount == null && !CanUseWeapon) || !isReloading ||
             !IsBoltInsertStage || boltInsertCommitted) return;
         boltInsertCommitted = true;
         currentAmmo = Mathf.Min(Mathf.Max(1, magazineSize), currentAmmo + boltInsertCount);

@@ -114,6 +114,18 @@ internal sealed class RunStatSnapshot
 
         var carController = stats.GetComponent<CarController>();
         var gun = carController != null ? carController.VehicleTurret : null;
+        if (gun != null && gun.UsesPlayerGun && player != null)
+        {
+            if (RunChallenge.Armless) return;
+            var mounted = AddGroup("MOUNTED GUN", CarGroups, starting);
+            mounted.Add("Damage per pellet", (player.gunDamagePerPellet +
+                (inventory != null ? inventory.GunSodaDamage : 0f)) * gun.MountedDamageMultiplier);
+            mounted.Add("Fire rate", gun.EffectiveFireRate, " shots/s");
+            mounted.Add("Magazine", gun.MagazineSize, " rounds");
+            mounted.Add("Reload time", gun.EffectiveReloadTime, " s", lowerIsBetter: true);
+            mounted.Add("Detection range", gun.EffectiveDetectionRange, " m");
+            return;
+        }
         var turret = AddGroup("TURRET", CarGroups, starting);
         float damage = stats.turretDamagePerShot + (inventory != null ? inventory.TurretSodaDamage(stats) : 0f);
         if (stats.turretPelletsPerShot > 1)

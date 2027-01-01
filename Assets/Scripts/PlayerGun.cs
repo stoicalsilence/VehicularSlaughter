@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// First-person hitscan weapon for the on-foot player.
+/// Player hitscan weapon. A vehicle mount can supply aim while the rider keeps the same gun.
 /// Weapon behaviour is defined by stats rather than weapon-specific classes:
 /// pellets + spread can create a shotgun, high fire rate can create an SMG, etc.
 ///
@@ -32,6 +32,9 @@ public sealed partial class PlayerGun : MonoBehaviour
     [SerializeField] private WeaponViewmodel[] weaponViewmodels = new WeaponViewmodel[0];
 
     public PlayerGunProfile ActiveProfile { get; private set; }
+    // RunStartSpawn also needs the selection before this component's Awake.
+    internal PlayerGunProfile StartingProfile => RunLoadout.Weapon != null
+        ? RunLoadout.Weapon.weapon : startingWeaponProfile;
 
     /// <summary>For future pre-run selection. Call before this component's Awake (for example on an inactive player).</summary>
     public bool SetStartingWeapon(PlayerGunProfile profile)
@@ -87,7 +90,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     public float knockbackForce => playerStats.gunKnockbackForce;
 
-    public float fireRate => playerStats.gunFireRate *
+    public float fireRate => mount != null ? mount.EffectiveFireRate : playerStats.gunFireRate *
         (playerInventory != null ? playerInventory.ExtensionCordMultiplier : 1f);
 
     public float accuracySpreadDegrees => playerStats.gunAccuracySpreadDegrees;
@@ -98,8 +101,36 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     public float criticalDamageMultiplier => playerStats.gunCriticalDamageMultiplier;
 
-    public int magazineSize => playerStats.gunMagazineSize;
-    public float reloadDuration => playerStats.gunReloadDuration;
+    public int magazineSize => mount != null ? mount.MagazineSize : playerStats.gunMagazineSize;
+    public float reloadDuration => mount != null ? mount.EffectiveReloadTime : playerStats.gunReloadDuration;
+
+    private TurretGun mount;
+    private float reloadBaseDuration;
+    internal bool ReadyForMountedShot => mount != null && isActiveAndEnabled && !isReloading &&
+        (!UsesBoltAction || (boltStage == BoltStage.Idle && !boltNeedsCycle)) && currentAmmo > 0 && Time.time >= nextShotTime;
+
+    internal void SetMount(TurretGun value)
+    {
+        if (mount == value) return;
+        mount = value;
+        if (hitmarker != null) hitmarker.Clear();
+        // An extended magazine stays on the rack. Never manufacture rounds on entry.
+        if (mount == null)
+        {
+            currentAmmo = Mathf.Min(currentAmmo, MagazineSize);
+            if (isReloading && !UsesBoltAction)
+                PlayReloadAnimation(reloadDuration, ReloadProgress);
+        }
+        UpdateReloadSpeed();
+    }
+
+    private void UpdateReloadSpeed()
+    {
+        if (!isReloading) return;
+        if (UsesBoltAction) RetimeBoltReload();
+        else if (reloadSequence != null && reloadSequence.IsActive())
+            reloadSequence.timeScale = reloadBaseDuration / Mathf.Max(.01f, reloadDuration);
+    }
 
     public bool reloadAutomaticallyWhenEmpty = true;
 
@@ -323,7 +354,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (vehicleInteractor == null)
             vehicleInteractor = GetComponent<PlayerVehicleInteractor>();
 
-        if (RunLoadout.Weapon != null) SetStartingWeapon(RunLoadout.Weapon.weapon);
+        SetStartingWeapon(StartingProfile);
         if (!ApplyStartingWeapon())
         {
             enabled = false;
@@ -448,6 +479,14 @@ public sealed partial class PlayerGun : MonoBehaviour
         }
 
         UpdateMuzzleFlash();
+
+        if (mount != null)
+        {
+            UpdateReloadSpeed();
+            if (UsesBoltAction && UpdateBoltAction()) return;
+            if (currentAmmo <= 0 && reloadAutomaticallyWhenEmpty) mount.Reload();
+            return;
+        }
 
         if (reloadPaused)
         {
@@ -683,7 +722,7 @@ public sealed partial class PlayerGun : MonoBehaviour
     }
 
 
-    private void PlayReloadAnimation(float totalReloadDuration)
+    private void PlayReloadAnimation(float totalReloadDuration, float progress = 0f)
     {
         if (!CanAnimate(hasReloadState))
             return;
@@ -707,7 +746,7 @@ public sealed partial class PlayerGun : MonoBehaviour
             reloadStateHash,
             Mathf.Max(0f, animationBlendTime),
             animatorLayer,
-            0f);
+            progress * referenceDuration);
     }
 
 
@@ -755,25 +794,40 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     private void FireShot()
     {
-        if (playerCamera == null)
-            return;
+        if (playerCamera == null) return;
+        Vector3 origin = muzzlePoint != null ? muzzlePoint.position : playerCamera.transform.position;
+        if (muzzleFollowsSway)
+            origin = playerCamera.transform.TransformPoint(swayPivot.InverseTransformPoint(origin));
+        if (!UsesBoltAction) PlayFireAnimation();
+        ResolveShot(origin, null, default, 0f);
 
+        PlayMuzzleFlash();
+        if (UsesBoltAction) BeginBoltShot();
+        else EjectCasing();
+        if (fireSound != null) AudioManager.Play2D(fireSound, fireSoundVolume);
+        if (!UsesBoltAction && currentAmmo <= 0 && reloadAutomaticallyWhenEmpty)
+            BeginReload();
+    }
+
+    internal void FireMounted(Vector3 origin, Vector3 direction, float distance)
+    {
+        if (!ReadyForMountedShot) return;
+        ResolveShot(origin, mount, direction, distance);
+        if (UsesBoltAction)
+        {
+            BeginBoltShot();
+            boltSpentCasing = false; // The rack ejects it at the visible muzzle.
+        }
+        else if (currentAmmo <= 0 && reloadAutomaticallyWhenEmpty) BeginReload();
+    }
+
+    private void ResolveShot(Vector3 shotOrigin, TurretGun rack, Vector3 direction, float distance)
+    {
         // HELO and its rocket hitboxes move during Update. Sync only
         // when actually firing during the encounter, once per trigger pull, not per pellet.
         if (BossRocketTarget.HasActive || (HordeManager.Instance != null && HordeManager.Instance.ActiveBoss != null))
             Physics.SyncTransforms();
 
-        Vector3 shotOrigin = muzzlePoint != null
-            ? muzzlePoint.position
-            : playerCamera.transform.position;
-
-        // Keep muzzle obstruction and piercing tests at the original animated muzzle.
-        if (muzzleFollowsSway)
-            shotOrigin = playerCamera.transform.TransformPoint(swayPivot.InverseTransformPoint(shotOrigin));
-
-        if (!UsesBoltAction) PlayFireAnimation();
-
-        bool hitAnyDamageable = false;
         evilEyeWeakpointKillsThisShot = 0;
         bool openingShot = currentAmmo == Mathf.Max(1, magazineSize);
         int arrowStacks = playerInventory != null ? Mathf.Min(10, playerInventory.GetStacksByName("Arrow")) : 0;
@@ -790,9 +844,13 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         for (int i = 0; i < Mathf.Max(1, pelletsPerShot); i++)
         {
-            if (FirePellet(shotOrigin, luckyBulletStacks, thunderRoundStacks, ramRodStacks,
-                shotTargets, thunderImpacts, ref ricochetSeed))
-                hitAnyDamageable = true;
+            if (rack == null)
+            {
+                if (!TryAimFromCamera(shotOrigin, out direction, out distance)) continue;
+            }
+            Vector3 ray = rack != null ? ApplyAccuracySpread(direction, rack.GunVisual) : direction;
+            FirePellet(shotOrigin, ray, distance, rack, i, luckyBulletStacks, thunderRoundStacks, ramRodStacks,
+                shotTargets, thunderImpacts, ref ricochetSeed);
         }
 
         if (arrowStacks > 0 && ricochetSeed.target != null)
@@ -809,7 +867,7 @@ public sealed partial class PlayerGun : MonoBehaviour
         }
 
         // Present one marker per trigger pull, with weakpoints taking priority.
-        if (confirmedHitThisShot && hitmarker != null)
+        if (rack == null && confirmedHitThisShot && hitmarker != null)
             hitmarker.Pulse(weakpointHitThisShot, shotCritTier);
 
         // Award the kills after all pellets resolve, so a kill never boosts
@@ -821,28 +879,13 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (EmergencyShotsRemaining > 0) EmergencyShotsRemaining--;
         currentAmmo = Mathf.Max(0, currentAmmo - 1);
         nextShotTime = Time.time + 1f / Mathf.Max(0.01f, fireRate);
-
-        PlayMuzzleFlash();
-        if (UsesBoltAction)
-            BeginBoltShot();
-        else
-            EjectCasing();
-
-        if (fireSound != null)
-        {
-            AudioManager.Play2D(fireSound, fireSoundVolume);
-        }
-
-        if (!UsesBoltAction && currentAmmo <= 0 && reloadAutomaticallyWhenEmpty)
-            BeginReload();
     }
 
-    int totalShotsFired;
-    private bool FirePellet(Vector3 shotOrigin, int luckyBulletStacks, int thunderRoundStacks, int ramRodStacks,
-        HashSet<Component> shotTargets, List<ThunderImpact> thunderImpacts, ref RicochetImpact ricochetSeed)
+    private bool TryAimFromCamera(Vector3 shotOrigin, out Vector3 muzzleDirection, out float shotTravelDistance)
     {
-        Vector3 cameraDirection = ApplyAccuracySpread(
-            playerCamera.transform.forward);
+        muzzleDirection = default;
+        shotTravelDistance = 0f;
+        Vector3 cameraDirection = ApplyAccuracySpread(playerCamera.transform.forward, playerCamera.transform);
 
         Ray cameraRay = new Ray(
             playerCamera.transform.position,
@@ -903,11 +946,17 @@ public sealed partial class PlayerGun : MonoBehaviour
         if (muzzleRayDistance <= 0.001f)
             return false;
 
-        Vector3 muzzleDirection =
-            muzzleToAimPoint / muzzleRayDistance;
+        muzzleDirection = muzzleToAimPoint / muzzleRayDistance;
+        shotTravelDistance = Mathf.Max(originalTravelDistance, muzzleRayDistance) + 0.02f;
+        return true;
+    }
+
+    private void FirePellet(Vector3 shotOrigin, Vector3 muzzleDirection, float shotTravelDistance, TurretGun rack,
+        int pellet, int luckyBulletStacks, int thunderRoundStacks, int ramRodStacks,
+        HashSet<Component> shotTargets, List<ThunderImpact> thunderImpacts, ref RicochetImpact ricochetSeed)
+    {
 
         // Collect all hits along the complete trajectory.
-        float shotTravelDistance = Mathf.Max(originalTravelDistance, muzzleRayDistance) + 0.02f;
         int trailTier = 0;
         Vector3 criticalEnd = shotOrigin;
         Vector3 trailEnd = shotOrigin + muzzleDirection * shotTravelDistance;
@@ -936,12 +985,10 @@ public sealed partial class PlayerGun : MonoBehaviour
         bool hasEvilEye = playerInventory != null &&
                           playerInventory.HasItemByName("Evil Eye");
 
-        totalShotsFired++;
-
         for (int hitIndex = 0; hitIndex < hits.Length; hitIndex++)
         {
             RaycastHit hit = hits[hitIndex];
-            if (!XPCrystal.IsPlayerWeaponHit(hit.collider)) continue;
+            if (!XPCrystal.IsPlayerWeaponHit(hit.collider) || (rack != null && rack.IgnoreMountedHit(hit.collider))) continue;
             XPCrystal crystal = XPCrystal.FromHit(hit.collider);
             if (crystal != null)
             {
@@ -996,7 +1043,9 @@ public sealed partial class PlayerGun : MonoBehaviour
                 playerStats.gunCriticalDamageMultiplier, criticalHits,
                 hasEvilEye ? evilEyeBonusDamage : 0, angerStacks,
                 playerInventory != null ? playerInventory.GunSodaDamage : 0f,
-                playerInventory != null ? playerInventory.ActiveGunMultiplier : 1f);
+                rack != null ? rack.MountedAirMultiplier : playerInventory != null ? playerInventory.ActiveGunMultiplier : 1f);
+
+            if (rack != null) finalDamage *= rack.MountedDamageMultiplier;
 
             if (EmergencyShotsRemaining > 0)
                 finalDamage *= 2f;
@@ -1106,9 +1155,9 @@ public sealed partial class PlayerGun : MonoBehaviour
 
         bool openingTrail = ramRodStacks > 0 || luckyBulletStacks > 0 || (thunderRoundStacks > 0 && hitAnyDamageable);
         if (openingTrail || trailTier > 0)
-            OpeningShotTrail.Play(muzzlePoint != null ? muzzlePoint.position : shotOrigin,
+            OpeningShotTrail.Play(rack == null && muzzlePoint != null ? muzzlePoint.position : shotOrigin,
                 openingTrail ? trailEnd : criticalEnd, openingShotSmoke, trailTier);
-        return hitAnyDamageable;
+        else if (rack != null) rack.ShowTracer(pellet, shotOrigin, trailEnd);
     }
 
     private void FireRicochets(RicochetImpact seed, int stacks, int thunderRoundStacks,
@@ -1193,7 +1242,7 @@ public sealed partial class PlayerGun : MonoBehaviour
     }
 
 
-    private Vector3 ApplyAccuracySpread(Vector3 direction)
+    private Vector3 ApplyAccuracySpread(Vector3 direction, Transform cameraTransform)
     {
         if (accuracySpreadDegrees <= 0f)
             return direction;
@@ -1201,7 +1250,6 @@ public sealed partial class PlayerGun : MonoBehaviour
         float spread = Mathf.Tan(accuracySpreadDegrees * Mathf.Deg2Rad);
         Vector2 randomSpread = Random.insideUnitCircle * spread;
 
-        Transform cameraTransform = playerCamera.transform;
 
         return (
             direction +
@@ -1384,7 +1432,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     private void BeginReload()
     {
-        if (isReloading || currentAmmo >= magazineSize || !CanUseWeapon)
+        if (isReloading || currentAmmo >= magazineSize || (mount == null && !CanUseWeapon))
             return;
 
         if (UsesBoltAction)
@@ -1397,7 +1445,9 @@ public sealed partial class PlayerGun : MonoBehaviour
         reloadSequence?.Kill();
 
         float totalDuration = Mathf.Max(0.01f, reloadDuration);
-        PlayReloadAnimation(totalDuration);
+        reloadBaseDuration = totalDuration;
+        if (mount != null) mount.PlayMountedReload();
+        else PlayReloadAnimation(totalDuration);
 
         // Gameplay remains authoritative. The animation is played at a calculated
         // speed and animation events provide synchronized sound/visual feedback.
@@ -1417,7 +1467,7 @@ public sealed partial class PlayerGun : MonoBehaviour
 
     internal void PauseVehicleReload()
     {
-        if (reloadPaused || (!isReloading && !boltReloadRequested)) return;
+        if (mount != null || reloadPaused || (!isReloading && !boltReloadRequested)) return;
         reloadPaused = true;
         pausedAt = Time.time;
         reloadSequence?.Pause();

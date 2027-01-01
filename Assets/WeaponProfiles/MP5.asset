@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad47aa9ff8cb58042a2ce4bf65259062, type: 3}
   m_Name: MP5
   m_EditorClassIdentifier: 
-  damagePerPellet: 5
+  damagePerPellet: 4
   pelletsPerShot: 1
   knockbackForce: 2
   fireRate: 12

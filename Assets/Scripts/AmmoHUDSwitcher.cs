@@ -57,14 +57,14 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
     {
         if (vehicleInteractor == null) return;
         bool inVehicle = vehicleInteractor.IsInVehicle;
-        if (RunChallenge.Armless && !inVehicle)
+        CarController car = inVehicle ? vehicleInteractor.currentCarController : null;
+        TurretGun turret = car != null ? car.VehicleTurret : null;
+        if (RunChallenge.Armless && (!inVehicle || (turret != null && turret.UsesPlayerGun)))
         {
             playerAmmoRoot.SetActive(false);
             vehicleAmmoRoot.SetActive(false);
             return;
         }
-        CarController car = inVehicle ? vehicleInteractor.currentCarController : null;
-        TurretGun turret = car != null ? car.VehicleTurret : null;
         Object source = inVehicle ? (Object)turret : playerGun;
         bool changed = !hasMode || previousInVehicle != inVehicle || !ReferenceEquals(previousSource, source);
         GameObject show = inVehicle ? vehicleAmmoRoot : playerAmmoRoot;

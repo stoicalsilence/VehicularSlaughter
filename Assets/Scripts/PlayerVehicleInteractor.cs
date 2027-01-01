@@ -233,7 +233,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         }
 
         if (aimCamera == null || !aimCamera.isActiveAndEnabled ||
-            turret == null || !turret.isActiveAndEnabled)
+            turret == null || !turret.CanOperate || !turret.isActiveAndEnabled)
             return;
 
         // Deliberate crosshair selection always wins, regardless of enemy type.
