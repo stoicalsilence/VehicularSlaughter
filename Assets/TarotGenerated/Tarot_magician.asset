@@ -15,8 +15,8 @@ MonoBehaviour:
   cardId: magician
   displayName: THE MAGICIAN
   numeral: I
-  consequenceType: REST OF RUN
-  description: Jetpack Rangers begin appearing, attacking you with flying ranged attacks
+  consequenceType: 
+  description: Ranged enemies are enhanced with jetpacks
   drawWeight: 1
   enabledForDraw: 1
   previewPrefab: {fileID: 7173538971099979133, guid: 9c9a599f4e4505b459dad1d108416b2c, type: 3}

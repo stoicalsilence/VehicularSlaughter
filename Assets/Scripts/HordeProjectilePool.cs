@@ -45,8 +45,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
     private Transform playerRoot;
     private int effectiveCollisionMask;
     private RaycastHit[] patrolHits = new RaycastHit[16];
-    private ParticleSystem terrainImpact;
-    private Material terrainImpactMaterial;
+    private HordeShotImpact impact;
 
     public bool IsReady => projectileVisualPrefab != null && playerHealth != null;
     public int ActiveProjectiles => active.Count;
@@ -79,7 +78,8 @@ public sealed class HordeProjectilePool : MonoBehaviour
     private void Awake()
     {
         effectiveCollisionMask = collisionLayers.value & ~(1 << 7);
-        CreateTerrainImpact();
+        var impactPrefab = Resources.Load<HordeShotImpact>("HordeShotImpact");
+        if (impactPrefab != null) impact = Instantiate(impactPrefab, transform);
         if (projectileVisualPrefab == null) return;
         int count = Mathf.Min(Mathf.Max(0, prewarmCount), Mathf.Max(1, maxActiveProjectiles));
         for (int i = 0; i < count; i++) inactive.Push(CreateFlight());
@@ -196,14 +196,15 @@ public sealed class HordeProjectilePool : MonoBehaviour
                             occupiedCar != null ? null : playerHealth.Inventory);
                     }
                 }
-                else if (hit.collider is TerrainCollider)
+                else
                 {
-                    EmitTerrainImpact(hit.point, hit.normal);
-                }
-                else if (shot.patrolShot && (!shot.patrolOwner || !hit.collider.transform.IsChildOf(shot.patrolOwner.transform)))
-                {
-                    var structure = hit.collider.GetComponentInParent<DestructibleEnemyStructure>();
-                    if (structure) structure.TakeDamage(shot.damage, hit.point, 0f, 0);
+                    if (impact != null)
+                        impact.Burst(hit.point, hit.normal, shot.direction, hit.collider is TerrainCollider);
+                    if (shot.patrolShot && (!shot.patrolOwner || !hit.collider.transform.IsChildOf(shot.patrolOwner.transform)))
+                    {
+                        var structure = hit.collider.GetComponentInParent<DestructibleEnemyStructure>();
+                        if (structure) structure.TakeDamage(shot.damage, hit.point, 0f, 0);
+                    }
                 }
                 RecycleAt(i);
                 continue;
@@ -240,54 +241,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
             inactive.Push(shot);
         }
         active.Clear();
-        if (terrainImpact != null) terrainImpact.Clear();
-    }
-
-    private void CreateTerrainImpact()
-    {
-        var objectWithParticles = new GameObject("Enemy shot terrain sparks", typeof(ParticleSystem));
-        objectWithParticles.transform.SetParent(transform, false);
-        terrainImpact = objectWithParticles.GetComponent<ParticleSystem>();
-        var main = terrainImpact.main;
-        main.loop = false;
-        main.playOnAwake = false;
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.startLifetime = .26f;
-        main.startSpeed = 0f;
-        main.startSize = .075f;
-        main.startColor = new Color(.92f, .65f, .35f, .8f);
-        main.gravityModifier = .65f;
-        main.maxParticles = 128;
-        var emission = terrainImpact.emission;
-        emission.enabled = false;
-        var shape = terrainImpact.shape;
-        shape.enabled = false;
-        var renderer = terrainImpact.GetComponent<ParticleSystemRenderer>();
-        renderer.renderMode = ParticleSystemRenderMode.Billboard;
-        Shader shader = Shader.Find("Particles/Standard Unlit");
-        if (shader == null) shader = Shader.Find("Particles/Additive");
-        if (shader != null)
-        {
-            terrainImpactMaterial = new Material(shader);
-            renderer.sharedMaterial = terrainImpactMaterial;
-        }
-    }
-
-    private void EmitTerrainImpact(Vector3 point, Vector3 normal)
-    {
-        if (terrainImpact == null) return;
-        var particle = new ParticleSystem.EmitParams();
-        particle.position = point + normal * .03f;
-        for (int i = 0; i < 6; i++)
-        {
-            particle.velocity = normal * Random.Range(1.2f, 3f) + Random.insideUnitSphere * 1.5f;
-            terrainImpact.Emit(particle, 1);
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (terrainImpactMaterial != null) Destroy(terrainImpactMaterial);
+        if (impact != null) impact.Clear();
     }
 
 #if UNITY_EDITOR

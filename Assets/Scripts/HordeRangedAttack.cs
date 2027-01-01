@@ -36,6 +36,12 @@ public sealed class HordeRangedAttack : MonoBehaviour
     private bool charging;
     private float nextActionTime;
     private Vector3 lockedAimPoint;
+    private Vector3 chargeRestPosition;
+
+    private void Awake()
+    {
+        if (chargeIndicator != null) chargeRestPosition = chargeIndicator.transform.localPosition;
+    }
 
     internal bool IsChargeVisual(Transform rendererTransform)
     {
@@ -46,11 +52,9 @@ public sealed class HordeRangedAttack : MonoBehaviour
     internal void ResetForPool()
     {
         holding = false;
-        charging = false;
+        CancelCharge();
         nextActionTime = 0f;
         lockedAimPoint = Vector3.zero;
-        if (chargeIndicator != null && chargeIndicator.activeSelf)
-            chargeIndicator.SetActive(false);
     }
 
     internal void ResetForSpawn(HordeEnemy enemy)
@@ -65,9 +69,7 @@ public sealed class HordeRangedAttack : MonoBehaviour
 
     internal void CancelForKnockback()
     {
-        charging = false;
-        if (chargeIndicator != null && chargeIndicator.activeSelf)
-            chargeIndicator.SetActive(false);
+        CancelCharge();
         nextActionTime = Time.time + Random.Range(0.5f, 1f);
     }
 
@@ -76,14 +78,32 @@ public sealed class HordeRangedAttack : MonoBehaviour
     {
         if (owner == null || !isActiveAndEnabled) return false;
 
-        float distanceSqr = horizontalToPlayer.sqrMagnitude;
+        Vector3 origin = muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.15f;
+        if (!HasShot(targetPosition, horizontalToPlayer.sqrMagnitude, origin, obstacles, 1f, out var aimPoint))
+            return false;
+        TickShot(aimPoint, owner.BrakeAndFaceRanged(dt, horizontalToPlayer), muzzle);
+        return true;
+    }
+
+    // Hovering uses the same range roll, line of sight, locked warning and cooldown.
+    // The pack handles movement, so the gun can charge without coming to a stop.
+    internal bool TickHoverShot(Vector3 target, float distanceSqr, Transform barrel, LayerMask obstacles)
+    {
+        if (owner == null || !isActiveAndEnabled || barrel == null) return false;
+        if (!HasShot(target, distanceSqr, barrel.position, obstacles, 2f, out var aimPoint)) return false;
+        TickShot(aimPoint, true, barrel);
+        return true;
+    }
+
+    private bool HasShot(Vector3 targetPosition, float distanceSqr, Vector3 origin,
+        LayerMask obstacles, float rangeMultiplier, out Vector3 aimPoint)
+    {
         float resume = holdDistance + Mathf.Max(0f, resumeChaseBuffer);
-        float range = holding ? resume : holdDistance;
+        float range = (holding ? resume : holdDistance) * rangeMultiplier;
         HordeManager manager = HordeManager.Instance;
-        Vector3 aimPoint = manager != null
+        aimPoint = manager != null
             ? manager.GetRangedAimPoint(targetPosition, targetHeight)
             : targetPosition + Vector3.up * targetHeight;
-        Vector3 origin = muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.15f;
         bool canHold = distanceSqr <= range * range &&
                        !Physics.Linecast(origin, aimPoint, obstacles, QueryTriggerInteraction.Ignore);
         if (holding && !canHold)
@@ -96,28 +116,33 @@ public sealed class HordeRangedAttack : MonoBehaviour
             holding = true;
             nextActionTime = Mathf.Max(nextActionTime, Time.time + 0.2f);
         }
-        if (!holding) return false;
+        return holding;
+    }
 
-        bool stopped = owner.BrakeAndFaceRanged(dt, horizontalToPlayer);
+    private void TickShot(Vector3 aimPoint, bool canCharge, Transform barrel)
+    {
         if (charging)
         {
             if (Time.time >= nextActionTime)
             {
-                Fire();
+                Fire(barrel);
                 CancelCharge();
                 nextActionTime = Time.time + Random.Range(
                     Mathf.Max(0.1f, minShotCooldown),
                     Mathf.Max(Mathf.Max(0.1f, minShotCooldown), maxShotCooldown));
             }
-            return true;
+            return;
         }
 
-        if (!stopped || Time.time < nextActionTime) return true;
+        if (!canCharge || Time.time < nextActionTime) return;
         charging = true;
         lockedAimPoint = aimPoint;
         nextActionTime = Time.time + Mathf.Max(0.05f, windupSeconds);
-        if (chargeIndicator != null) chargeIndicator.SetActive(true);
-        return true;
+        if (chargeIndicator != null)
+        {
+            if (barrel != null && barrel != muzzle) chargeIndicator.transform.position = barrel.position;
+            chargeIndicator.SetActive(true);
+        }
     }
 
     internal void SuspendForFlight()
@@ -135,12 +160,12 @@ public sealed class HordeRangedAttack : MonoBehaviour
             FireFrom(origin, aim);
     }
 
-    private void Fire()
+    private void Fire(Transform barrel)
     {
         Vector3 origin;
-        if (muzzle != null)
+        if (barrel != null)
         {
-            origin = muzzle.position;
+            origin = barrel.position;
         }
         else
         {
@@ -173,6 +198,9 @@ public sealed class HordeRangedAttack : MonoBehaviour
     {
         charging = false;
         if (chargeIndicator != null && chargeIndicator.activeSelf)
+        {
             chargeIndicator.SetActive(false);
+            chargeIndicator.transform.localPosition = chargeRestPosition;
+        }
     }
 }

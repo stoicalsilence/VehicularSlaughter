@@ -1,11 +1,18 @@
 using UnityEngine;
 
 /// <summary>Ground locomotion and shooting stay with HordeEnemy and HordeRangedAttack.
-/// Only a committed jump runs at the full shared horde tick rate.</summary>
+/// Airborne movement runs on the shared horde tick.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(HordeRangedAttack), typeof(Rigidbody), typeof(CapsuleCollider))]
 public sealed class HordeJetpackAttack : MonoBehaviour
 {
+    [Header("Hover variant")]
+    [Tooltip("Rolled once per spawn. Hovering Rangers fire single shots at double sight range.")]
+    [SerializeField, Range(0, 1)] private float hoverChance = .30f;
+    [SerializeField, Min(2f)] private float hoverHeight = 8f;
+    [SerializeField, Min(1f)] private float hoverHoldDistance = 22f;
+    [SerializeField, Min(.1f)] private float hoverSpeedMultiplier = 1.35f;
+
     [Header("Flyover")]
     [SerializeField, Min(1f)] private float attackRange = 34f;
     [SerializeField, Min(2f)] private float overshoot = 16f;
@@ -34,6 +41,11 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     internal bool WantsToClose => isActiveAndEnabled && (!usedPack || Time.time >= readyAt);
 
     private Rigidbody body;
+    private HordeEnemy owner;
+    private bool hover;
+    private float originalExhaustVolume;
+    private float hoverFloor, nextProbe, sidestepUntil;
+    private Vector3 lastProbePosition;
     private CapsuleCollider capsule;
     private HordeRangedAttack gun;
     private bool usedPack, approach, restoreGravity;
@@ -43,6 +55,7 @@ public sealed class HordeJetpackAttack : MonoBehaviour
 
     private void Awake()
     {
+        owner = GetComponent<HordeEnemy>();
         body = GetComponent<Rigidbody>();
         capsule = GetComponent<CapsuleCollider>();
         gun = GetComponent<HordeRangedAttack>();
@@ -50,6 +63,7 @@ public sealed class HordeJetpackAttack : MonoBehaviour
 
     internal void ResetForSpawn()
     {
+        hover = hoverChance >= 1f || Random.value < hoverChance;
         usedPack = false;
         retryAt = 0f;
         readyAt = Time.time + initialRunSeconds;
@@ -68,9 +82,11 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     {
         if (!Airborne) return;
         Airborne = false;
+        if (hover) gun.SuspendForFlight();
         if (exhaust != null)
         {
             exhaust.Stop();
+            exhaust.volume = originalExhaustVolume;
             exhaust.gameObject.SetActive(false);
         }
         body.useGravity = restoreGravity;
@@ -83,6 +99,13 @@ public sealed class HordeJetpackAttack : MonoBehaviour
         // A cooldown can expire while the ground gun is still telegraphing.
         gun.SuspendForFlight();
         if (Time.time < retryAt) return false;
+        if (hover)
+        {
+            hoverFloor = capsule.bounds.min.y;
+            nextProbe = sidestepUntil = 0f;
+            BeginFlight(Vector3.up * 9f);
+            return true;
+        }
         float distance = toTarget.magnitude;
         approach = distance > attackRange;
         if (approach && (usedPack || distance < approachRange)) return false;
@@ -97,19 +120,28 @@ public sealed class HordeJetpackAttack : MonoBehaviour
             (approach || !FindLanding(start + heading * (distance + overshoot * .35f), ground)))
             return false;
 
+        BeginFlight((end - start + Vector3.up * (4f * arcHeight)) / flightSeconds);
+        return true;
+    }
+
+    private void BeginFlight(Vector3 velocity)
+    {
         elapsed = 0f;
         shotIndex = 0;
         usedPack = Airborne = true;
         restoreGravity = body.useGravity;
         body.useGravity = false;
-        body.velocity = (end - start + Vector3.up * (4f * arcHeight)) / flightSeconds;
+        body.velocity = velocity;
         if (exhaust != null)
         {
+            originalExhaustVolume = exhaust.volume;
+            float loopScale = hover ? .5f : 1f;
+            exhaust.volume = originalExhaustVolume * loopScale;
             exhaust.gameObject.SetActive(true);
             exhaust.Play();
-            if (launchSound != null) exhaust.PlayOneShot(launchSound, launchVolume);
+            // The launch shares the loop source, so compensate for its volume change.
+            if (launchSound != null) exhaust.PlayOneShot(launchSound, launchVolume / loopScale);
         }
-        return true;
     }
 
     private bool FindLanding(Vector3 point, LayerMask ground)
@@ -131,6 +163,11 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     internal void TickFlight(float dt, Vector3 target, LayerMask obstacles)
     {
         elapsed += dt;
+        if (hover)
+        {
+            TickHover(dt, target, obstacles);
+            return;
+        }
         float t = Mathf.Clamp01(elapsed / flightSeconds);
         // Use the dynamic capsule throughout. If a wall stops it, let gravity take
         // over instead of forcing the body through scenery to catch up.
@@ -150,5 +187,37 @@ public sealed class HordeJetpackAttack : MonoBehaviour
         Vector3 origin = airMuzzle != null ? airMuzzle.position : body.position + Vector3.up;
         if (!approach || (target - origin).sqrMagnitude <= shotRange * shotRange)
             gun.FireAirShot(origin, target, obstacles);
+    }
+
+    private void TickHover(float dt, Vector3 target, LayerMask obstacles)
+    {
+        Vector3 flat = target - body.position;
+        flat.y = 0f;
+        float distance = flat.magnitude;
+        Vector3 heading = distance > .01f ? flat / distance : Vector3.zero;
+        bool visible = elapsed >= .45f && gun.TickHoverShot(target, flat.sqrMagnitude, airMuzzle, obstacles);
+        float speed = owner.MoveSpeed * hoverSpeedMultiplier;
+        float gap = distance - (visible ? hoverHoldDistance : 2f);
+        Vector3 desired = heading * Mathf.Clamp(gap * 1.5f, 0f, speed);
+
+        // When the capsule catches on a trunk or wall, slide sideways long enough
+        // to clear it. Reuse the height probe cadence without another cast.
+        if (elapsed >= nextProbe)
+        {
+            if (elapsed > sidestepUntil + .35f && gap > 2f &&
+                Vector3.Dot(body.position - lastProbePosition, heading) < speed * .04f)
+                sidestepUntil = elapsed + .8f;
+            lastProbePosition = body.position;
+            // Look ahead over dunes and cover, independent of the player's jumps.
+            nextProbe = elapsed + .18f;
+            Vector3 probe = body.position + desired * .45f + Vector3.up * hoverHeight;
+            if (Physics.Raycast(probe, Vector3.down, out var hit, 150f, obstacles, QueryTriggerInteraction.Ignore))
+                hoverFloor = hit.point.y;
+        }
+        if (elapsed < sidestepUntil)
+            desired = desired * .35f + Vector3.Cross(Vector3.up, desired) * .9f;
+        float altitude = hoverFloor + hoverHeight + .35f * Mathf.Sin(elapsed * 2.4f);
+        desired.y = Mathf.Clamp((altitude - body.position.y) * 2.6f, -8f, 11f);
+        body.velocity = Vector3.MoveTowards(body.velocity, desired, 28f * dt);
     }
 }

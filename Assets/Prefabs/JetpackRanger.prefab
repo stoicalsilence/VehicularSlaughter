@@ -30029,7 +30029,7 @@ MonoBehaviour:
   minimumClimbUpDot: 0.65
   xpBlobPool: {fileID: 0}
   xpDropValue: 20
-  maxHealth: 15
+  maxHealth: 25
   contactDamage: 5
   hitFlashDuration: 0.08
   hitFlashMaterial: {fileID: 2100000, guid: 2708cda588d96464ab2cd9919d292372, type: 2}
@@ -30179,6 +30179,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4960675e974656c43ab07b7f0655e4b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  hoverChance: 0.3
+  hoverHeight: 8
+  hoverHoldDistance: 22
+  hoverSpeedMultiplier: 1.35
   attackRange: 34
   overshoot: 16
   arcHeight: 12
