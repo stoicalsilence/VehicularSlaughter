@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>A boss from the run's pool, used by the finale and The Emperor.</summary>
+/// <summary>A boss from the run's final encounter pool.</summary>
 public abstract class RunBoss : MonoBehaviour
 {
     public abstract string DisplayName { get; }

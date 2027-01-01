@@ -1736,11 +1736,6 @@ public sealed partial class PlayerInventory : MonoBehaviour
     internal string OfferDescription(ItemDefinition item)
     {
         string description = item.description;
-        if (UsesRiderGun)
-        {
-            if (item.displayName == "Ammo Box") description = "While mounted, gain a larger magazine and reload faster.";
-            if (item.displayName == "OP Turret") description = "Double your gun's final damage while mounted.";
-        }
 
         if (item.displayName == "Coin of Quaternius" &&
             playerStats != null)

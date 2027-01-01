@@ -24,6 +24,7 @@ public class TurretGun : MonoBehaviour
         public PlayerGunProfile profile;
         public GameObject model;
         public Transform muzzle;
+        [Min(1f)] public float detectionRangeMultiplier;
     }
 
     [Tooltip("Leave empty for a dedicated turret. Otherwise match the starting PlayerGun to a mounted model.")]
@@ -329,6 +330,7 @@ public class TurretGun : MonoBehaviour
             {
                 selectedMuzzle = weapon.muzzle;
                 riderModel = weapon.model;
+                carStats.turretDetectionRange *= Mathf.Max(1f, weapon.detectionRangeMultiplier);
             }
         }
 
@@ -348,8 +350,7 @@ public class TurretGun : MonoBehaviour
         carStats.turretReloadTime = profile.reloadDuration;
         fireSound = profile.fireSound;
         fireSoundVolume *= profile.fireSoundVolume;
-        reloadSound = profile.reloadSound != null ? profile.reloadSound : profile.magazineInSound;
-        reloadSoundVolume *= profile.reloadSoundVolume;
+        // All mounted guns use the rack's reload clip and volume.
         muzzleFlashDuration = profile.muzzleFlashDuration;
         muzzleFlashRandomX = profile.muzzleFlashRandomX;
         casingPrefab = profile.casingPrefab;
@@ -430,10 +431,10 @@ public class TurretGun : MonoBehaviour
 
         Vector3 aimPoint = GetAimPoint(currentTarget);
 
-        if (!TryGetAimRotation(aimPoint, out Quaternion desiredRotation))
-            return;
+        Vector3 aimDirection = aimPoint - GunVisual.position;
+        if (aimDirection.sqrMagnitude < .0001f) return;
 
-        UpdateAimTween(desiredRotation);
+        UpdateAimTween(aimDirection);
 
         if (CurrentAmmo <= 0)
         {
@@ -458,7 +459,7 @@ public class TurretGun : MonoBehaviour
             return;
 
         if ((riderGun != null ? riderGun.ReadyForMountedShot : Time.time >= nextShotTime) &&
-            Quaternion.Angle(GunVisual.rotation, desiredRotation)
+            Vector3.Angle(GunVisual.forward, aimDirection)
                 <= aimToleranceDegrees)
         {
             FireAtTarget(aimPoint, shotDistance);
@@ -940,28 +941,19 @@ public class TurretGun : MonoBehaviour
     }
 
 
-    private bool TryGetAimRotation(
-        Vector3 aimPoint,
-        out Quaternion desiredRotation)
+    private void UpdateAimTween(Vector3 direction)
     {
-        Vector3 direction = aimPoint - GunVisual.position;
+        // The script sits on the rotating gun. Resolve yaw and pitch in the
+        // fixed mount's frame so tracking a rear target never feeds roll back into aim.
+        Transform pivot = GunVisual.parent;
+        Vector3 local = pivot != null ? pivot.InverseTransformDirection(direction) : direction;
+        float horizontal = Mathf.Sqrt(local.x * local.x + local.z * local.z);
+        float yaw = horizontal > .001f ? Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg
+            : GunVisual.localEulerAngles.y;
+        float pitch = -Mathf.Atan2(local.y, horizontal) * Mathf.Rad2Deg;
+        var angles = new Vector3(pitch, yaw, 0f);
+        Quaternion desiredRotation = Quaternion.Euler(angles);
 
-        if (direction.sqrMagnitude < 0.0001f)
-        {
-            desiredRotation = GunVisual.rotation;
-            return false;
-        }
-
-        desiredRotation = Quaternion.LookRotation(
-            direction.normalized,
-            transform.up);
-
-        return true;
-    }
-
-
-    private void UpdateAimTween(Quaternion desiredRotation)
-    {
         float rotationDifference = hasAimTweenRotation
             ? Quaternion.Angle(lastAimTweenRotation, desiredRotation)
             : float.PositiveInfinity;
@@ -977,9 +969,7 @@ public class TurretGun : MonoBehaviour
         aimTween?.Kill();
 
         aimTween = GunVisual
-            .DORotateQuaternion(
-                desiredRotation,
-                Mathf.Max(0.01f, aimTweenDuration))
+            .DOLocalRotate(angles, Mathf.Max(0.01f, aimTweenDuration), RotateMode.Fast)
             .SetEase(aimEase);
 
         lastAimTweenRotation = desiredRotation;

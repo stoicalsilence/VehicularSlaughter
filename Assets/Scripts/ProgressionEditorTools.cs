@@ -29,14 +29,23 @@ internal static class ProgressionEditorTools
     }
 
     [MenuItem(Menu + "Reset Unlocked Items")]
-    private static void ResetUnlockedItems()
+    private static void ResetUnlockedItems() => SetItemUnlocks(false);
+
+    [MenuItem(Menu + "Unlock All Items")]
+    private static void UnlockAllItems() => SetItemUnlocks(true);
+
+    private static void SetItemUnlocks(bool unlock)
     {
         foreach (var guid in AssetDatabase.FindAssets("t:InventoryItemPool"))
         {
             var pool = AssetDatabase.LoadAssetAtPath<InventoryItemPool>(AssetDatabase.GUIDToAssetPath(guid));
             if (pool == null) continue;
             foreach (var item in pool.items)
-                if (item != null) PlayerPrefs.DeleteKey(item.OwnershipKey);
+            {
+                if (item == null) continue;
+                if (!unlock) PlayerPrefs.DeleteKey(item.OwnershipKey);
+                else if (LoadoutCatalog.IsItemReward(item)) PlayerPrefs.SetInt(item.OwnershipKey, 1);
+            }
         }
         PlayerPrefs.Save();
         ItemResetVersion++;

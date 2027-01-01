@@ -78,6 +78,20 @@ public sealed class DesertSettings : ScriptableObject
             float width = .55f + (float)rng.NextDouble() * 1.15f;
             float height = .46f + (float)rng.NextDouble() * 1.16f;
             mesa.transform.localScale = new Vector3(width, height, .82f);
+
+            // The backdrop has no collision. Keep its full rotated footprint
+            // beyond the side of the terrain crossed by this radial placement.
+            int axis = Mathf.Abs(direction.x) / size.x > Mathf.Abs(direction.z) / size.z ? 0 : 2;
+            float sign = Mathf.Sign(direction[axis]);
+            float push = 0f;
+            foreach (var renderer in mesa.GetComponentsInChildren<Renderer>())
+            {
+                Bounds bounds = renderer.bounds;
+                float near = sign * (bounds.center[axis] - centre[axis]) - bounds.extents[axis];
+                push = Mathf.Max(push, size[axis] * .5f - near);
+            }
+            position[axis] += sign * push;
+            mesa.transform.position = position;
         }
     }
 }

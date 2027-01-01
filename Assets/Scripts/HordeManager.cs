@@ -1288,13 +1288,12 @@ public sealed partial class HordeManager : MonoBehaviour
         deathAudio.Flush(player);
         if (announcementText != null && announcementText.gameObject.activeSelf)
         {
-            // Both bars and the announcement share a top-centre anchor. Reserve the
+            // The boss bar and the announcement share a top-centre anchor. Reserve the
             // full text height even while the entrance animation scales it up.
             Vector2 position = fountainAnnouncementPosition;
-            var lowestBar = summonedBossHud != null ? summonedBossHud : bossHud;
-            if (lowestBar != null)
+            if (bossHud != null)
             {
-                var bar = (RectTransform)lowestBar.transform;
+                var bar = (RectTransform)bossHud.transform;
                 float bottom = bar.anchoredPosition.y + bar.rect.yMin;
                 float halfHeight = announcementText.rectTransform.rect.height * announcementBaseScale.y * .5f;
                 position.y = Mathf.Min(position.y, bottom - halfHeight - 10f);

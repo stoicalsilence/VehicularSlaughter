@@ -1056,7 +1056,7 @@ public sealed partial class PlayerGun : MonoBehaviour
             // Resolve the first actual muzzle impact on each target. Virtual
             // weakpoints can be inside the hit collider, without extra physics.
             float weakpointMultiplier = 1f;
-            if (enableWeakpointDamage && targetComponent != null)
+            if (rack == null && enableWeakpointDamage && targetComponent != null)
             {
                 WeakpointZones zones = targetComponent.GetComponent<WeakpointZones>();
                 if (zones != null && zones.isActiveAndEnabled &&

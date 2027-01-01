@@ -188,6 +188,7 @@ public class TerrainGenerator : MonoBehaviour
     public float visualBorderDepth = 15f;
 
     [Min(0f)]
+    [Tooltip("Inset of the visible cliff when boundary walls are disabled. Otherwise the cliff follows the colliders.")]
     public float visualBorderOverlap = 0.5f;
 
     [Min(1f)]
@@ -644,6 +645,9 @@ public class TerrainGenerator : MonoBehaviour
         return totalAmplitude > 0f ? total / totalAmplitude : 0.5f;
     }
 
+    private float BoundaryInset(Vector3 size) =>
+        Mathf.Clamp(boundaryInset, 0f, Mathf.Min(size.x, size.z) * 0.25f);
+
     private void GenerateBoundaryWalls()
     {
         ClearBoundaryWalls();
@@ -654,11 +658,7 @@ public class TerrainGenerator : MonoBehaviour
         Vector3 size = terrain.terrainData.size;
 
         float thickness = Mathf.Max(0.1f, boundaryThickness);
-        float inset = Mathf.Clamp(
-            boundaryInset,
-            0f,
-            Mathf.Min(size.x, size.z) * 0.25f
-        );
+        float inset = BoundaryInset(size);
 
         // Extend the walls below and above the entire terrain.
         float padding = Mathf.Max(1f, boundaryVerticalPadding);
@@ -938,8 +938,7 @@ public class TerrainGenerator : MonoBehaviour
         if (terrain == null || terrain.terrainData == null) return false;
         Vector3 local = worldPosition - terrain.transform.position;
         Vector3 size = terrain.terrainData.size;
-        float inset = createBoundaryWalls
-            ? Mathf.Clamp(boundaryInset, 0f, Mathf.Min(size.x, size.z) * 0.25f) : 0f;
+        float inset = createBoundaryWalls ? BoundaryInset(size) : 0f;
         inset += Mathf.Max(0f, padding);
         return local.x >= inset && local.z >= inset &&
                local.x <= size.x - inset && local.z <= size.z - inset;
@@ -1087,6 +1086,9 @@ public class TerrainGenerator : MonoBehaviour
         float[] midV = new float[count];
         float[] topV = new float[count];
 
+        // Keep the playable face flush with the four box colliders. The silhouette
+        // and outer face can still vary without creating invisible obstructions.
+        float inset = createBoundaryWalls ? BoundaryInset(size) : visualBorderOverlap;
         float safeDepth = Mathf.Max(0.1f, visualBorderDepth);
         float safeThickness = Mathf.Max(0.5f, visualBorderThickness);
         float safeNoiseScale = Mathf.Max(1f, visualBorderNoiseScale);
@@ -1164,13 +1166,12 @@ public class TerrainGenerator : MonoBehaviour
 
             // Mitered corners prevent gaps between the four sides.
             Vector3 innerBase = point -
-                outward * (visualBorderOverlap * miter);
+                outward * (inset * miter);
 
             Vector3 outerBase = point +
                 outward * (safeThickness * miter);
 
-            Vector3 innerMidBase = innerBase +
-                outward * (bulge * 0.2f);
+            Vector3 innerMidBase = createBoundaryWalls ? innerBase : innerBase + outward * (bulge * 0.2f);
 
             Vector3 outerMidBase = outerBase +
                 outward * bulge;

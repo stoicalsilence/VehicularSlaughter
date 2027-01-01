@@ -37,7 +37,7 @@ public sealed class TarotGameplayInstaller : EditorWindow
         canvas=(Canvas)EditorGUILayout.ObjectField("Gameplay Canvas",canvas,typeof(Canvas),true);
         font=(TMP_FontAsset)EditorGUILayout.ObjectField("HUD Font",font,typeof(TMP_FontAsset),false);
         repeatFallback=EditorGUILayout.Toggle("Allow retired-card fallback",repeatFallback);
-        EditorGUILayout.HelpBox("A small deck can run out of three valid offers. Fallback only reuses inactive retired cards if necessary. Unimplemented cards are never offered in live mode. The Emperor uses the HordeManager boss pool.",MessageType.Warning);
+        EditorGUILayout.HelpBox("A small deck can run out of three valid offers. Fallback only reuses inactive retired cards if necessary. Unimplemented cards are never offered in live mode. The Emperor strengthens the final boss.",MessageType.Warning);
         using(new EditorGUI.DisabledScope(director==null||canvas==null||font==null||EditorApplication.isPlayingOrWillChangePlaymode))
             if(GUILayout.Button("Install gameplay effects and active HUD",GUILayout.Height(32)))Build();
     }
@@ -66,7 +66,7 @@ public sealed class TarotGameplayInstaller : EditorWindow
             Connect<TarotEmpressEffect>(deck,"empress","THE EMPRESS","III",TarotCategory.Combat,"REST OF RUN","Increase Elite enemy spawn chance for the remainder of the run.");
             Connect<TarotChariotEffect>(deck,"chariot","THE CHARIOT","VII",TarotCategory.Mobility,"RECURRING / REST OF RUN","Armed patrol cars hunt you with gunfire and ramming attacks.");
             Connect<TarotJudgementEffect>(deck,"judgement","JUDGEMENT","XX",TarotCategory.Objective,"TIMED TRIAL","Meet the kill quota before the deadline or face empowered hunters.");
-            Connect<TarotEmperorEffect>(deck,"emperor","THE EMPEROR","IV",TarotCategory.Combat,"BOSS ENCOUNTER","Summon a powerful boss. It hunts you until destroyed.");
+            Connect<TarotEmperorEffect>(deck,"emperor","THE EMPEROR","IV",TarotCategory.Combat,"FINAL BOSS","Significantly increase the strength of the final boss");
             Undo.RecordObject(director,"Connect Tarot effects");
             so.Update();deckProp=so.FindProperty("deck");deckProp.arraySize=deck.Count;
             for(int i=0;i<deck.Count;i++)deckProp.GetArrayElementAtIndex(i).objectReferenceValue=deck[i];
@@ -75,7 +75,7 @@ public sealed class TarotGameplayInstaller : EditorWindow
             so.ApplyModifiedProperties();EditorUtility.SetDirty(director);
             BuildHud();AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(director.gameObject.scene);
             if(canvas.gameObject.scene!=director.gameObject.scene)EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
-            Debug.Log("Tarot gameplay v1.1 installed. The Emperor uses the HordeManager boss pool. Disable Preview Mode for live effects.",director);
+            Debug.Log("Tarot gameplay v1.1 installed. The Emperor strengthens the final boss. Disable Preview Mode for live effects.",director);
         }
         catch(Exception ex){Undo.RevertAllDownToGroup(undo);Debug.LogException(ex);Debug.LogWarning("Tarot scene changes were rolled back. Newly generated assets are retained.");}
         finally{Undo.CollapseUndoOperations(undo);}

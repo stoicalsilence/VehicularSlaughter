@@ -14,6 +14,8 @@ public sealed class MotorcycleBalance : MonoBehaviour
     [SerializeField, Min(0f)] private float corneringAssist = 12f;
     [SerializeField, Min(1f)] private float balanceStrength = 145f;
     [SerializeField, Min(1f)] private float balanceDamping = 20f;
+    [Tooltip("Automatically recover from a side landing or inversion. Normal cornering balance stays active either way.")]
+    [SerializeField] private bool selfRighting = true;
     [SerializeField, Min(1f)] private float recoveryAcceleration = 65f;
     [SerializeField, Min(.05f)] private float rearTireWidth = .23f;
     internal float RearTireWidth => rearTireWidth;
@@ -58,6 +60,7 @@ public sealed class MotorcycleBalance : MonoBehaviour
         Vector3 spin = body.angularVelocity;
         if (transform.up.y < .5f)
         {
+            if (!selfRighting) return;
             // Recover from a side landing, a nose stand, or a full inversion.
             // FromToRotation alone has no preferred axis when exactly upside down.
             Vector3 axis = Vector3.Cross(transform.up, Vector3.up);

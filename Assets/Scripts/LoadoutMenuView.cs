@@ -205,10 +205,10 @@ internal sealed class LoadoutMenuView
         previous.gameObject.SetActive(!disabled && list.Count > 1);
         next.gameObject.SetActive(!disabled && list.Count > 1);
         position.text = !disabled && list.Count > 1 ? (index + 1) + " of " + list.Count : "";
-        name.text = disabled ? "Disabled" : locked && !map ? "Locked" : item == null ? "Empty" : item.displayName;
+        name.text = disabled ? "Disabled" : locked ? "Locked" : item == null ? "Empty" : item.displayName;
         name.color = locked || item == null ? Muted : Gold;
         notes.color = map && locked ? (Color)new Color32(255, 170, 134, 255) : notesColor;
-        notes.text = disabled ? selected.rules : map && locked ? "Locked. Complete The Forest" :
+        notes.text = disabled ? selected.rules : map && locked ? "Complete The Forest to unlock" :
             !locked && item != null ? Bullets(item.notes) : "";
         for (int i = 0; i < slots.Length; i++)
         {
