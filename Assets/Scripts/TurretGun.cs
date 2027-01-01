@@ -937,7 +937,7 @@ public class TurretGun : MonoBehaviour
         EjectCasing();
 
         if (fireSound != null)
-            audioSource.PlayOneShot(fireSound);
+            audioSource.PlayOneShot(fireSound, fireSoundVolume);
 
         currentAmmo = Mathf.Max(0, currentAmmo - 1);
 

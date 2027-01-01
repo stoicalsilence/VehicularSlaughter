@@ -15,7 +15,7 @@ MonoBehaviour:
   saveId: desert
   slot: 2
   displayName: The Desert
-  artwork: {fileID: 2800000, guid: f824a2c6d42285845bac4097f809c82a, type: 3}
+  artwork: {fileID: 2800000, guid: 060a38bbb4ac490686edd7b3fffd6b6a, type: 3}
   notes: 
   initiallyOwned: 0
   weapon: {fileID: 0}

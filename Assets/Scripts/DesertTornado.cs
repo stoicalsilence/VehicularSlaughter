@@ -7,6 +7,7 @@ public sealed class DesertTornado : MonoBehaviour
     [Header("Roaming")]
     [SerializeField, Min(0f)] private float speed = 3.5f;
     [SerializeField, Min(0f)] private float edgeClearance = 32f;
+    [SerializeField, Range(0f, 1f)] private float secondStormRunFraction = .5f;
 
     [Header("Wind")]
     [SerializeField, Min(1f)] private float pullRadius = 24f;
@@ -43,6 +44,8 @@ public sealed class DesertTornado : MonoBehaviour
     private Rigidbody carBody;
     private Ride playerRide, carRide;
     private Vector3 centre, destination, drift;
+    private DesertTornado secondStorm;
+    private bool isSecondStorm;
 
     private void OnEnable()
     {
@@ -51,7 +54,8 @@ public sealed class DesertTornado : MonoBehaviour
             gameObject.SetActive(false);
             return;
         }
-        if (horde != null) horde.Tornado = this;
+        if (!isSecondStorm && horde != null) horde.Tornado = this;
+        if (secondStorm != null) secondStorm.gameObject.SetActive(true);
     }
 
     private void Start()
@@ -60,6 +64,13 @@ public sealed class DesertTornado : MonoBehaviour
         horde = HordeManager.Instance;
         map = horde.TarotTerrain;
         terrain = map.terrain;
+        if (isSecondStorm)
+        {
+            centre = transform.position;
+            destination = PickPoint(centre);
+            MoveStorm(0f);
+            return;
+        }
         player = horde.Player.GetComponentInParent<Q3PlayerController>();
         health = player.GetComponent<PlayerHealth>();
         car = horde.TarotVehicle;
@@ -76,7 +87,32 @@ public sealed class DesertTornado : MonoBehaviour
 
     private void OnDisable()
     {
+        if (secondStorm != null) secondStorm.gameObject.SetActive(false);
         if (horde != null && horde.Tornado == this) horde.Tornado = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (secondStorm != null) Destroy(secondStorm.gameObject);
+    }
+
+    private void SpawnSecondStorm()
+    {
+        float clearanceSq = 4f * pullRadius * pullRadius;
+        for (int i = 0; i < 16; i++)
+        {
+            Vector3 point = PickPoint(centre);
+            if (Flat(point - centre).sqrMagnitude < clearanceSq ||
+                Flat(point - player.transform.position).sqrMagnitude < clearanceSq ||
+                (carBody != null && Flat(point - carBody.position).sqrMagnitude < clearanceSq))
+                continue;
+
+            point.y = terrain.transform.position.y + terrain.SampleHeight(point);
+            secondStorm = Instantiate(this, point, transform.rotation, transform.parent);
+            secondStorm.isSecondStorm = true;
+            secondStorm.centre = point;
+            break;
+        }
     }
 
     private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
@@ -114,6 +150,9 @@ public sealed class DesertTornado : MonoBehaviour
         if (!horde.IsRunning) return;
         float dt = Time.fixedDeltaTime;
         MoveStorm(dt);
+        if (isSecondStorm) return;
+        if (secondStorm == null && horde.ElapsedSeconds >= horde.RunDurationSeconds * secondStormRunFraction)
+            SpawnSecondStorm();
 
         // A seated player moves with the chassis. PlayerHealth routes hits to the occupied car.
         if (health.AliveOnFoot && player.isActiveAndEnabled)
@@ -145,6 +184,17 @@ public sealed class DesertTornado : MonoBehaviour
 
     // One ride per actor. No trigger pairs or scene scans, even in a dense horde.
     internal Phase Sample(ref Ride ride, Vector3 position, float dt, out Vector3 velocity, out bool tick)
+    {
+        // Share one ride and damage timer even where the two wind fields overlap.
+        if (secondStorm != null && secondStorm.isActiveAndEnabled &&
+            position.y - secondStorm.centre.y <= liftHeight + 12f &&
+            (position.y - centre.y > liftHeight + 12f ||
+             Flat(position - secondStorm.centre).sqrMagnitude < Flat(position - centre).sqrMagnitude))
+            return secondStorm.SampleWind(ref ride, position, dt, out velocity, out tick);
+        return SampleWind(ref ride, position, dt, out velocity, out tick);
+    }
+
+    private Phase SampleWind(ref Ride ride, Vector3 position, float dt, out Vector3 velocity, out bool tick)
     {
         velocity = default;
         tick = false;
