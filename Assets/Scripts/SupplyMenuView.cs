@@ -86,8 +86,7 @@ internal sealed class SupplyMenuView
         button.sizeDelta = buttonSize;
         var supply = supplies.Length > 0 ? supplies[index] : null;
         bool itemCrate = supply != null && supply.itemPool != null;
-        int remaining = itemCrate ? LoadoutCatalog.RemainingItems(supply).Count :
-            supply != null ? catalog.Remaining(supply).Count : 0;
+        int remaining = supply != null ? catalog.RemainingCount(supply) : 0;
         bool configured = itemCrate ? supply.itemPool.items.Exists(LoadoutCatalog.IsItemReward) :
             supply != null && supply.rewards.Any(r => r != null && r.IsConfigured && Array.IndexOf(catalog.items, r) >= 0);
         bool affordable = supply != null && supply.price >= 0 && VSTokens.Balance >= supply.price;

@@ -112,6 +112,17 @@ public sealed class LoadoutCatalog : ScriptableObject
     internal static List<ItemDefinition> RemainingItems(Supply supply) =>
         supply.itemPool.items.FindAll(item => IsItemReward(item) && !item.Unlocked);
 
+    internal int RemainingCount(Supply supply) =>
+        supply.itemPool != null ? RemainingItems(supply).Count : Remaining(supply).Count;
+
+    internal bool CanSpendTokens(long balance)
+    {
+        foreach (var supply in supplies)
+            if (supply != null && supply.price > 0 && supply.price <= balance && RemainingCount(supply) > 0)
+                return true;
+        return false;
+    }
+
     internal Reward Draw(Supply supply)
     {
         if (supply.itemPool != null)

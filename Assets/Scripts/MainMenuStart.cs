@@ -84,7 +84,9 @@ public sealed class MainMenuStart : MonoBehaviour
         bool visible = VSTokens.HasEarned;
         token.gameObject.SetActive(visible);
         wallet.gameObject.SetActive(visible);
-        if (visible) wallet.text = VSTokens.Balance.ToString("N0") + " VS Tokens";
+        long balance = VSTokens.Balance;
+        if (visible) wallet.text = balance.ToString("N0") + " VS Tokens";
+        title.unlocksIndicator.SetActive(visible && loadoutCatalog.CanSpendTokens(balance));
     }
 
     private void BeginIntro()
