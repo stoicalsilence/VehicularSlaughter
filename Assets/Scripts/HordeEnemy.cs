@@ -105,6 +105,24 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private bool isClimbing;
     internal bool InStack { get; private set; }
     internal Bounds BodyBounds => capsule.bounds;
+
+    // Queried only for the marked enemy. The flash cache excludes attack effects
+    // and aura meshes, and only the active baked animation frame should count.
+    internal Bounds MarkBounds
+    {
+        get
+        {
+            Bounds bounds = BodyBounds;
+            foreach (var state in variantRenderers)
+            {
+                Renderer part = state.renderer;
+                if (part != null && part.enabled && part.gameObject.activeInHierarchy)
+                    bounds.Encapsulate(part.bounds);
+            }
+            return bounds;
+        }
+    }
+
     private float massBeforeStack;
     private Vector3 wallNormal;
     private Vector3 climbForward;

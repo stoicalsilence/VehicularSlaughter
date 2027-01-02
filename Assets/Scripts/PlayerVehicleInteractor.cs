@@ -9,6 +9,8 @@ using UnityEngine.Serialization;
 /// controls/camera. Attach this to the same root GameObject as Q3PlayerController and its
 /// CharacterController.
 /// </summary>
+// Resolve a mark after the orbit camera moves and before the turret poses its indicator.
+[DefaultExecutionOrder(50)]
 [DisallowMultipleComponent]
 public sealed class PlayerVehicleInteractor : MonoBehaviour
 {
@@ -56,17 +58,24 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
     [SerializeField, Range(0f, 0.5f)] private float empMarkingBias = 0.25f;
     [Tooltip("Performance option: set to enemy collider layers only. The line-of-sight raycasts still use Mark Target Layers so walls block marks.")]
     [SerializeField] private LayerMask markCandidateLayers = ~0;
-    [Tooltip("Horizontal aim-assist radius as a fraction of screen width (0.22 = 22%).")]
-    [FormerlySerializedAs("carMarkHorizontalRadius")]
-    [SerializeField, Range(0.02f, 0.5f)] private float markHorizontalRadius = 0.22f;
-    [Tooltip("Vertical aim-assist radius as a fraction of screen height.")]
-    [FormerlySerializedAs("carMarkVerticalRadius")]
-    [SerializeField, Range(0.02f, 0.5f)] private float markVerticalRadius = 0.25f;
+    [Tooltip("Maximum miss distance from a visible hitbox as a fraction of screen height.")]
+    [SerializeField, Range(.01f, .25f)] private float footMarkRadius = .065f;
+    [Tooltip("Extra leeway for the chase camera, which has no crosshair.")]
+    [SerializeField, Range(.01f, .25f)] private float drivingMarkRadius = .11f;
+    [SerializeField, Range(1f, 2f)] private float gamepadMarkRadiusMultiplier = 1.35f;
 
-    private readonly Collider[] easyMarkCandidates = new Collider[128];
+    [Tooltip("Hold for this many seconds to preview before releasing to mark.")]
+    [SerializeField, Range(.08f, .5f)] private float markPreviewDelay = .16f;
+
+    private Collider[] easyMarkCandidates = new Collider[256];
     private TurretGun lastDrivenTurret;
-    private bool markRequested;
-    private readonly RaycastHit[] markHitBuffer = new RaycastHit[32];
+    private bool markHeld, sampledMark;
+    private float markPressedAt, nextMarkAssist;
+    private Transform pendingMark;
+    private HordeEnemy pendingEnemy;
+    private uint pendingGeneration;
+    private readonly List<SpriteRenderer> previewBadges = new List<SpriteRenderer>(2);
+    private RaycastHit[] markHitBuffer = new RaycastHit[32];
 
     private readonly Collider[] overlapBuffer = new Collider[64];
     private VehicleSeat nearbyVehicle;
@@ -135,7 +144,11 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         if (PauseMenu.GameIsPaused || RunDeathSequence.Active) return;
         // Capture once regardless of whether Q3 movement is enabled.
         RefreshInputPrompts();
-        markRequested = Time.timeScale > 0f && GameInput.Down(currentVehicle != null ? GameAction.VehicleMark : GameAction.MarkTarget);
+        if (!markHeld && Time.timeScale > 0f && GameInput.Down(IsInVehicle ? GameAction.VehicleMark : GameAction.MarkTarget))
+        {
+            markHeld = true;
+            markPressedAt = Time.unscaledTime;
+        }
 
         if (currentVehicle != null)
         {
@@ -158,11 +171,6 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
             if (Time.timeScale > 0f)
             {
-                // Q remains available; left-click (or another configured key)
-                // requests the same LateUpdate marking path while driving.
-                if (GameInput.Down(GameAction.VehicleMark))
-                    markRequested = true;
-
                 if (GameInput.Down(GameAction.TurretReload) &&
                     currentCarController != null)
                 {
@@ -199,80 +207,101 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!markRequested)
-            return;
-
-        markRequested = false;
-        if (Time.timeScale <= 0f)
-            return;
-
-        TryMarkTarget();
+        if (!markHeld) return;
+        GameAction action = IsInVehicle ? GameAction.VehicleMark : GameAction.MarkTarget;
+        bool held = GameInput.Held(action);
+        UpdateMarkInput(held, !held && GameInput.Up(action));
     }
 
-    private void TryMarkTarget()
+    private void UpdateMarkInput(bool held, bool released)
     {
-        Camera aimCamera = ActiveViewCamera;
-        TurretGun turret;
-        Transform occupiedCarRoot = null;
-
-        if (currentVehicle != null)
+        Camera view = ActiveViewCamera;
+        TurretGun turret = IsInVehicle
+            ? (currentCarController != null && !currentCarController.IsVehicleWrecked ? currentCarController.VehicleTurret : null)
+            : (lastDrivenTurret != null ? lastDrivenTurret : markingTurret);
+        if (Time.timeScale <= 0f || PauseMenu.GameIsPaused || RunDeathSequence.Active ||
+            (!IsInVehicle && (playerController == null || !playerController.isActiveAndEnabled)) ||
+            view == null || !view.isActiveAndEnabled || turret == null ||
+            !turret.CanOperate || turret.IsEmpDisabled || !turret.isActiveAndEnabled || (!held && !released))
         {
-            if (currentCarController == null || currentCarController.IsVehicleWrecked)
-                return;
-
-            turret = currentCarController.VehicleTurret;
-            occupiedCarRoot = currentCarController.transform;
-        }
-        else
-        {
-            // Preserve the on-foot input gate of Q3PlayerController.
-            if (playerController == null || !playerController.isActiveAndEnabled)
-                return;
-
-            turret = lastDrivenTurret != null ? lastDrivenTurret : markingTurret;
-        }
-
-        if (aimCamera == null || !aimCamera.isActiveAndEnabled ||
-            turret == null || !turret.CanOperate || !turret.isActiveAndEnabled)
-            return;
-
-        // Deliberate crosshair selection always wins, regardless of enemy type.
-        Transform exactEnemy = FindExactMarkTarget(aimCamera, occupiedCarRoot);
-        if (exactEnemy != null)
-        {
-            turret.MarkTarget(exactEnemy);
+            CancelMark();
             return;
         }
 
-        // Only use weighted aim assist when the centre ray misses a living enemy.
-        Transform assistedEnemy = easyTargetMarking
-            ? FindEasyMarkTarget(aimCamera, occupiedCarRoot)
-            : null;
+        // Capture at press for a quick tap. After the threshold, commit exactly
+        // the last ghost shown, even if the stick moves as its button comes up.
+        bool preview = Time.unscaledTime - markPressedAt >= markPreviewDelay;
+        if (!sampledMark || (preview && !released))
+        {
+            Ray aim = view.ViewportPointToRay(new Vector3(.5f, .5f));
+            Transform carRoot = IsInVehicle ? currentCarController.transform : null;
+            Transform target = FirstMarkHit(aim, markTargetDistance, carRoot);
+            if (target == null && easyTargetMarking)
+            {
+                // Direct hits update every frame. Limit expensive crowd searches while held.
+                if (Time.unscaledTime >= nextMarkAssist)
+                {
+                    target = FindEasyMarkTarget(view, aim, carRoot);
+                    nextMarkAssist = Time.unscaledTime + 1f / 30f;
+                }
+                else if (MarkCandidateValid()) target = pendingMark;
+            }
+            else nextMarkAssist = 0f;
 
-        if (assistedEnemy != null)
-            turret.MarkTarget(assistedEnemy);
+            sampledMark = true;
+            if (target != pendingMark || !MarkCandidateValid())
+            {
+                pendingMark = target;
+                pendingEnemy = target != null ? target.GetComponent<HordeEnemy>() : null;
+                if (pendingEnemy != null)
+                {
+                    pendingGeneration = pendingEnemy.SpawnGeneration;
+                    pendingEnemy.GetComponentsInChildren(true, previewBadges);
+                }
+            }
+        }
+
+        if (released)
+        {
+            if (MarkCandidateValid()) turret.MarkTarget(pendingMark);
+            CancelMark();
+        }
+        else if (preview && MarkCandidateValid())
+            turret.DrawMarkPreview(view, pendingMark, pendingEnemy, previewBadges);
     }
 
-    // The first non-self collider on the centre ray must be a living enemy.
-    // World geometry remains solid and blocks enemies behind it.
-    private Transform FindExactMarkTarget(Camera aimCamera, Transform occupiedCarRoot)
+    private bool MarkCandidateValid()
     {
-        Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        float distance = Mathf.Max(1f, markTargetDistance);
+        return pendingMark != null && pendingMark.gameObject.activeInHierarchy &&
+            (pendingEnemy == null || (pendingEnemy.SpawnGeneration == pendingGeneration &&
+             pendingEnemy.isActiveAndEnabled && !pendingEnemy.IsDead));
+    }
 
+    private void CancelMark()
+    {
+        markHeld = sampledMark = false;
+        pendingMark = null;
+        pendingEnemy = null;
+        previewBadges.Clear();
+        nextMarkAssist = 0f;
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused) CancelMark();
+    }
+
+    // Direct hits and assisted samples obey the same cover, vehicle and crystal rules.
+    private Transform FirstMarkHit(Ray ray, float distance, Transform occupiedCarRoot)
+    {
         // RaycastNonAlloc results are unordered. Find the nearest non-self hit.
-        // A full buffer is not guaranteed to contain the nearest hit, so fall
-        // back to RaycastAll only on saturation (and only on a marking input).
-        int count = Physics.RaycastNonAlloc(ray, markHitBuffer, distance,
-            markTargetLayers, XPCrystal.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
-
+        // A full buffer is not guaranteed to contain the nearest hit, so grow
+        // the buffer on saturation and reuse it for subsequent preview frames.
+        var triggers = XPCrystal.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore;
+        int count;
+        while ((count = Physics.RaycastNonAlloc(ray, markHitBuffer, distance, markTargetLayers, triggers)) == markHitBuffer.Length)
+            System.Array.Resize(ref markHitBuffer, markHitBuffer.Length * 2);
         RaycastHit[] hits = markHitBuffer;
-        if (count == markHitBuffer.Length)
-        {
-            hits = Physics.RaycastAll(ray, distance, markTargetLayers,
-                XPCrystal.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
-            count = hits.Length;
-        }
 
         Collider closest = null;
         float closestDistance = float.PositiveInfinity;
@@ -303,99 +332,74 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         return ResolveMarkTarget(closest);
     }
 
-    // Called only on a marking input in either mode, never every frame.
-    // Screen centering determines the score, with a modest bonus for special enemies.
-    private Transform FindEasyMarkTarget(Camera camera, Transform carRoot)
+    // Only after a direct miss. Bound the search to a box enclosing the assist cone.
+    private Transform FindEasyMarkTarget(Camera camera, Ray aim, Transform carRoot)
     {
-        Vector3 origin = camera.transform.position;
-        float maxDistance = Mathf.Max(1f, markTargetDistance);
-        int count = Physics.OverlapSphereNonAlloc(origin, maxDistance,
-            easyMarkCandidates, markCandidateLayers, QueryTriggerInteraction.Ignore);
+        float radius = carRoot != null ? drivingMarkRadius : footMarkRadius;
+        if (GamepadInput.Active) radius *= gamepadMarkRadiusMultiplier;
+        float reach = markTargetDistance;
+        float halfWidth = 2f * radius * (camera.orthographic ? camera.orthographicSize :
+            reach * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f));
+        Vector3 halfSize = new Vector3(halfWidth, halfWidth, reach * .5f);
+        Vector3 center = aim.GetPoint(halfSize.z);
+        var triggers = XPCrystal.HasActive ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore;
+        int count;
+        while ((count = Physics.OverlapBoxNonAlloc(center, halfSize, easyMarkCandidates,
+                   camera.transform.rotation, markCandidateLayers & markTargetLayers, triggers)) == easyMarkCandidates.Length)
+            System.Array.Resize(ref easyMarkCandidates, easyMarkCandidates.Length * 2);
 
-        // Do not silently lose potential targets if the fixed buffer fills up.
-        Collider[] candidates = easyMarkCandidates;
-        if (count == easyMarkCandidates.Length)
-        {
-            candidates = Physics.OverlapSphere(origin, maxDistance,
-                markCandidateLayers, QueryTriggerInteraction.Ignore);
-            count = candidates.Length;
-        }
-
-        Transform bestEnemy = null;
+        Transform best = null;
         float bestScore = float.PositiveInfinity;
-        float horizontalRadius = Mathf.Max(0.02f, markHorizontalRadius);
-        float verticalRadius = Mathf.Max(0.02f, markVerticalRadius);
-
-        for (int i = 0; i < count; i++)
+        Vector3 eye = camera.transform.position;
+        for (int i = 0; i < count; ++i)
         {
-            Collider col = candidates[i];
-            if (col == null || !col.enabled)
-                continue;
+            Collider col = easyMarkCandidates[i];
+            if (col == null || (col.isTrigger && XPCrystal.FromHit(col) == null)) continue;
+            Transform target = ResolveMarkTarget(col);
+            if (target == null) continue;
 
-            Transform enemy = ResolveMarkTarget(col);
-            if (enemy == null)
-                continue;
+            Bounds bounds = col.bounds;
+            float depth = Vector3.Dot(bounds.center - aim.origin, aim.direction);
+            if (depth <= 0f) continue;
+            float bias = GetMarkScoreMultiplier(target.GetComponent<HordeEnemy>());
 
-            // Use the collider's centre, so the player need not hit a tiny hitbox.
-            Vector3 target = col.bounds.center;
-            Vector3 screen = camera.WorldToViewportPoint(target);
-            if (screen.z <= 0f)
-                continue;
+            // Aim near a shoulder or a head even when the centre is far away.
+            // ClosestPoint is only supported for primitives and convex meshes.
+            Vector3 axisPoint = aim.GetPoint(depth);
+            Vector3 edge = col is MeshCollider mesh && !mesh.convex
+                ? bounds.ClosestPoint(axisPoint) : col.ClosestPoint(axisPoint);
+            Vector3 inset = Vector3.Lerp(edge, bounds.center, .04f);
+            if (TrySample(inset)) continue;
+            if (TrySample(bounds.center)) continue;
 
-            float x = (screen.x - 0.5f) / horizontalRadius;
-            float y = (screen.y - 0.5f) / verticalRadius;
-            float screenScore = x * x + y * y;
-            if (screenScore > 1f)
-                continue;
+            // The body may be hidden by a shorter bot, terrain or the edge of a prop.
+            // Keep the probes near the aim ray even on a large, close enemy.
+            float spread = halfWidth * (camera.orthographic ? 1f : depth / reach);
+            Vector3 lift = Vector3.up * (Mathf.Min(bounds.extents.y, spread) * .78f);
+            TrySample(inset + lift);
+            TrySample(inset - lift);
 
-            Vector3 direction = target - origin;
-            float range = direction.magnitude;
-            if (range < 0.001f || range > maxDistance)
-                continue;
-
-            // Only raycast if this candidate can beat the current best.
-            float score = screenScore * GetMarkScoreMultiplier(enemy.GetComponent<HordeEnemy>())
-                + 0.001f * (range / maxDistance);
-            if (score >= bestScore)
-                continue;
-
-            // Ignore the player and (when driving) the occupied car, but not obstacles.
-            Ray visibilityRay = new Ray(origin, direction / range);
-            int hitCount = Physics.RaycastNonAlloc(visibilityRay, markHitBuffer,
-                range + 0.05f, markTargetLayers, QueryTriggerInteraction.Ignore);
-            RaycastHit[] hits = markHitBuffer;
-            if (hitCount == markHitBuffer.Length)
+            bool TrySample(Vector3 point)
             {
-                hits = Physics.RaycastAll(visibilityRay, range + 0.05f,
-                    markTargetLayers, QueryTriggerInteraction.Ignore);
-                hitCount = hits.Length;
+                Vector3 screen = camera.WorldToViewportPoint(point);
+                if (screen.z <= 0f) return false;
+                float dx = (screen.x - .5f) * camera.aspect;
+                float dy = screen.y - .5f;
+                float miss = dx * dx + dy * dy;
+                if (miss > radius * radius) return false;
+
+                Vector3 delta = point - eye;
+                float range = delta.magnitude;
+                if (range < .001f || range > reach) return false;
+                float score = miss * bias + .001f * radius * radius * (range / reach);
+                if (score >= bestScore) return false;
+                if (FirstMarkHit(new Ray(eye, delta), range + .05f, carRoot) != target) return false;
+                best = target;
+                bestScore = score;
+                return true;
             }
-
-            Collider first = null;
-            float firstDistance = float.PositiveInfinity;
-            for (int h = 0; h < hitCount; h++)
-            {
-                Collider hitCollider = hits[h].collider;
-                if (hitCollider == null || hits[h].distance >= firstDistance)
-                    continue;
-
-                Transform hit = hitCollider.transform;
-                if (hit == transform || hit.IsChildOf(transform) ||
-                    (carRoot != null && (hit == carRoot || hit.IsChildOf(carRoot))))
-                    continue;
-
-                first = hitCollider;
-                firstDistance = hits[h].distance;
-            }
-
-            if (first == null || ResolveMarkTarget(first) != enemy)
-                continue;
-
-            bestScore = score;
-            bestEnemy = enemy;
         }
-
-        return bestEnemy;
+        return best;
     }
 
     private static Transform ResolveMarkTarget(Collider collider)
@@ -483,6 +487,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
         if (!seat.TryOccupy())
             return;
 
+        CancelMark();
         currentCarController = car;
         if (car != null && car.VehicleTurret != null)
             lastDrivenTurret = car.VehicleTurret;
@@ -586,7 +591,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
         // Do not carry a pending vehicle mark into the on-foot camera,
         // including when a wreck forcibly ejects the player before LateUpdate.
-        markRequested = false;
+        CancelMark();
         currentVehicle = null;
         nearbyVehicle = null;
         currentCarController = null;
@@ -744,7 +749,7 @@ public sealed class PlayerVehicleInteractor : MonoBehaviour
 
     private void OnDisable()
     {
-        markRequested = false;
+        CancelMark();
         SetPromptActive(enterPrompt, false);
         SetPromptActive(exitPrompt, false);
 

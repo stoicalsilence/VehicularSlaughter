@@ -153,11 +153,24 @@ public class TurretGun : MonoBehaviour
     [Header("Marked Target Indicator")]
     [Tooltip("Optional single scene object, shared by every marked enemy. No collider needed.")]
     [SerializeField] private GameObject markedTargetIndicator;
+    [Tooltip("Fallback offset for custom targets that have no body or mark point.")]
     [SerializeField] private Vector3 markedTargetIndicatorOffset = new Vector3(0f, 2.25f, 0f);
     [Tooltip("Optional local rotation correction for the arrow artwork. Usually zero; try Y = 180 if the visible face is reversed.")]
     [SerializeField] private Vector3 markedTargetIndicatorEulerOffset = Vector3.zero;
     [Tooltip("Optional player reference for the active view camera. Automatically found once at Start if unassigned.")]
     [SerializeField] private PlayerVehicleInteractor indicatorViewSource;
+    [Tooltip("Arrow height as a fraction of screen height, independent of distance and zoom.")]
+    [SerializeField, Range(.01f, .07f)] private float markScreenHeight = .032f;
+    [Tooltip("Space above the enemy capsule for the wounded health bar, in metres.")]
+    [SerializeField, Min(0f)] private float markHealthBarClearance = .48f;
+
+    private readonly List<SpriteRenderer> markedBadges = new List<SpriteRenderer>(2);
+    private Mesh indicatorMesh;
+    private Matrix4x4 indicatorMeshToRoot;
+    private Material markPreviewMaterial;
+    private Vector3 indicatorTip;
+    private float indicatorHeight;
+    private float markStartTime;
 
 
     [Header("Aiming (DOTween)")]
@@ -379,6 +392,7 @@ public class TurretGun : MonoBehaviour
         driverSeat = owningCar != null ? owningCar.GetComponent<VehicleSeat>() : null;
         currentAmmo = magazineSize;
         AmmoInitialized = true;
+        CacheIndicatorGeometry();
         SetMarkedIndicatorActive(false);
 
         if (muzzleFlash != null && muzzlePoint != null)
@@ -526,6 +540,7 @@ public class TurretGun : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (markPreviewMaterial != null) Destroy(markPreviewMaterial);
         DisregardMarkedTarget();
         aimTween?.Kill();
         reloadSequence?.Kill();
@@ -571,8 +586,12 @@ public class TurretGun : MonoBehaviour
             target = crystal.transform;
         }
         if (!target.gameObject.activeInHierarchy || target == transform ||
-            target.IsChildOf(transform) || target == markedTarget)
+            target.IsChildOf(transform))
             return;
+
+        // Confirm repeated input without restarting the order or replaying its sound.
+        markStartTime = Time.time;
+        if (target == markedTarget) return;
 
         DisregardMarkedTarget();
         markedTarget = target;
@@ -589,6 +608,7 @@ public class TurretGun : MonoBehaviour
         // is not sufficient to identify a new enemy life.
         if (markedEnemy != null)
         {
+            markedEnemy.GetComponentsInChildren(true, markedBadges);
             markedEnemy.TurretTargetInvalidated += OnMarkedEnemyInvalidated;
             markedEnemy.KilledAtPosition += OnMarkedEnemyKilled;
         }
@@ -616,6 +636,7 @@ public class TurretGun : MonoBehaviour
         if (markedCrystal != null) markedCrystal.Invalidated -= OnMarkedCrystalInvalidated;
         markedCrystal = null;
         markedStructure = null;
+        markedBadges.Clear();
         markedEnemy = null;
         markedTarget = null;
         SetMarkedIndicatorActive(false);
@@ -708,29 +729,112 @@ public class TurretGun : MonoBehaviour
     }
 
 
+    private void CacheIndicatorGeometry()
+    {
+        if (markedTargetIndicator == null) return;
+        Transform root = markedTargetIndicator.transform;
+        var filter = root.GetComponentInChildren<MeshFilter>(true);
+        if (filter == null || filter.sharedMesh == null) return;
+
+        // The authored prism has an offset pivot and is flipped upside down.
+        indicatorMesh = filter.sharedMesh;
+        Bounds mesh = indicatorMesh.bounds;
+        indicatorMeshToRoot = root.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+        Vector3 half = indicatorMeshToRoot.MultiplyVector(Vector3.up * mesh.extents.y);
+        indicatorHeight = 2f * Mathf.Abs(half.y);
+        indicatorTip = indicatorMeshToRoot.MultiplyPoint3x4(mesh.center) - Vector3.up * (.5f * indicatorHeight);
+    }
+
     private void UpdateMarkedIndicatorPose()
     {
-        if (markedTargetIndicator == null || markedTarget == null)
-            return;
-
+        if (markedTargetIndicator == null || markedTarget == null) return;
         Transform indicator = markedTargetIndicator.transform;
-        Vector3 position = markedCrystal != null ? markedCrystal.MarkPosition : markedStructure != null ? markedStructure.MarkPosition : markedTarget.position + markedTargetIndicatorOffset;
-        Camera viewCamera = indicatorViewSource != null
-            ? indicatorViewSource.ActiveViewCamera
-            : null;
-
-        if (viewCamera != null && viewCamera.isActiveAndEnabled)
-        {
-            // Screen-aligned billboard: world rotation follows the actual view,
-            // never the car, turret or enemy's inherited rotation.
-            Quaternion rotation = viewCamera.transform.rotation *
-                Quaternion.Euler(markedTargetIndicatorEulerOffset);
-            indicator.SetPositionAndRotation(position, rotation);
-        }
-        else
+        Camera view = indicatorViewSource != null ? indicatorViewSource.ActiveViewCamera : null;
+        Vector3 position = markedCrystal != null ? markedCrystal.MarkPosition :
+            markedStructure != null ? markedStructure.MarkPosition : markedTarget.position + markedTargetIndicatorOffset;
+        if (view == null || !view.isActiveAndEnabled)
         {
             indicator.position = position;
+            return;
         }
+
+        if (markedEnemy != null) position = EnemyMarkTip(view, markedEnemy, markedBadges);
+        indicator.rotation = view.transform.rotation * Quaternion.Euler(markedTargetIndicatorEulerOffset);
+        float currentHeight = indicatorHeight * indicator.lossyScale.y;
+        float desired = MarkWorldHeight(view, position);
+        if (currentHeight > .001f && desired > 0f)
+        {
+            float settle = 1f - Mathf.Clamp01((Time.time - markStartTime) / .16f);
+            indicator.localScale *= desired * (1f + .3f * settle * settle) / currentHeight;
+        }
+        // Keep the tip pinned as the confirmation pulse settles.
+        indicator.position = position - indicator.TransformVector(indicatorTip);
+    }
+
+    private Vector3 EnemyMarkTip(Camera view, HordeEnemy enemy, List<SpriteRenderer> badges)
+    {
+        Bounds body = enemy.BodyBounds;
+        Vector3 head = body.center + Vector3.up * (body.extents.y + markHealthBarClearance);
+        Vector3 screen = view.WorldToViewportPoint(head);
+        if (screen.z <= view.nearClipPlane) return head;
+
+        // Screen-space clearance also works when looking down from a car.
+        screen.y = Mathf.Max(screen.y, ProjectedTop(view, enemy.MarkBounds));
+        foreach (var badge in badges)
+            if (badge != null && badge.enabled && badge.gameObject.activeInHierarchy)
+                screen.y = Mathf.Max(screen.y, ProjectedTop(view, badge.bounds));
+        screen.y += markScreenHeight * .2f;
+        return view.ViewportToWorldPoint(screen);
+    }
+
+    private float MarkWorldHeight(Camera view, Vector3 position)
+    {
+        float depth = Vector3.Dot(view.transform.forward, position - view.transform.position);
+        if (depth <= view.nearClipPlane) return 0f;
+        float halfHeight = view.orthographic ? view.orthographicSize : depth * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad * .5f);
+        return 2f * halfHeight * markScreenHeight;
+    }
+
+    // A one-frame draw uses the same authored prism and tip as the confirmed
+    // arrow. No target subscriptions, turret orders or sounds until release.
+    internal void DrawMarkPreview(Camera view, Transform target, HordeEnemy enemy, List<SpriteRenderer> badges)
+    {
+        if (indicatorMesh == null || indicatorHeight <= .001f) return;
+        Vector3 tip;
+        if (enemy != null) tip = EnemyMarkTip(view, enemy, badges);
+        else if (target.TryGetComponent(out XPCrystal crystal)) tip = crystal.MarkPosition;
+        else if (target.TryGetComponent(out DestructibleEnemyStructure structure)) tip = structure.MarkPosition;
+        else tip = target.position + markedTargetIndicatorOffset;
+
+        float scale = MarkWorldHeight(view, tip) / indicatorHeight;
+        if (scale <= 0f) return;
+        if (markPreviewMaterial == null)
+        {
+            Shader shader = Resources.Load<Shader>("MarkPreview");
+            if (shader == null) return;
+            markPreviewMaterial = new Material(shader);
+            Bounds b = indicatorMesh.bounds;
+            markPreviewMaterial.SetVector("_MeshRect", new Vector4(b.min.x, b.min.y, b.size.x, b.size.y));
+        }
+        Quaternion rotation = view.transform.rotation * Quaternion.Euler(markedTargetIndicatorEulerOffset);
+        Matrix4x4 pose = Matrix4x4.TRS(tip - rotation * (indicatorTip * scale), rotation, Vector3.one * scale);
+        Graphics.DrawMesh(indicatorMesh, pose * indicatorMeshToRoot, markPreviewMaterial,
+            markedTargetIndicator.layer, view, 0, null, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+    }
+
+
+    private static float ProjectedTop(Camera view, Bounds bounds)
+    {
+        Vector3 min = bounds.min, max = bounds.max;
+        float top = float.NegativeInfinity;
+        for (int i = 0; i < 8; ++i)
+        {
+            Vector3 corner = new Vector3((i & 1) == 0 ? min.x : max.x,
+                (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z);
+            Vector3 screen = view.WorldToViewportPoint(corner);
+            if (screen.z > view.nearClipPlane) top = Mathf.Max(top, screen.y);
+        }
+        return top;
     }
 
 
