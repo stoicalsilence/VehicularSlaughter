@@ -258,7 +258,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 455afb30f3501a040b89e4627aa11064, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  totalXP: 150
   blobCount: 8
   scatterRadius: 2.8
   scatterSeconds: {x: 0.27, y: 0.46}

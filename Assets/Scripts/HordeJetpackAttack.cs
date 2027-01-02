@@ -14,6 +14,7 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     [SerializeField] private Vector2 hoverHeightOffsetRange = new Vector2(-1f, 2.5f);
     [SerializeField, Min(1f)] private float hoverHoldDistance = 22f;
     [SerializeField, Min(.1f)] private float hoverSpeedMultiplier = 1.35f;
+    [SerializeField, Min(.1f)] private float hoverProjectileSpeedMultiplier = 1.33f;
 
     [Header("Flyover")]
     [SerializeField, Min(1f)] private float attackRange = 34f;
@@ -40,6 +41,7 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     [SerializeField, Range(0, 1)] private float launchVolume = .8f;
 
     internal bool Airborne { get; private set; }
+    internal float ProjectileSpeedMultiplier => Airborne && hover ? hoverProjectileSpeedMultiplier : 1f;
     internal bool WantsToClose => isActiveAndEnabled && (!usedPack || Time.time >= readyAt);
 
     private Rigidbody body;

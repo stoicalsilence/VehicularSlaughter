@@ -5,6 +5,7 @@ Shader "Custom/VehicularSlaughter/Horde Plasma Bolt"
         _BallRadius ("Ball radius", Range(.04,.5)) = .16
         _TrailLength ("Trail length", Range(.1,10)) = 7.2
         _TrailWidth ("Trail width", Range(.01,.5)) = .15
+        [PerRendererData] _LaunchPosition ("Launch position", Vector) = (0,0,0,0)
         _CentreTint ("Centre tint", Color) = (.19,.54,1,1)
         _BallColor ("Ball and trail", Color) = (0,.3233,1,1)
     }
@@ -20,6 +21,7 @@ Shader "Custom/VehicularSlaughter/Horde Plasma Bolt"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             float _BallRadius, _TrailLength, _TrailWidth;
+            float3 _LaunchPosition;
             half4 _BallColor, _CentreTint;
             struct Varyings
             {
@@ -37,7 +39,12 @@ Shader "Custom/VehicularSlaughter/Horde Plasma Bolt"
                 float2 projected = dir.xy - p.xy * dir.z / min(p.z, -.01);
                 float s = length(projected);
                 float2 axis = s > .001 ? projected / s : float2(1,0);
-                float wake = _TrailLength * saturate(s);
+                // Clamp the projected tail to the muzzle, including for incoming shots
+                // where perspective would stretch a short trail behind the shooter.
+                float3 launch = UnityWorldToViewPos(_LaunchPosition);
+                float travelled = length(p - launch);
+                float muzzleDistance = travelled * s * min(p.z, -.01) / min(launch.z, -.01);
+                float wake = min(_TrailLength * saturate(s), muzzleDistance);
                 float extent = max(_BallRadius, _TrailWidth * .5) * 1.15;
                 float2 uv = float2(lerp(-extent-wake, extent, vertex.x+.5), vertex.y * 2 * extent);
                 p.xy += axis * uv.x + float2(-axis.y,axis.x) * uv.y;

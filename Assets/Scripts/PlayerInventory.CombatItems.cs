@@ -18,10 +18,10 @@ public sealed partial class PlayerInventory
     private Q3Movement.Q3PlayerController movement;
     private KineticBattery battery;
 
-    internal void OnFootMove(CharacterController controller, float dt)
+    internal void OnFootMove(CharacterController controller, Transform view, float dt)
     {
         if (battery != null && battery.Stacks > 0 && itemHealth != null && itemHealth.AliveOnFoot)
-            battery.OnFootMove(controller, dt);
+            battery.OnFootMove(controller, view, dt);
     }
 
     private float DoveMultiplier(int stacks) => 1f + doveBonus * stacks;

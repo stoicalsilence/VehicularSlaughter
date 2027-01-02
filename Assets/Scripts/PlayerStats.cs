@@ -71,7 +71,7 @@ public sealed class PlayerStats : MonoBehaviour
     [SerializeField, Min(RunLoadout.MinDifficulty)] public float difficulty = 1f;
 
     [Header("Radio")]
-    public float radioChargeRate = 0.25f;
+    public float radioChargeRate = 0.275f;
     public float radioRepositionCooldown = 10f;
     public float radioRespawnCooldown = 20f;
     public float radioAirstrikeCooldown = 60f;

@@ -386,7 +386,7 @@ MonoBehaviour:
       showOnCard: 1
   - displayName: Chair of Power
     requires: 2
-    description: While standing still, gain +10% Gun Damage every second, up to +50%
+    description: While standing still, gain +15% Gun Damage every second, up to +150%
       per stack.
     rarity: 1
     allowDuplicates: 1
@@ -945,7 +945,7 @@ MonoBehaviour:
   - displayName: Kinetic Battery
     requires: 0
     description: For every 30m travelled on foot, zap 3 enemies for 20 damage per
-      stack.
+      stack
     rarity: 2
     allowDuplicates: 1
     maxStacks: 5
@@ -1206,10 +1206,10 @@ MonoBehaviour:
   - displayName: Slow Zone
     requires: 1
     description: With the parking brake on, slow enemies within 20m of your car by
-      50%.
+      50%
     rarity: 3
-    allowDuplicates: 0
-    maxStacks: 1
+    allowDuplicates: 1
+    maxStacks: 10
     previewPrefab: {fileID: 4654702503161196845, guid: 02d528a0ec6333a46b41ae6f09a339e1, type: 3}
     unlockedByDefault: 0
     unlockId: ad6706d8f17a401a95a376b9b428afcc

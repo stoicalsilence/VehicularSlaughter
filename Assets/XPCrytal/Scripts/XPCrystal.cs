@@ -7,7 +7,6 @@ using Random = UnityEngine.Random;
 public sealed class XPCrystal : MonoBehaviour
 {
     [Header("Reward")]
-    [SerializeField, Min(0f)] private float totalXP = 80f;
     [SerializeField, Range(1,32)] private int blobCount = 8;
     [SerializeField, Min(0f)] private float scatterRadius = 2.8f;
     [SerializeField] private Vector2 scatterSeconds = new Vector2(.27f,.46f);
@@ -119,7 +118,10 @@ public sealed class XPCrystal : MonoBehaviour
             int count = Mathf.Clamp(blobCount,1,32);
             float angle0 = Random.value*Mathf.PI*2f;
             Vector3 forward = Vector3.ProjectOnPlane(impactDirection,Vector3.up).normalized;
-            if (totalXP > 0f)
+            // Snapshot the full cost before any shard can level the player up.
+            float totalXP = recipient.XPRequiredForNextLevel;
+            float share = Mathf.Floor(totalXP / count);
+            float remainder = totalXP - share * count;
             for (int i=0;i<count;i++)
             {
                 float angle = angle0 + (i+Random.Range(-.25f,.25f))*Mathf.PI*2f/count;
@@ -127,7 +129,9 @@ public sealed class XPCrystal : MonoBehaviour
                 Vector3 end = floor + new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle))*radius + forward*.35f;
                 if (terrain != null) end.y = terrain.SampleHeight(end)+terrain.transform.position.y;
                 end.y += .35f;
-                pool.SpawnForced(center,totalXP/count,recipient,end,
+                // Whole XP shares avoid rounding short of a level for odd shard counts.
+                float xp = share + Mathf.Clamp01(remainder - i);
+                pool.SpawnForced(center,xp,recipient,end,
                     Random.Range(Mathf.Max(.02f,scatterSeconds.x),Mathf.Max(Mathf.Max(.02f,scatterSeconds.x),scatterSeconds.y)),
                     scatterArc*Random.Range(.75f,1.3f),xpTrailMaterial);
             }

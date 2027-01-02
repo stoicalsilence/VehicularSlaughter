@@ -37,6 +37,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
     private HordeRangedAttack rangedAttack;
     private HordeJetpackAttack jetpack;
     private bool InJetFlight => jetpack != null && jetpack.Airborne;
+    internal float ProjectileSpeedMultiplier => jetpack != null ? jetpack.ProjectileSpeedMultiplier : 1f;
     internal void PauseJetpackAudio(bool paused)
     {
         if (InJetFlight) jetpack.PauseExhaust(paused);

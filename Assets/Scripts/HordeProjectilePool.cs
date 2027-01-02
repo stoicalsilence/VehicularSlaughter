@@ -27,8 +27,10 @@ public sealed class HordeProjectilePool : MonoBehaviour
     private sealed class Flight
     {
         internal Transform visual;
+        internal MeshRenderer bolt;
         internal TrailRenderer trail;
         internal Vector3 direction;
+        internal float speed;
         internal float damage;
         internal float carDamageMultiplier;
         internal float lifetimeLeft;
@@ -46,6 +48,8 @@ public sealed class HordeProjectilePool : MonoBehaviour
     private int effectiveCollisionMask;
     private RaycastHit[] patrolHits = new RaycastHit[16];
     private HordeShotImpact impact;
+    private static readonly int LaunchPosition = Shader.PropertyToID("_LaunchPosition");
+    private MaterialPropertyBlock boltProperties;
 
     public bool IsReady => projectileVisualPrefab != null && playerHealth != null;
     public int ActiveProjectiles => active.Count;
@@ -77,6 +81,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
 
     private void Awake()
     {
+        boltProperties = new MaterialPropertyBlock();
         effectiveCollisionMask = collisionLayers.value & ~(1 << 7);
         var impactPrefab = Resources.Load<HordeShotImpact>("HordeShotImpact");
         if (impactPrefab != null) impact = Instantiate(impactPrefab, transform);
@@ -92,6 +97,7 @@ public sealed class HordeProjectilePool : MonoBehaviour
         return new Flight
         {
             visual = visual,
+            bolt = visual.GetComponent<MeshRenderer>(),
             trail = visual.GetComponentInChildren<TrailRenderer>(true)
         };
     }
@@ -115,6 +121,8 @@ public sealed class HordeProjectilePool : MonoBehaviour
 
         Flight shot = inactive.Count > 0 ? inactive.Pop() : CreateFlight();
         shot.direction = direction.normalized;
+        // A Ranger can land or be recycled before this shot hits.
+        shot.speed = Mathf.Max(.1f, projectileSpeed * (shooter != null ? shooter.ProjectileSpeedMultiplier : 1f));
         shot.damage = damage;
         shot.carDamageMultiplier = patrol != null ? patrol.CarShotDamageMultiplier : rangedCarDamageMultiplier;
         shot.lifetimeLeft = Mathf.Max(0.05f, projectileLifetime);
@@ -123,6 +131,11 @@ public sealed class HordeProjectilePool : MonoBehaviour
         shot.patrolOwner = patrol;
         shot.patrolShot = patrol != null;
         shot.visual.SetPositionAndRotation(origin, Quaternion.LookRotation(shot.direction));
+        if (shot.bolt != null)
+        {
+            boltProperties.SetVector(LaunchPosition, origin);
+            shot.bolt.SetPropertyBlock(boltProperties);
+        }
         shot.visual.gameObject.SetActive(true);
         if (shot.trail != null) shot.trail.Clear();
         active.Add(shot);
@@ -134,11 +147,11 @@ public sealed class HordeProjectilePool : MonoBehaviour
         if (active.Count == 0) return;
 
         float dt = Time.fixedDeltaTime;
-        float travel = Mathf.Max(0.1f, projectileSpeed) * dt;
         float radius = Mathf.Max(0.01f, projectileRadius);
         for (int i = active.Count - 1; i >= 0; i--)
         {
             Flight shot = active[i];
+            float travel = shot.speed * dt;
             Vector3 position = shot.visual.position;
             shot.lifetimeLeft -= dt;
 

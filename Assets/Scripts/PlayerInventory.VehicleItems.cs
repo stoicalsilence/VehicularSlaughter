@@ -23,7 +23,8 @@ public sealed partial class PlayerInventory
     [SerializeField, Min(0f)] private float chairCapPerStack = 1.5f;
     [SerializeField, Min(0f)] private float chairDrainPerSecond = .5f;
     [SerializeField, Range(0, 1)] private float cableTransferPerStack = .5f;
-    [SerializeField, Min(1f)] private float slowZoneRadius = 10f;
+    [SerializeField, Min(1f)] private float slowZoneRadius = 20f;
+    [SerializeField, Min(0f)] private float slowZoneRadiusPerExtraStack = 10f;
     [SerializeField, Range(0, 1)] private float rationFraction = .25f;
     // Keep these mechanics bound to the permanent pool entries across display name edits.
     private const string ZoneId = "ad6706d8f17a401a95a376b9b428afcc";
@@ -31,7 +32,8 @@ public sealed partial class PlayerInventory
 
     private const string MetalsId = "ed242761d0414e789f13e31255ff4daa";
     private int metals, drums, pins, cords, chairs, cables, rations;
-    private bool train, slowZone, ammoKit;
+    private bool train, ammoKit;
+    private int slowZoneStacks;
     private int oilKills, combo;
     private float comboUntil, chairBonus;
     private GameObject zoneRing;
@@ -58,7 +60,7 @@ public sealed partial class PlayerInventory
         chairs = GetStacksByName("Chair of Power");
         chairBonus = Mathf.Min(chairBonus, chairs * chairCapPerStack);
         cables = GetStacksByName("Jumper Cables");
-        slowZone = ownedItems.Exists(item => item.definition.unlockId == ZoneId);
+        slowZoneStacks = ownedItems.Find(item => item.definition.unlockId == ZoneId)?.stackCount ?? 0;
         rations = GetStacksByName("Emergency Rations");
         ammoKit = ownedItems.Exists(item => item.definition.unlockId == AmmoKitId);
     }
@@ -141,14 +143,16 @@ public sealed partial class PlayerInventory
             itemHealth.Heal(itemHealth.MaxHealth * rationFraction * rations);
     }
 
-    private bool ZoneActive => slowZone && itemCar != null && itemCar.IsParkingBrakeEngaged &&
+    private float ZoneRadius => slowZoneRadius + (slowZoneStacks - 1) * slowZoneRadiusPerExtraStack;
+    private bool ZoneActive => slowZoneStacks > 0 && itemCar != null && itemCar.IsParkingBrakeEngaged &&
         itemCar.CanRepairVehicle && itemCar.isActiveAndEnabled;
 
     internal bool InSlowZone(Vector3 position)
     {
         if (!ZoneActive) return false;
         Vector3 delta = position - itemCar.transform.position;
-        return delta.x * delta.x + delta.z * delta.z <= slowZoneRadius * slowZoneRadius;
+        float radius = ZoneRadius;
+        return delta.x * delta.x + delta.z * delta.z <= radius * radius;
     }
 
     private void UpdateSlowZone()
@@ -157,30 +161,30 @@ public sealed partial class PlayerInventory
         if (active && zoneRing == null)
         {
             zoneRing = Instantiate(Resources.Load<GameObject>("Slow Zone Ring"));
-            zoneRing.transform.localScale = Vector3.one * slowZoneRadius;
             ringMesh = zoneRing.GetComponentInChildren<MeshFilter>().mesh;
             ringShape = ringMesh.vertices;
             ringVertices = new Vector3[ringShape.Length];
             zoneRing.SetActive(false);
         }
         if (zoneRing == null) return;
-        if (active && (!zoneRing.activeSelf ||
+        if (active && (!zoneRing.activeSelf || zoneRing.transform.localScale.x != ZoneRadius ||
             (zoneRing.transform.position - itemCar.transform.position).sqrMagnitude > .04f))
-            PlaceZoneRing(itemCar.transform.position);
+            PlaceZoneRing(itemCar.transform.position, ZoneRadius);
         if (zoneRing.activeSelf != active) zoneRing.SetActive(active);
     }
 
-    // Sample the perimeter only when parking or moving. Keep the radius horizontal on slopes.
-    private void PlaceZoneRing(Vector3 centre)
+    // Resample when parking, moving or gaining a stack while already parked.
+    private void PlaceZoneRing(Vector3 centre, float radius)
     {
         zoneRing.transform.position = centre;
+        zoneRing.transform.localScale = Vector3.one * radius;
         Terrain terrain = Terrain.activeTerrain;
         if (terrain == null) return;
         int count = groundHeights.Length;
         for (int i = 0; i < count; i++)
         {
             float angle = 2f * Mathf.PI * i / count;
-            Vector3 p = centre + slowZoneRadius * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector3 p = centre + radius * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             groundHeights[i] = terrain.SampleHeight(p) + terrain.transform.position.y + .15f - centre.y;
         }
         for (int i = 0; i < ringShape.Length; i++)
@@ -188,7 +192,7 @@ public sealed partial class PlayerInventory
             Vector3 p = ringShape[i];
             float t = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * count / (2f * Mathf.PI), count);
             int j = (int)t;
-            p.y += Mathf.Lerp(groundHeights[j % count], groundHeights[(j + 1) % count], t - j) / slowZoneRadius;
+            p.y += Mathf.Lerp(groundHeights[j % count], groundHeights[(j + 1) % count], t - j) / radius;
             ringVertices[i] = p;
         }
         ringMesh.vertices = ringVertices;

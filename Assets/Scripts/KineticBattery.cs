@@ -10,7 +10,7 @@ public sealed class KineticBattery : MonoBehaviour
     [SerializeField] private AudioClip discharge;
     [SerializeField, Range(0, 1)] private float volume = .32f;
 
-    private (HordeEnemy enemy, uint generation, float distance)[] targets;
+    private (HordeEnemy enemy, uint generation, float alignment, float distance)[] targets;
     private Vector3[] hits;
     private AudioSource sound;
     private float charge, retryAt;
@@ -25,7 +25,7 @@ public sealed class KineticBattery : MonoBehaviour
         sound.priority = 64; // Keep the player's cue ahead of horde footsteps and deaths.
     }
 
-    internal void OnFootMove(CharacterController controller, float dt)
+    internal void OnFootMove(CharacterController controller, Transform view, float dt)
     {
         var manager = HordeManager.Instance;
         if (manager == null || !manager.IsRunning || dt <= 0f) return;
@@ -39,7 +39,7 @@ public sealed class KineticBattery : MonoBehaviour
         if (charge < threshold || Time.time < retryAt) return;
 
         Vector3 origin = controller.bounds.center;
-        int count = FindNearest(manager, origin);
+        int count = FindTargets(manager, origin, view != null ? view : controller.transform);
         if (count == 0)
         {
             retryAt = Time.time + .15f;
@@ -56,7 +56,7 @@ public sealed class KineticBattery : MonoBehaviour
             if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled ||
                 enemy.SpawnGeneration != target.generation) continue;
 
-            hits[struck++] = enemy.GetComponent<CapsuleCollider>().bounds.center - origin;
+            hits[struck++] = enemy.BodyBounds.center - origin;
             enemy.TakeDamage(damagePerStack * Stacks, 0);
         }
         if (struck == 0) return;
@@ -64,35 +64,37 @@ public sealed class KineticBattery : MonoBehaviour
         PlayZap();
     }
 
-    private int FindNearest(HordeManager manager, Vector3 origin)
+    private int FindTargets(HordeManager manager, Vector3 origin, Transform view)
     {
         int limit = Mathf.Clamp(targetCount, 1, 8);
         if (targets == null || targets.Length != limit)
         {
-            targets = new (HordeEnemy, uint, float)[limit];
+            targets = new (HordeEnemy, uint, float, float)[limit];
             hits = new Vector3[limit];
         }
 
         int count = 0;
+        Vector3 eye = view.position;
+        Vector3 forward = view.forward;
         var enemies = manager.ActiveEnemies;
         for (int i = 0; i < enemies.Count; ++i)
         {
             var enemy = enemies[i];
             if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
-            float distance = (enemy.transform.position - origin).sqrMagnitude;
-            if (count == limit && distance >= targets[count - 1].distance)
-                continue;
-            if (Physics.Linecast(origin, enemy.GetComponent<CapsuleCollider>().bounds.center,
-                    sightBlockers, QueryTriggerInteraction.Ignore))
-                continue;
-
-            int slot = Mathf.Min(count, limit - 1);
-            while (slot > 0 && distance < targets[slot - 1].distance)
-            {
-                targets[slot] = targets[slot - 1];
+            Vector3 center = enemy.BodyBounds.center;
+            Vector3 delta = center - eye;
+            // Rank by angle to the crosshair. Behind the camera, prefer the nearest threat.
+            float alignment = Mathf.Max(0f, Vector3.Dot(forward, delta.normalized));
+            float distance = delta.sqrMagnitude;
+            int slot = count;
+            while (slot > 0 && (alignment > targets[slot - 1].alignment ||
+                   (alignment == targets[slot - 1].alignment && distance < targets[slot - 1].distance)))
                 --slot;
-            }
-            targets[slot] = (enemy, enemy.SpawnGeneration, distance);
+            if (slot == limit || Physics.Linecast(origin, center, sightBlockers, QueryTriggerInteraction.Ignore))
+                continue;
+            for (int j = Mathf.Min(count, limit - 1); j > slot; --j)
+                targets[j] = targets[j - 1];
+            targets[slot] = (enemy, enemy.SpawnGeneration, alignment, distance);
             if (count < limit) ++count;
         }
         return count;

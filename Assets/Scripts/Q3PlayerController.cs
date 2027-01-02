@@ -282,7 +282,7 @@ namespace Q3Movement
             if (wasAirborne && (flags & CollisionFlags.Below) != 0 && m_PlayerVelocity.y < 0f)
                 m_PlayerVelocity.y = 0f;
 
-            if (playerInventory != null) playerInventory.OnFootMove(m_Character, dt);
+            if (playerInventory != null) playerInventory.OnFootMove(m_Character, m_CamTran, dt);
             UpdateFootstepSounds(dt);
             // Refresh the local anchor AFTER the player's own movement, so walking
             // along the roof does not get undone by the next frame's carry.

@@ -243168,7 +243168,7 @@ MonoBehaviour:
   itemLuck: 0
   xpGain: 1
   difficulty: 1
-  radioChargeRate: 0.25
+  radioChargeRate: 0.275
   radioRepositionCooldown: 10
   radioRespawnCooldown: 30
   radioAirstrikeCooldown: 45
@@ -243242,6 +243242,7 @@ MonoBehaviour:
   chairDrainPerSecond: 0.5
   cableTransferPerStack: 0.5
   slowZoneRadius: 20
+  slowZoneRadiusPerExtraStack: 10
   rationFraction: 0.25
   playerStats: {fileID: 1794892681}
   carStats: {fileID: 1085912322}
