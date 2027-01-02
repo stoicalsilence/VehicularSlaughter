@@ -18,7 +18,8 @@ public static class RunLoadout
 
     public static LoadoutItem Weapon { get; private set; }
     public static LoadoutItem Vehicle { get; private set; }
-    public static DesertSettings Desert { get; private set; }
+    public static LoadoutItem Map { get; private set; }
+    public static DesertSettings Desert => Map != null ? Map.desert : null;
     internal const string ForestClearKey = "VS.Maps.ForestCleared";
     internal const string UnlockMapsKey = "VS.Maps.UnlockAll";
 
@@ -39,8 +40,7 @@ public static class RunLoadout
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()
     {
-        Weapon = Vehicle = null;
-        Desert = null;
+        Weapon = Vehicle = Map = null;
         DifficultyPercent = 100;
         RunChallenge.Confirm(ChallengeId.Standard, 0);
     }
@@ -63,7 +63,8 @@ public static class RunLoadout
             !Valid(map, LoadoutSlot.Map)) return false;
         Weapon = weapon;
         Vehicle = vehicle;
-        Desert = challenge == ChallengeId.Standard ? map.desert : null;
+        // Challenges use the default Forest, regardless of the saved map.
+        Map = challenge == ChallengeId.Standard ? map : null;
         RunChallenge.Confirm(challenge, firstClearReward);
         DifficultyPercent = challenge == ChallengeId.Standard ? Mathf.Max(difficultyPercent, MinPercent) : 100;
 

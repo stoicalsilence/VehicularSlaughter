@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28972fead2ed4302ab37f708646815ed, type: 3}
+  m_Name: forest
+  m_EditorClassIdentifier:
+  tracks:
+  - {fileID: 8300000, guid: 80d0abb9bcbaa2c418db7bfcb60a636a, type: 3}
+  - {fileID: 8300000, guid: c52ac0b641dedf140984e13e7192b25d, type: 3}
+  - {fileID: 8300000, guid: f2133e638b301ba49b354290fabf980f, type: 3}
+  - {fileID: 8300000, guid: da9411df5b3085a4788281ce58cddd1c, type: 3}
+  - {fileID: 8300000, guid: 333b9b81ecb33ef41800ed869cd167a3, type: 3}
+  - {fileID: 8300000, guid: b4ade6e2d80d3274b85af5646ed7a822, type: 3}
+  - {fileID: 8300000, guid: 36371e4e7d69b944cbc88f80c356ee0f, type: 3}
+  - {fileID: 8300000, guid: 98300bdf2fb343049a841b0741ba6ee7, type: 3}
+  - {fileID: 8300000, guid: f3081eee1957fb246b3029254338fa13, type: 3}
+  - {fileID: 8300000, guid: 1093f0edd6df0574f8bbfdb357367efd, type: 3}

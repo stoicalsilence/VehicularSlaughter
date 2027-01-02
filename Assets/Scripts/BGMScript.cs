@@ -6,8 +6,7 @@ using UnityEngine;
 [RequireComponent(typeof(AudioSource))]
 public class BGMScript : MonoBehaviour
 {
-    [Header("Soundtracks")]
-    [SerializeField] private List<AudioClip> soundtracks = new List<AudioClip>();
+    private MapPlaylist playlist;
 
     [Header("Settings")]
     [SerializeField, Min(0f)] private float pauseBetweenTracks = 3f;
@@ -100,6 +99,13 @@ public class BGMScript : MonoBehaviour
             StopCoroutine(playbackRoutine);
         }
 
+        var selected = MapPlaylist.ForMap(RunLoadout.Map);
+        if (playlist != selected)
+        {
+            playlist = selected;
+            shuffledBag.Clear();
+        }
+
         playbackRoutine = StartCoroutine(PlaybackLoop());
     }
 
@@ -172,13 +178,11 @@ public class BGMScript : MonoBehaviour
     {
         shuffledBag.Clear();
 
-        // Add all valid, unique soundtracks.
-        foreach (AudioClip track in soundtracks)
+        if (playlist == null) return;
+        foreach (AudioClip track in playlist.tracks)
         {
             if (track != null && !shuffledBag.Contains(track))
-            {
                 shuffledBag.Add(track);
-            }
         }
 
         // Fisher-Yates shuffle.

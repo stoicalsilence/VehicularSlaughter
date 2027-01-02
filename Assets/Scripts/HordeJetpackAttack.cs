@@ -10,6 +10,8 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     [Tooltip("Rolled once per spawn. Hovering Rangers fire single shots at double sight range.")]
     [SerializeField, Range(0, 1)] private float hoverChance = .30f;
     [SerializeField, Min(2f)] private float hoverHeight = 8f;
+    [Tooltip("Minimum and maximum height offsets in metres, rolled once per hovering Ranger.")]
+    [SerializeField] private Vector2 hoverHeightOffsetRange = new Vector2(-1f, 2.5f);
     [SerializeField, Min(1f)] private float hoverHoldDistance = 22f;
     [SerializeField, Min(.1f)] private float hoverSpeedMultiplier = 1.35f;
 
@@ -44,7 +46,7 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     private HordeEnemy owner;
     private bool hover;
     private float originalExhaustVolume;
-    private float hoverFloor, nextProbe, sidestepUntil;
+    private float hoverClearance, hoverFloor, nextProbe, sidestepUntil;
     private Vector3 lastProbePosition;
     private CapsuleCollider capsule;
     private HordeRangedAttack gun;
@@ -64,6 +66,8 @@ public sealed class HordeJetpackAttack : MonoBehaviour
     internal void ResetForSpawn()
     {
         hover = hoverChance >= 1f || Random.value < hoverChance;
+        if (hover)
+            hoverClearance = Mathf.Max(2f, hoverHeight + Random.Range(hoverHeightOffsetRange.x, hoverHeightOffsetRange.y));
         usedPack = false;
         retryAt = 0f;
         readyAt = Time.time + initialRunSeconds;
@@ -210,13 +214,13 @@ public sealed class HordeJetpackAttack : MonoBehaviour
             lastProbePosition = body.position;
             // Look ahead over dunes and cover, independent of the player's jumps.
             nextProbe = elapsed + .18f;
-            Vector3 probe = body.position + desired * .45f + Vector3.up * hoverHeight;
+            Vector3 probe = body.position + desired * .45f + Vector3.up * hoverClearance;
             if (Physics.Raycast(probe, Vector3.down, out var hit, 150f, obstacles, QueryTriggerInteraction.Ignore))
                 hoverFloor = hit.point.y;
         }
         if (elapsed < sidestepUntil)
             desired = desired * .35f + Vector3.Cross(Vector3.up, desired) * .9f;
-        float altitude = hoverFloor + hoverHeight + .35f * Mathf.Sin(elapsed * 2.4f);
+        float altitude = hoverFloor + hoverClearance + .35f * Mathf.Sin(elapsed * 2.4f);
         desired.y = Mathf.Clamp((altitude - body.position.y) * 2.6f, -8f, 11f);
         body.velocity = Vector3.MoveTowards(body.velocity, desired, 28f * dt);
     }

@@ -31279,10 +31279,10 @@ MonoBehaviour:
   interactionDistance: 6
   maximumUses: 2
   marker: {fileID: 702250575363441515}
-  common: 2
-  rare: 4
-  epic: 6
-  legendary: 8
+  common: 1
+  rare: 2
+  epic: 3
+  legendary: 4
   anim: {fileID: 7603021155554306972}
   brokenAnim: {fileID: 7400000, guid: d4645f807d0a1ec4bbaddcd576eef084, type: 2}
 --- !u!95 &7603021155554306972

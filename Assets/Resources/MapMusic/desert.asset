@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28972fead2ed4302ab37f708646815ed, type: 3}
+  m_Name: desert
+  m_EditorClassIdentifier: 
+  tracks:
+  - {fileID: 8300000, guid: f8d0f9a6f28124341978c938ee343383, type: 3}
+  - {fileID: 8300000, guid: bc5097c8583c4e14eac7fea46c8c44b8, type: 3}
+  - {fileID: 8300000, guid: 0c8df06c7e2ec394ebf2bd9331f96f32, type: 3}
+  - {fileID: 8300000, guid: 16accddeaa9a84841908338ba553a7db, type: 3}
+  - {fileID: 8300000, guid: bdb4b4eb4ed67fb4789f5a4918b4360f, type: 3}
+  - {fileID: 8300000, guid: b8bd92b69001dc3438c6520d85d9ac57, type: 3}
+  - {fileID: 8300000, guid: a95b597afb585d54f8f3665a37f1a37a, type: 3}
+  - {fileID: 8300000, guid: 3de96fd869846ac479cad5c6629120b3, type: 3}
