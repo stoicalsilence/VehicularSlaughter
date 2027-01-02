@@ -1240,25 +1240,37 @@ public class CarController : MonoBehaviour
         }
     }
 
-    private void ApplyLaunchAcceleration()
+    private void ApplyDriveAssist()
     {
         if (!PlayerDrivingEnabled || parkingBrakeEngaged || carRigidbody == null || carStats == null ||
-            carStats.launchAcceleration <= 0f || !HasRearWheelContact() ||
+            carRigidbody.isKinematic || !HasRearWheelContact() ||
             GameInput.Held(GameAction.Handbrake)) return;
 
         bool reverse = GameInput.Held(GameAction.Reverse);
         if (GameInput.Held(GameAction.Accelerate) == reverse) return;
-        Vector3 direction = reverse ? -transform.forward : transform.forward;
+        float pressure = GameInput.Strength(reverse ? GameAction.Reverse : GameAction.Accelerate);
+        ApplyLongitudinalAssist(reverse, pressure);
+    }
 
+    private void ApplyLongitudinalAssist(bool reverse, float pressure)
+    {
+        Vector3 direction = reverse ? -transform.forward : transform.forward;
         // Wheel RPM can spike under torque. Use road speed so wheelspin cannot cancel the bonus.
         float speed = Vector3.Dot(carRigidbody.velocity, direction);
+        // Brake along the drivetrain only. Cap the correction at rest so it cannot launch the car.
+        float assist = speed < 0f ? Mathf.Min(carStats.counterAcceleration * pressure, -speed / Time.fixedDeltaTime) : 0f;
+
+        // Keep the existing launch assist through the last metre per second of rollback.
+        // On slopes, gravity can otherwise keep the car just below zero indefinitely.
         float cutoff = Mathf.Min(reverse ? maxReverseSpeed : maxSpeed, carStats.launchFadeSpeedKph) / 3.6f;
-        if (speed < -1f || speed >= cutoff || cutoff <= 0f) return;
-        float fade = 1f - Mathf.SmoothStep(0f, 1f, speed / cutoff);
-        float pressure = GameInput.Strength(reverse ? GameAction.Reverse : GameAction.Accelerate);
-        float acceleration = carStats.EffectiveLaunchAcceleration;
-        float boost = Mathf.Min(acceleration * fade * pressure, (cutoff - speed) / Time.fixedDeltaTime);
-        carRigidbody.AddForce(direction * boost, ForceMode.Acceleration);
+        if (speed >= -1f && carStats.launchAcceleration > 0f && cutoff > 0f && speed < cutoff)
+        {
+            float fade = 1f - Mathf.SmoothStep(0f, 1f, speed / cutoff);
+            float launch = Mathf.Min(carStats.EffectiveLaunchAcceleration * fade * pressure,
+                (cutoff - speed) / Time.fixedDeltaTime);
+            assist = Mathf.Max(assist, launch);
+        }
+        if (assist > 0f) carRigidbody.AddForce(direction * assist, ForceMode.Acceleration);
     }
 
     private void ApplyStabilityAssist()
@@ -1355,7 +1367,7 @@ public class CarController : MonoBehaviour
         FixedUpdateParkingBrake();
         if (motorcycle != null && !parkingPositionLocked)
             motorcycle.Balance(steeringAxis, airborneSeconds > 0f);
-        ApplyLaunchAcceleration();
+        ApplyDriveAssist();
         ApplyStabilityAssist();
         if (airborneSeconds > .15f && RunLoadout.Desert != null && PlayerDrivingEnabled)
             SteadyDuneJump(RunLoadout.Desert.jumpAssist);
@@ -1768,10 +1780,8 @@ public class CarController : MonoBehaviour
             DriftCarPS();
         }
         // The following part sets the throttle power to 1 smoothly.
-        throttleAxis = Mathf.MoveTowards(throttleAxis, pressure, Time.deltaTime * 3f);
-        //If the car is going backwards, then apply brakes in order to avoid strange
-        //behaviours. If the local velocity in the 'z' axis is less than -1f, then it
-        //is safe to apply positive torque to go forward.
+        throttleAxis = Mathf.MoveTowards(Mathf.Max(0f, throttleAxis), pressure, Time.deltaTime * 3f);
+        // Use the wheel brakes until launch assist takes over at walking speed.
         if (localVelocityZ < -1f)
         {
             ApplyBrakes(pressure);
@@ -1822,10 +1832,8 @@ public class CarController : MonoBehaviour
             DriftCarPS();
         }
         // The following part sets the throttle power to -1 smoothly.
-        throttleAxis = Mathf.MoveTowards(throttleAxis, -pressure, Time.deltaTime * 6f);
-        //If the car is still going forward, then apply brakes in order to avoid strange
-        //behaviours. If the local velocity in the 'z' axis is greater than 1f, then it
-        //is safe to apply negative torque to go reverse.
+        throttleAxis = Mathf.MoveTowards(Mathf.Min(0f, throttleAxis), -pressure, Time.deltaTime * 6f);
+        // Use the same transition when reversing.
         if (localVelocityZ > 1f)
         {
             ApplyBrakes(pressure);

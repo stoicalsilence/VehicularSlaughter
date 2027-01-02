@@ -6,7 +6,7 @@ public sealed class ChairAmmoBadge : MaskableGraphic
 {
     [SerializeField] private TextMeshProUGUI label;
     [SerializeField] private float eyeSpacing = 118f;
-    [SerializeField] private float beaconSpacing = 100f;
+    [SerializeField] private float beaconSpacing = 108f;
     private Vector2 home;
     private int percent = -1;
     private bool full;

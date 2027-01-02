@@ -85,7 +85,7 @@ public sealed class AmmoHUDSwitcher : MonoBehaviour
 
         bool hasEye = !inVehicle && playerGun != null && playerGun.EvilEyeBonusDamage >= 0;
         float beaconRemaining = radio != null ? radio.BeaconCooldownRemaining : 0f;
-        bool showBeacon = beaconRemaining > 0f && radio.HasBeacon;
+        bool showBeacon = radio != null && radio.HasBeacon;
         if (showBeacon)
         {
             if (beaconBadge == null)

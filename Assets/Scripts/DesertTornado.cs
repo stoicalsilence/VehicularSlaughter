@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Q3Movement;
 using UnityEngine;
 
@@ -7,7 +8,9 @@ public sealed class DesertTornado : MonoBehaviour
     [Header("Roaming")]
     [SerializeField, Min(0f)] private float speed = 3.5f;
     [SerializeField, Min(0f)] private float edgeClearance = 32f;
-    [SerializeField, Range(0f, 1f)] private float secondStormRunFraction = .5f;
+    [SerializeField, Range(1, 4)] private int maxStorms = 4;
+    [Tooltip("Fraction of the run between new tornadoes.")]
+    [SerializeField, Range(.01f, 1f)] private float stormInterval = .25f;
 
     [Header("Wind")]
     [SerializeField, Min(1f)] private float pullRadius = 24f;
@@ -44,8 +47,8 @@ public sealed class DesertTornado : MonoBehaviour
     private Rigidbody carBody;
     private Ride playerRide, carRide;
     private Vector3 centre, destination, drift;
-    private DesertTornado secondStorm;
-    private bool isSecondStorm;
+    private readonly List<DesertTornado> extraStorms = new List<DesertTornado>(3);
+    private bool isExtraStorm;
 
     private void OnEnable()
     {
@@ -54,8 +57,8 @@ public sealed class DesertTornado : MonoBehaviour
             gameObject.SetActive(false);
             return;
         }
-        if (!isSecondStorm && horde != null) horde.Tornado = this;
-        if (secondStorm != null) secondStorm.gameObject.SetActive(true);
+        if (!isExtraStorm && horde != null) horde.Tornado = this;
+        foreach (var storm in extraStorms) if (storm != null) storm.gameObject.SetActive(true);
     }
 
     private void Start()
@@ -64,7 +67,7 @@ public sealed class DesertTornado : MonoBehaviour
         horde = HordeManager.Instance;
         map = horde.TarotTerrain;
         terrain = map.terrain;
-        if (isSecondStorm)
+        if (isExtraStorm)
         {
             centre = transform.position;
             destination = PickPoint(centre);
@@ -87,30 +90,31 @@ public sealed class DesertTornado : MonoBehaviour
 
     private void OnDisable()
     {
-        if (secondStorm != null) secondStorm.gameObject.SetActive(false);
+        foreach (var storm in extraStorms) if (storm != null) storm.gameObject.SetActive(false);
         if (horde != null && horde.Tornado == this) horde.Tornado = null;
     }
 
     private void OnDestroy()
     {
-        if (secondStorm != null) Destroy(secondStorm.gameObject);
+        foreach (var storm in extraStorms) if (storm != null) Destroy(storm.gameObject);
     }
 
-    private void SpawnSecondStorm()
+    private void SpawnExtraStorm()
     {
         float clearanceSq = 4f * pullRadius * pullRadius;
         for (int i = 0; i < 16; i++)
         {
             Vector3 point = PickPoint(centre);
-            if (Flat(point - centre).sqrMagnitude < clearanceSq ||
+            if (Flat(point - NearestStorm(point, false).centre).sqrMagnitude < clearanceSq ||
                 Flat(point - player.transform.position).sqrMagnitude < clearanceSq ||
                 (carBody != null && Flat(point - carBody.position).sqrMagnitude < clearanceSq))
                 continue;
 
             point.y = terrain.transform.position.y + terrain.SampleHeight(point);
-            secondStorm = Instantiate(this, point, transform.rotation, transform.parent);
-            secondStorm.isSecondStorm = true;
-            secondStorm.centre = point;
+            var storm = Instantiate(this, point, transform.rotation, transform.parent);
+            storm.isExtraStorm = true;
+            storm.centre = point;
+            extraStorms.Add(storm);
             break;
         }
     }
@@ -150,9 +154,10 @@ public sealed class DesertTornado : MonoBehaviour
         if (!horde.IsRunning) return;
         float dt = Time.fixedDeltaTime;
         MoveStorm(dt);
-        if (isSecondStorm) return;
-        if (secondStorm == null && horde.ElapsedSeconds >= horde.RunDurationSeconds * secondStormRunFraction)
-            SpawnSecondStorm();
+        if (isExtraStorm) return;
+        int stormCount = 1 + extraStorms.Count;
+        if (stormCount < maxStorms && horde.ElapsedSeconds >= horde.RunDurationSeconds * stormInterval * stormCount)
+            SpawnExtraStorm();
 
         // A seated player moves with the chassis. PlayerHealth routes hits to the occupied car.
         if (health.AliveOnFoot && player.isActiveAndEnabled)
@@ -185,13 +190,26 @@ public sealed class DesertTornado : MonoBehaviour
     // One ride per actor. No trigger pairs or scene scans, even in a dense horde.
     internal Phase Sample(ref Ride ride, Vector3 position, float dt, out Vector3 velocity, out bool tick)
     {
-        // Share one ride and damage timer even where the two wind fields overlap.
-        if (secondStorm != null && secondStorm.isActiveAndEnabled &&
-            position.y - secondStorm.centre.y <= liftHeight + 12f &&
-            (position.y - centre.y > liftHeight + 12f ||
-             Flat(position - secondStorm.centre).sqrMagnitude < Flat(position - centre).sqrMagnitude))
-            return secondStorm.SampleWind(ref ride, position, dt, out velocity, out tick);
-        return SampleWind(ref ride, position, dt, out velocity, out tick);
+        // Only one storm may pull or damage an actor, even in overlapping funnels.
+        return NearestStorm(position, true).SampleWind(ref ride, position, dt, out velocity, out tick);
+    }
+
+    private DesertTornado NearestStorm(Vector3 position, bool checkHeight)
+    {
+        DesertTornado nearest = this;
+        float best = checkHeight && position.y - centre.y > liftHeight + 12f
+            ? float.PositiveInfinity : Flat(position - centre).sqrMagnitude;
+        for (int i = 0; i < extraStorms.Count; i++)
+        {
+            var storm = extraStorms[i];
+            if (storm == null || !storm.isActiveAndEnabled ||
+                (checkHeight && position.y - storm.centre.y > liftHeight + 12f)) continue;
+            float distance = Flat(position - storm.centre).sqrMagnitude;
+            if (distance >= best) continue;
+            nearest = storm;
+            best = distance;
+        }
+        return nearest;
     }
 
     private Phase SampleWind(ref Ride ride, Vector3 position, float dt, out Vector3 velocity, out bool tick)

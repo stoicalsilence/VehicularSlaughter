@@ -231,6 +231,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     [Tooltip("How many different rewards to offer on each level-up. Switch between 2 and 3 for testing.")]
     [SerializeField, Range(2, 3)] private int offeredChoiceCount = 2;
     [SerializeField] private GameObject choicePanel;
+    [SerializeField] private Button autoAssignButton;
+    [SerializeField] private GameObject manualChoiceHint;
     [SerializeField] private Button[] rewardButtons = new Button[3];
     [SerializeField] private TextMeshProUGUI[] rewardNameTexts = new TextMeshProUGUI[3];
     [SerializeField] private TextMeshProUGUI[] rarityTexts = new TextMeshProUGUI[3];
@@ -342,6 +344,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private bool isApplying;
     private bool inputReady;
     private int pendingChoices;
+    private bool allowAutoAssign;
     private bool waitingForPauseMenu;
     private bool isShowing;
     private bool isClosing;
@@ -864,6 +867,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             rewardButtons[0].onClick.AddListener(SelectReward0);
             rewardButtons[1].onClick.AddListener(SelectReward1);
             rewardButtons[2].onClick.AddListener(SelectReward2);
+            if (autoAssignButton != null) autoAssignButton.onClick.AddListener(AutoAssign);
             listenersRegistered = true;
         }
 
@@ -1045,11 +1049,12 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     // ==================================================
 
     /// <summary>Called by the XP Fountain after its XP visuals have completed.</summary>
-    public void QueueLevelUps(int amount)
+    public void QueueLevelUps(int amount, bool autoAssignUnlocked = false)
     {
         if (amount <= 0)
             return;
 
+        allowAutoAssign = autoAssignUnlocked && !RunChallenge.Gambling;
         long combined = (long)pendingChoices + amount;
         pendingChoices = combined > int.MaxValue ? int.MaxValue : (int)combined;
 
@@ -1069,22 +1074,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             ShowNextOffer();
     }
 
-    private void ShowNextOffer()
+    private bool GenerateOffer()
     {
-        if (RunDeathSequence.Active || !initialized || !isActiveAndEnabled || pendingChoices <= 0 || isShowing || isClosing || isApplying)
-            return;
-
-        waitingForPauseMenu = PauseMenu.GameIsPaused;
-        if (waitingForPauseMenu) return;
-
-        if (!HasValidUI() || !listenersRegistered || inventory == null)
-        {
-            Debug.LogError("PlayerLevelRewardSystem: Reward UI or inventory is missing.", this);
-            HideChoicePanel();
-            RestoreGameState();
-            return;
-        }
-
         Array.Clear(currentOptions, 0, currentOptions.Length);
 
         candidates.Clear();
@@ -1111,7 +1102,26 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             generatedCount++;
         }
 
-        if (generatedCount == 0)
+        return generatedCount > 0;
+    }
+
+    private void ShowNextOffer()
+    {
+        if (RunDeathSequence.Active || !initialized || !isActiveAndEnabled || pendingChoices <= 0 || isShowing || isClosing || isApplying)
+            return;
+
+        waitingForPauseMenu = PauseMenu.GameIsPaused;
+        if (waitingForPauseMenu) return;
+
+        if (!HasValidUI() || !listenersRegistered || inventory == null)
+        {
+            Debug.LogError("PlayerLevelRewardSystem: Reward UI or inventory is missing.", this);
+            HideChoicePanel();
+            RestoreGameState();
+            return;
+        }
+
+        if (!GenerateOffer())
         {
             Debug.LogWarning("PlayerLevelRewardSystem: No useful rewards remain. " +
                 (retainUnofferableChoices ? "Pending levels retained." : "Pending levels cleared."), this);
@@ -1138,6 +1148,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         canvasGroup.alpha = continuing ? 1f : 0f;
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = true;
+        if (autoAssignButton != null) autoAssignButton.gameObject.SetActive(allowAutoAssign);
+        if (manualChoiceHint != null) manualChoiceHint.SetActive(!allowAutoAssign || autoAssignButton == null);
         choicePanel.SetActive(true);
         if (firstOfferInSession)
         {
@@ -1778,6 +1790,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
 
     private void SetRewardButtonsInteractable(bool value)
     {
+        if (autoAssignButton != null) autoAssignButton.interactable = value && allowAutoAssign;
         if (rewardButtons != null)
         {
             for (int i = 0; i < Mathf.Min(MaxChoiceCount, rewardButtons.Length); i++)
@@ -1815,6 +1828,45 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
     private void SelectReward2() => SelectReward(2);
 
     private bool CanChoose => isShowing && inputReady && !isClosing && !isApplying;
+
+    private void AutoAssign()
+    {
+        if (!CanChoose || !allowAutoAssign) return;
+        isApplying = true;
+        SetRewardButtonsInteractable(false);
+        try
+        {
+            // Start with the visible cards. Re-roll only after applying a level so caps,
+            // luck and inventory bonuses evolve just as they do with manual choices.
+            while (pendingChoices > 0 && isShowing && isActiveAndEnabled)
+            {
+                RewardOption best = null;
+                int ties = 0;
+                foreach (var option in currentOptions)
+                {
+                    if (option == null) continue;
+                    if (best == null || option.rarity > best.rarity)
+                    {
+                        best = option;
+                        ties = 1;
+                    }
+                    else if (option.rarity == best.rarity && UnityEngine.Random.Range(0, ++ties) == 0)
+                        best = option;
+                }
+
+                if (best == null || !IsOfferCurrent(best) || !TryApplyReward(best)) break;
+                pendingChoices--;
+                if (pendingChoices == 0 || !isShowing || !GenerateOffer()) break;
+            }
+        }
+        finally
+        {
+            isApplying = false;
+            completionSoundPending = pendingChoices == 0;
+            UpdateRemainingChoicesText();
+            if (isActiveAndEnabled && isShowing) BeginClose();
+        }
+    }
 
     private void SelectReward(int index)
     {
@@ -2129,6 +2181,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
                 rewardButtons[1].onClick.RemoveListener(SelectReward1);
             if (rewardButtons[2] != null)
                 rewardButtons[2].onClick.RemoveListener(SelectReward2);
+            if (autoAssignButton != null) autoAssignButton.onClick.RemoveListener(AutoAssign);
         }
 
         RestoreGameState();

@@ -32,6 +32,9 @@ public sealed class XPFountain : MonoBehaviour
     private Transform playerTransform;
     private Transform vehicleTransform;
 
+    [Header("Upgrades")]
+    [SerializeField, Min(1)] private int autoAssignMinimumLevels = 20;
+    private bool? autoAssignUnlocked;
     private bool isBanking;
 
     public Animator anim;
@@ -162,6 +165,9 @@ public sealed class XPFountain : MonoBehaviour
         if (!levelSystem.TrySpendLevels(levelsToTransfer))
             return;
 
+        // One decision per fountain, before the banking animation or any manual picks.
+        if (!autoAssignUnlocked.HasValue)
+            autoAssignUnlocked = levelsToTransfer >= autoAssignMinimumLevels;
         isBanking = true;
         FirstRunHints.Complete(FirstRunHints.Tip.Fountain);
 
@@ -302,7 +308,7 @@ public sealed class XPFountain : MonoBehaviour
     {
         // Start level-up selection only after every visual has arrived.
         if (fountainTrades != null) fountainTrades.QueueFountainTrades(levels);
-        else rewardSystem.QueueLevelUps(levels);
+        else rewardSystem.QueueLevelUps(levels, autoAssignUnlocked == true);
 
         isBanking = false;
     }

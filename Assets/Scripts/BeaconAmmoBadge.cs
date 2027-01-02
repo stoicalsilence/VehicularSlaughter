@@ -22,7 +22,8 @@ public sealed class BeaconAmmoBadge : MaskableGraphic
         int next = Mathf.CeilToInt(remaining);
         if (next == seconds) return;
         seconds = next;
-        label.text = $"{seconds}s";
+        label.text = seconds == 0 ? "<size=80%>READY</size>" : $"{seconds}s";
+        label.color = seconds == 0 ? new Color32(117, 239, 190, 255) : new Color32(225, 234, 236, 255);
     }
 
     protected override void OnPopulateMesh(VertexHelper vh)

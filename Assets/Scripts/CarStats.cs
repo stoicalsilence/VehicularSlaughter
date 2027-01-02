@@ -38,6 +38,8 @@ public sealed class CarStats : MonoBehaviour
     [SerializeField, Min(0.01f)] public float steeringSpeed = 1f;
     [Tooltip("Extra front axle turning force, fading in from 40 to 90 km/h. Zero keeps normal handling.")]
     [Range(0f, 1f)] public float highSpeedSteering = 0f;
+    [Tooltip("Extra braking in metres per second squared when driving against the current direction of travel.")]
+    [Min(0f)] public float counterAcceleration = 14f;
     [SerializeField, Min(0)] public int brakeForce = 390;
     [SerializeField, Min(0)] public int decelerationMultiplier = 1;
     [SerializeField, Min(1)] public int handbrakeDriftMultiplier = 10;
@@ -108,6 +110,7 @@ public sealed class CarStats : MonoBehaviour
         maxSteeringAngle = Mathf.Max(0, maxSteeringAngle);
         steeringSpeed = Mathf.Max(0.01f, steeringSpeed);
         highSpeedSteering = Mathf.Clamp01(highSpeedSteering);
+        counterAcceleration = Mathf.Max(0f, counterAcceleration);
         brakeForce = Mathf.Max(0, brakeForce);
         decelerationMultiplier = Mathf.Max(0, decelerationMultiplier);
         handbrakeDriftMultiplier = Mathf.Max(1, handbrakeDriftMultiplier);
