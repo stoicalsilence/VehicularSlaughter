@@ -838,6 +838,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
 
         nextVehicleHitTime = 0f;
         knockbackTimer = 0f;
+        BowlingWind = null;
         tornadoRide = default;
         tornadoLandingUntil = 0f;
         simulationTimer = 0f;
@@ -1093,6 +1094,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         knockbackTimer = knockbackDuration;
         if (transfersLeft < 0)
             transfersLeft = playerInventory != null ? playerInventory.BowlingTransfers : 0;
+        // Only a Wind Bullets hit (or a transfer from one) arms this launch.
+        BowlingWind = null;
         bowlingTransfersLeft = transfersLeft;
         if (transfersLeft > 0) bowlingImpulse = knockbackDirection * finalForce;
         ClearTreeAvoidance();
@@ -1104,6 +1107,7 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
             flyingAttack.CancelForKnockback();
     }
 
+    internal WindBulletImpact BowlingWind { private get; set; }
     private int bowlingTransfersLeft;
     private Vector3 bowlingImpulse;
 
@@ -1169,6 +1173,8 @@ public sealed class HordeEnemy : MonoBehaviour, ITurretDamageable
         int remaining = bowlingTransfersLeft - 1;
         bowlingTransfersLeft = 0;
         target.ApplyKnockback(target.rb.position - bowlingImpulse.normalized, bowlingImpulse.magnitude, remaining);
+        if (BowlingWind != null && target.knockbackTimer > 0f)
+            BowlingWind.PassTo(target);
     }
 
     private void PlayHitSound()

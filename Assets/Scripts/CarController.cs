@@ -858,7 +858,7 @@ public class CarController : MonoBehaviour
             float speedKmh = Vector3.ProjectOnPlane(velocityBeforePhysicsStep, Vector3.up).magnitude * 3.6f;
             damage = VehicleItems.BoostRam(damage, speedKmh);
         }
-        return damage + Mathf.Max(0f, vehicleThornsDamage);
+        return damage + Mathf.Max(0f, vehicleThornsDamage) * carStats.ramThornsFraction;
     }
 
     // The car's pre-solver approach speed counts. A boss running into a parked car is not a ram.

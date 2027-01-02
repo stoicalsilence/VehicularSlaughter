@@ -46,14 +46,16 @@ public sealed class CarStats : MonoBehaviour
     [SerializeField, Min(1f)] public float maxVehicleHealth = 100f;
     [SerializeField, Min(0f)] public float minimumRunOverSpeedKmh = 18f;
     [SerializeField, Min(1f)] public float maximumImpactSpeedKmh = 70f;
-    [SerializeField, Min(0f)] public float minimumEnemyDamage = 10f;
-    [SerializeField, Min(0f)] public float maximumEnemyDamage = 36f;
+    [SerializeField, Min(0f)] public float minimumEnemyDamage = 15f;
+    [SerializeField, Min(0f)] public float maximumEnemyDamage = 44f;
     [SerializeField, Min(0f)] public float minimumEnemyKnockback = 2f;
     [SerializeField, Min(0f)] public float maximumEnemyKnockback = 9f;
     [SerializeField, Min(0f)] public float minimumVehicleDamagePerHit = 1f;
     [SerializeField, Min(0f)] public float maximumVehicleDamagePerHit = 10f;
     [SerializeField, Min(0.05f)] public float enemyContactDamageCooldown = 1f;
     [SerializeField, Min(0f)] public float vehicleThornsDamage = 5f;
+    [Tooltip("Fraction of vehicle thorns added after ram multipliers. Retaliation uses full thorns.")]
+    [Range(0f, 1f)] public float ramThornsFraction = .3f;
     [SerializeField, Range(0f, 1f)] public float damageTakenMultiplier = 1f;
     [SerializeField, Min(0f)] public float carExplosionDamage = 100f;
     [SerializeField, Min(0f)] public float carExplosionDamageRange = 15f;

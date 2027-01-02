@@ -29,10 +29,10 @@ MonoBehaviour:
   automaticFire: 0
   reloadAutomaticallyWhenEmpty: 1
   damageBonus:
-    common: 4
-    rare: 8
-    epic: 13
-    legendary: 20
+    common: 6
+    rare: 12
+    epic: 20
+    legendary: 30
   fireRateBonus:
     common: 0.1
     rare: 0.2

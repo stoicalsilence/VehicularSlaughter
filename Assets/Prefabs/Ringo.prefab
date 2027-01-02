@@ -138660,8 +138660,8 @@ MonoBehaviour:
   maxVehicleHealth: 40
   minimumRunOverSpeedKmh: 26
   maximumImpactSpeedKmh: 70
-  minimumEnemyDamage: 4
-  maximumEnemyDamage: 18
+  minimumEnemyDamage: 8
+  maximumEnemyDamage: 22
   minimumEnemyKnockback: 2
   maximumEnemyKnockback: 7
   minimumVehicleDamagePerHit: 1

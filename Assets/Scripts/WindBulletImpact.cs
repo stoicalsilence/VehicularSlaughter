@@ -15,6 +15,8 @@ public sealed class WindBulletImpact : MonoBehaviour
     private Material particleMaterial;
     private PlayerInventory source;
     private bool armed;
+    private HordeEnemy previousBowler;
+    private uint previousGeneration;
 
     private void Awake()
     {
@@ -24,15 +26,38 @@ public sealed class WindBulletImpact : MonoBehaviour
 
     internal void Arm(int stacks, float hitDamage, Material material, PlayerInventory attacker = null)
     {
-        if (owner == null || owner.IsDead || stacks <= 0) return;
+        if (stacks <= 0) return;
+        ArmBurst(Mathf.Max(0f, hitDamage) * (.2f * Mathf.Min(5, stacks)), material, attacker, null);
+    }
+
+    private void ArmBurst(float damage, Material material, PlayerInventory attacker, HordeEnemy previous)
+    {
+        if (owner == null || owner.IsDead) return;
         generation = owner.SpawnGeneration;
         source = attacker;
         armedPosition = body.position;
         expiresAt = Time.time + .7f;
-        burstDamage = Mathf.Max(0f, hitDamage) * (.2f * Mathf.Min(5, stacks));
+        burstDamage = damage;
         particleMaterial = material;
+        previousBowler = previous;
+        previousGeneration = previous != null ? previous.SpawnGeneration : 0;
+        owner.BowlingWind = this;
         armed = true;
     }
+
+    internal void PassTo(HordeEnemy target)
+    {
+        // The burst may already have fired in FixedUpdate or the other collision callback.
+        // The same launch still carries its original damage for the remaining bowling transfers.
+        if (generation != owner.SpawnGeneration || Time.time > expiresAt) return;
+        if (!target.TryGetComponent(out WindBulletImpact next))
+            next = target.gameObject.AddComponent<WindBulletImpact>();
+        next.ArmBurst(burstDamage, particleMaterial, source, owner);
+    }
+
+    // Ignore the incoming contact in either callback order, including the proximity check.
+    private bool IsPrevious(HordeEnemy other) =>
+        other != null && other == previousBowler && other.SpawnGeneration == previousGeneration;
 
     private void FixedUpdate()
     {
@@ -46,7 +71,7 @@ public sealed class WindBulletImpact : MonoBehaviour
             Collider collider = nearby[i];
             if (collider == null) continue;
             HordeEnemy other = collider.GetComponentInParent<HordeEnemy>();
-            if (other == null || other == owner || other.IsDead || !other.isActiveAndEnabled) continue;
+            if (other == null || other == owner || other.IsDead || IsPrevious(other) || !other.isActiveAndEnabled) continue;
             Burst((body.position + other.transform.position) * .5f);
             return;
         }
@@ -60,7 +85,7 @@ public sealed class WindBulletImpact : MonoBehaviour
             otherCollider.GetComponentInParent<PlayerHealth>() != null) return;
 
         HordeEnemy otherEnemy = otherCollider.GetComponentInParent<HordeEnemy>();
-        if (otherEnemy == owner || (otherEnemy != null && otherEnemy.IsDead)) return;
+        if (otherEnemy == owner || IsPrevious(otherEnemy) || (otherEnemy != null && otherEnemy.IsDead)) return;
         if (otherEnemy == null && collision.contactCount > 0 &&
             Mathf.Abs(collision.GetContact(0).normal.y) > .6f) return;
 

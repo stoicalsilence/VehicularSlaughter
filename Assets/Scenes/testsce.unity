@@ -25122,8 +25122,8 @@ MonoBehaviour:
   maxVehicleHealth: 60
   minimumRunOverSpeedKmh: 24
   maximumImpactSpeedKmh: 70
-  minimumEnemyDamage: 4
-  maximumEnemyDamage: 24
+  minimumEnemyDamage: 9
+  maximumEnemyDamage: 30
   minimumEnemyKnockback: 2
   maximumEnemyKnockback: 9
   minimumVehicleDamagePerHit: 1
@@ -154091,8 +154091,8 @@ MonoBehaviour:
   maxVehicleHealth: 100
   minimumRunOverSpeedKmh: 18
   maximumImpactSpeedKmh: 70
-  minimumEnemyDamage: 10
-  maximumEnemyDamage: 36
+  minimumEnemyDamage: 15
+  maximumEnemyDamage: 44
   minimumEnemyKnockback: 2
   maximumEnemyKnockback: 9
   minimumVehicleDamagePerHit: 1
@@ -244458,7 +244458,7 @@ MonoBehaviour:
     displayName: Ram Damage
     percentagePointsDisplayScale: 1
     selectionWeight: 1
-    magnitudeMode: 0
+    magnitudeMode: 1
     lowerIsBetter: 0
     roundToInteger: 0
     displayMode: 0
@@ -244468,17 +244468,17 @@ MonoBehaviour:
     minimumValue: 0
     useMaximumValue: 0
     maximumValue: 250
-    overrideRarityRanges: 0
+    overrideRarityRanges: 1
     customPercentRanges:
       common: {x: 0.04, y: 0.06}
       rare: {x: 0.07, y: 0.1}
       epic: {x: 0.11, y: 0.15}
       legendary: {x: 0.17, y: 0.22}
     customFlatRanges:
-      common: {x: 1, y: 2}
-      rare: {x: 2, y: 3}
-      epic: {x: 3, y: 4}
-      legendary: {x: 4, y: 6}
+      common: {x: 7, y: 7}
+      rare: {x: 13, y: 13}
+      epic: {x: 22, y: 22}
+      legendary: {x: 32, y: 32}
     customIntegerRanges:
       common: {x: 1, y: 1}
       rare: {x: 1, y: 1}

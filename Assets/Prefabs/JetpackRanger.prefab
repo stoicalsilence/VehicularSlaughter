@@ -30181,13 +30181,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hoverChance: 0.3
   hoverHeight: 8
+  hoverHeightOffsetRange: {x: -1, y: 2.5}
   hoverHoldDistance: 22
   hoverSpeedMultiplier: 1.35
+  hoverProjectileSpeedMultiplier: 1.33
   attackRange: 34
   overshoot: 16
   arcHeight: 12
   flightSeconds: 2.4
-  landingCooldown: 7
+  landingCooldown: 5
   initialRunSeconds: 1.4
   approachRange: 72
   approachDistance: 44

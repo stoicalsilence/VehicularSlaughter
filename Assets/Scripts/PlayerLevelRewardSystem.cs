@@ -179,6 +179,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
 
     [Tooltip("Vehicle rewards are included only while PlayerInventory.CurrentCarStats is assigned. Configure them independently from player rewards.")]
     [SerializeField] private List<RewardDefinition> vehicleRewards = CreateDefaultVehicleRewards();
+    [Tooltip("Share of the maximum ram damage upgrade also granted at minimum impact speed.")]
+    [SerializeField, Range(0f, 1f)] private float minimumRamRewardFraction = .5f;
 
     [Header("References")]
     [SerializeField] private PlayerLevelSystem levelSystem;
@@ -514,6 +516,18 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         return reward;
     }
 
+    private static RewardDefinition RamDamageReward()
+    {
+        var reward = VehicleReward(CarStatToModify.MaximumEnemyDamage, "Ram Damage", MagnitudeMode.FlatAmount);
+        reward.overrideRarityRanges = true;
+        reward.customFlatRanges = new FloatRarityRanges
+        {
+            common = new Vector2(7, 7), rare = new Vector2(13, 13),
+            epic = new Vector2(22, 22), legendary = new Vector2(32, 32)
+        };
+        return reward;
+    }
+
     private static RewardDefinition AirstrikeCooldownReward()
     {
         var reward = PlayerReward(PlayerStatToModify.RadioAirstrikeCooldown, "Airstrike Cooldown",
@@ -637,7 +651,7 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
             VehicleReward(CarStatToModify.VehicleThornsDamage, "Vehicle Thorns Damage", zeroFallback: 1f),
             VehicleReward(CarStatToModify.CarExplosionDamage, "Vehicle Explosion Damage"),
             VehicleReward(CarStatToModify.CarExplosionDamageRange, "Vehicle Explosion Range", maximumValue: 30f),
-            VehicleReward(CarStatToModify.MaximumEnemyDamage, "Maximum Run-Over Damage"),
+            RamDamageReward(),
             VehicleReward(CarStatToModify.EnemyContactDamageCooldown, "Contact Protection Interval", maximumValue: 3f),
 
             // Mounted turret
@@ -1407,6 +1421,8 @@ public sealed class PlayerLevelRewardSystem : MonoBehaviour
         bool applied = option.target == RewardTarget.Player
             ? inventory.TryAddPlayerStat(option.definition.playerStat, option.delta)
             : inventory.TryAddCarStat(option.definition.carStat, option.delta);
+        if (applied && option.target == RewardTarget.Vehicle && option.definition.carStat == CarStatToModify.MaximumEnemyDamage)
+            inventory.TryAddCarStat(CarStatToModify.MinimumEnemyDamage, option.delta * minimumRamRewardFraction);
         if (applied && grantsGrenades && playerStats.grenadeCapacity > previousCapacity)
             playerStats.GetComponentInChildren<PlayerGrenades>(true)?.FillNewSlots(previousCapacity);
         if (applied && option.speedBonus > 0f)
